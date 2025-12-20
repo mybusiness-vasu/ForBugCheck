@@ -45,7 +45,6 @@ export default function Dashboard() {
           value={stats.totalBorrowers}
           icon={Users}
           variant="primary"
-          trend={{ value: 12, positive: true }}
         />
         <StatCard
           title="Active Loans"

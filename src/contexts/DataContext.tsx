@@ -241,15 +241,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
       case 'weekly': periodsPerYear = 52; break;
       case 'monthly': periodsPerYear = 12; break;
     }
-    
+
     const periodicRate = annualRate / 100 / periodsPerYear;
     const totalPeriods = tenure;
-    
+
     if (periodicRate === 0) return principal / totalPeriods;
-    
-    const emi = (principal * periodicRate * Math.pow(1 + periodicRate, totalPeriods)) / 
-                (Math.pow(1 + periodicRate, totalPeriods) - 1);
-    
+
+    const emi = (principal * periodicRate * Math.pow(1 + periodicRate, totalPeriods)) /
+      (Math.pow(1 + periodicRate, totalPeriods) - 1);
+
     return Math.round(emi * 100) / 100;
   };
 
@@ -358,9 +358,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const getStats = (): DashboardStats => {
     const activeLoans = loans.filter((l) => l.status === 'active');
+    const overdueLoans = loans.filter((l) => l.status === 'overdue');
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    
+
     const todayCollections = collections.filter((c) => {
       const colDate = new Date(c.collectionDate);
       colDate.setHours(0, 0, 0, 0);
@@ -368,9 +369,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
     });
 
     const totalDisbursed = loans.reduce((sum, l) => sum + l.netDisbursed, 0);
+    const totalExpected = loans.reduce((sum, l) => sum + l.totalAmount, 0);
     const totalCollected = collections.reduce((sum, c) => sum + c.collectedAmount, 0);
     const todayCollection = todayCollections.reduce((sum, c) => sum + c.collectedAmount, 0);
-    const overdueAmount = activeLoans.filter((l) => l.status === 'overdue').reduce((sum, l) => sum + l.remainingBalance, 0);
+    const overdueAmount = overdueLoans.reduce((sum, l) => sum + l.remainingBalance, 0);
 
     return {
       totalBorrowers: borrowers.length,
@@ -379,7 +381,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       totalCollected,
       todayCollection,
       overdueAmount,
-      collectionRate: totalDisbursed > 0 ? (totalCollected / totalDisbursed) * 100 : 0,
+      collectionRate: totalExpected > 0 ? (totalCollected / totalExpected) * 100 : 0,
       pendingInstallments: activeLoans.reduce((sum, l) => sum + Math.ceil(l.remainingBalance / l.emiAmount), 0),
     };
   };
