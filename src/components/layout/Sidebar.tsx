@@ -158,13 +158,17 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
     >
       {/* Header */}
       <div className={cn('flex items-center gap-3 p-4 border-b border-sidebar-border', collapsed && 'justify-center')}>
-        <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-primary text-primary-foreground font-bold text-lg">
-          M
+        <div className="w-10 h-10 rounded-full flex items-center justify-center shadow-lg">
+          <img
+            src="/logo-circular.png"
+            alt="Smart Small Finance"
+            className="w-10 h-10 object-contain rounded-full"
+          />
         </div>
         {!collapsed && (
           <div className="animate-fade-in">
-            <h1 className="text-lg font-bold text-sidebar-foreground">MicroFinance</h1>
-            <p className="text-xs text-sidebar-foreground/60">Loan Management</p>
+            <h1 className="text-base font-bold text-sidebar-foreground leading-tight">Smart Small Finance</h1>
+            <p className="text-xs text-sidebar-foreground/60">Loan Manager</p>
           </div>
         )}
       </div>

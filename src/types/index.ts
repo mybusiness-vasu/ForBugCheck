@@ -123,6 +123,7 @@ export interface RepaymentMethod {
   type: 'cash' | 'upi' | 'bank_transfer' | 'cheque' | 'custom';
   receivingBank?: string;
   accountNumber?: string;
+  ifscCode?: string;
   branchLocation?: string;
   expectedRealizationDays: number;
   isActive: boolean;

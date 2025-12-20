@@ -171,6 +171,7 @@
     opacity: 0;
     transform: translateY(8px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -182,6 +183,7 @@
     opacity: 0;
     transform: translateX(-12px);
   }
+
   to {
     opacity: 1;
     transform: translateX(0);
@@ -193,6 +195,7 @@
     opacity: 0;
     transform: scale(0.95);
   }
+
   to {
     opacity: 1;
     transform: scale(1);
@@ -241,4 +244,124 @@
 /* Form field focus states */
 .form-field:focus-within {
   @apply ring-2 ring-primary/20;
+}
+
+/* Global subtle gold background patterns */
+body {
+  position: relative;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image: url('/bg-gold-coins.png');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 0.06;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Alternate backgrounds for different pages */
+.page-gold-bars::before {
+  background-image: url('/bg-gold-bars.png');
+  opacity: 0.08;
+}
+
+.page-rupees::before {
+  background-image: url('/bg-rupees.png');
+  opacity: 0.06;
+}
+
+.page-mixed::before {
+  background-image:
+    url('/bg-gold-coins.png'),
+    url('/bg-rupees.png');
+  background-blend-mode: overlay;
+  opacity: 0.05;
+}
+
+/* Ensure content is above background */
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+/* Card hover effects with subtle gold shimmer */
+.card:hover {
+  box-shadow: 0 10px 15px -3px rgba(217, 119, 6, 0.1),
+    0 4px 6px -4px rgba(217, 119, 6, 0.1);
+}
+
+/* Premium gold accent for important elements */
+.gold-accent {
+  position: relative;
+}
+
+.gold-accent::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(135deg,
+      rgba(245, 158, 11, 0.05) 0%,
+      rgba(217, 119, 6, 0.05) 100%);
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+
+/* Print styles */
+@media print {
+  @page {
+    size: A4;
+    margin: 1cm;
+  }
+
+  body {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .print\:block {
+    display: block !important;
+  }
+
+  /* Hide elements during print */
+  button,
+  .no-print,
+  nav,
+  aside,
+  header:not(.print-header) {
+    display: none !important;
+  }
+
+  /* Optimize table for print */
+  .data-table {
+    font-size: 10pt;
+  }
+
+  .data-table th,
+  .data-table td {
+    padding: 6px 8px;
+  }
+
+  /* Prevent page breaks inside elements */
+  tr,
+  .card {
+    page-break-inside: avoid;
+  }
+
+  /* Card styles for print */
+  .card {
+    border: 1px solid #e5e7eb;
+    box-shadow: none !important;
+  }
 }

@@ -17,8 +17,10 @@ import NewCollection from "./pages/NewCollection";
 import RepaymentSchedule from "./pages/RepaymentSchedule";
 import RepaymentMethods from "./pages/RepaymentMethods";
 import NewRepaymentMethod from "./pages/NewRepaymentMethod";
+import ViewRepaymentMethod from "./pages/ViewRepaymentMethod";
 import Staff from "./pages/Staff";
 import Reports from "./pages/Reports";
+import ReportDetail from "./pages/ReportDetail";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -45,8 +47,10 @@ const App = () => (
                 <Route path="/repayment-schedule" element={<RepaymentSchedule />} />
                 <Route path="/repayment-methods" element={<RepaymentMethods />} />
                 <Route path="/repayment-methods/new" element={<NewRepaymentMethod />} />
+                <Route path="/repayment-methods/:id" element={<ViewRepaymentMethod />} />
                 <Route path="/staff" element={<Staff />} />
                 <Route path="/reports" element={<Reports />} />
+                <Route path="/reports/:reportId" element={<ReportDetail />} />
               </Route>
               <Route path="*" element={<NotFound />} />
             </Routes>

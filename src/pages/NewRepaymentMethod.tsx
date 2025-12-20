@@ -20,6 +20,7 @@ export default function NewRepaymentMethod() {
         type: 'custom' as 'cash' | 'upi' | 'bank_transfer' | 'cheque' | 'custom',
         receivingBank: '',
         accountNumber: '',
+        ifscCode: '',
         branchLocation: '',
         expectedRealizationDays: '1',
     });
@@ -37,12 +38,48 @@ export default function NewRepaymentMethod() {
             return;
         }
 
-        // For bank-related types, require bank details
-        if (['bank_transfer', 'cheque', 'custom'].includes(formData.type)) {
-            if (!formData.receivingBank || !formData.accountNumber || !formData.branchLocation) {
+        // For non-cash types, require bank/account details
+        if (formData.type !== 'cash') {
+            // UPI requires account number and location
+            if (formData.type === 'upi') {
+                if (!formData.accountNumber || !formData.branchLocation) {
+                    toast({
+                        title: 'Error',
+                        description: 'Account number and location are required for UPI',
+                        variant: 'destructive',
+                    });
+                    return;
+                }
+            }
+
+            // Bank transfer, cheque, custom require all bank details
+            if (['bank_transfer', 'cheque', 'custom'].includes(formData.type)) {
+                if (!formData.receivingBank || !formData.accountNumber || !formData.branchLocation) {
+                    toast({
+                        title: 'Error',
+                        description: 'Bank details are required for this payment type',
+                        variant: 'destructive',
+                    });
+                    return;
+                }
+            }
+
+            // All non-cash require IFSC code
+            if (!formData.ifscCode) {
                 toast({
                     title: 'Error',
-                    description: 'Bank details are required for this payment type',
+                    description: 'IFSC Code is required for non-cash payment methods',
+                    variant: 'destructive',
+                });
+                return;
+            }
+
+            // Validate IFSC format (11 characters, alphanumeric)
+            const ifscPattern = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+            if (!ifscPattern.test(formData.ifscCode.toUpperCase())) {
+                toast({
+                    title: 'Error',
+                    description: 'Invalid IFSC Code format (e.g., HDFC0001234)',
                     variant: 'destructive',
                 });
                 return;
@@ -54,6 +91,7 @@ export default function NewRepaymentMethod() {
             type: formData.type,
             receivingBank: formData.receivingBank || undefined,
             accountNumber: formData.accountNumber || undefined,
+            ifscCode: formData.ifscCode ? formData.ifscCode.toUpperCase() : undefined,
             branchLocation: formData.branchLocation || undefined,
             expectedRealizationDays: parseInt(formData.expectedRealizationDays),
             isActive: true,
@@ -68,6 +106,8 @@ export default function NewRepaymentMethod() {
     };
 
     const requiresBankDetails = ['bank_transfer', 'cheque', 'custom'].includes(formData.type);
+    const requiresAccountDetails = formData.type === 'upi';
+    const requiresIfsc = formData.type !== 'cash';
 
     return (
         <div className="p-6">
@@ -96,7 +136,7 @@ export default function NewRepaymentMethod() {
                                 <Input
                                     value={formData.name}
                                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                    placeholder="e.g., HDFC Bank Transfer, ICICI Cheque"
+                                    placeholder="e.g., HDFC Bank Transfer, PhonePe UPI"
                                 />
                             </div>
 
@@ -119,35 +159,57 @@ export default function NewRepaymentMethod() {
                                 </Select>
                             </div>
 
+                            {/* Bank details for bank_transfer, cheque, custom */}
                             {requiresBankDetails && (
-                                <>
-                                    <div className="col-span-2 space-y-2">
-                                        <Label>Receiving Bank *</Label>
-                                        <Input
-                                            value={formData.receivingBank}
-                                            onChange={(e) => setFormData({ ...formData, receivingBank: e.target.value })}
-                                            placeholder="e.g., HDFC Bank, ICICI Bank, State Bank of India"
-                                        />
-                                    </div>
+                                <div className="col-span-2 space-y-2">
+                                    <Label>Receiving Bank *</Label>
+                                    <Input
+                                        value={formData.receivingBank}
+                                        onChange={(e) => setFormData({ ...formData, receivingBank: e.target.value })}
+                                        placeholder="e.g., HDFC Bank, ICICI Bank, State Bank of India"
+                                    />
+                                </div>
+                            )}
 
-                                    <div className="col-span-2 space-y-2">
-                                        <Label>Account Number *</Label>
-                                        <Input
-                                            value={formData.accountNumber}
-                                            onChange={(e) => setFormData({ ...formData, accountNumber: e.target.value })}
-                                            placeholder="Enter account number"
-                                        />
-                                    </div>
+                            {/* Account details for UPI and bank types */}
+                            {(requiresBankDetails || requiresAccountDetails) && (
+                                <div className="col-span-2 space-y-2">
+                                    <Label>Account Number *</Label>
+                                    <Input
+                                        value={formData.accountNumber}
+                                        onChange={(e) => setFormData({ ...formData, accountNumber: e.target.value })}
+                                        placeholder="Enter account number"
+                                    />
+                                </div>
+                            )}
 
-                                    <div className="col-span-2 space-y-2">
-                                        <Label>Home Branch Location *</Label>
-                                        <Input
-                                            value={formData.branchLocation}
-                                            onChange={(e) => setFormData({ ...formData, branchLocation: e.target.value })}
-                                            placeholder="e.g., Chennai Main Branch, Madurai Anna Nagar"
-                                        />
-                                    </div>
-                                </>
+                            {/* IFSC Code for all non-cash */}
+                            {requiresIfsc && (
+                                <div className="col-span-2 space-y-2">
+                                    <Label>IFSC Code *</Label>
+                                    <Input
+                                        value={formData.ifscCode}
+                                        onChange={(e) => setFormData({ ...formData, ifscCode: e.target.value.toUpperCase() })}
+                                        placeholder="e.g., HDFC0001234"
+                                        maxLength={11}
+                                        className="font-mono uppercase"
+                                    />
+                                    <p className="text-xs text-muted-foreground">
+                                        11-character bank identifier (e.g., HDFC0001234)
+                                    </p>
+                                </div>
+                            )}
+
+                            {/* Location for UPI and bank types */}
+                            {(requiresBankDetails || requiresAccountDetails) && (
+                                <div className="col-span-2 space-y-2">
+                                    <Label>Branch Location *</Label>
+                                    <Input
+                                        value={formData.branchLocation}
+                                        onChange={(e) => setFormData({ ...formData, branchLocation: e.target.value })}
+                                        placeholder="e.g., Chennai Main Branch, Madurai Anna Nagar"
+                                    />
+                                </div>
                             )}
 
                             <div className="col-span-2 space-y-2">
@@ -168,12 +230,12 @@ export default function NewRepaymentMethod() {
                         </div>
 
                         <div className="p-4 bg-muted rounded-lg">
-                            <h4 className="text-sm font-medium mb-2">Why track bank details?</h4>
+                            <h4 className="text-sm font-medium mb-2">Field Requirements by Payment Type</h4>
                             <ul className="text-sm text-muted-foreground space-y-1">
-                                <li>• Track pending amounts by bank for reconciliation</li>
-                                <li>• Monitor which banks have unrealized collections</li>
-                                <li>• Better cash flow management and forecasting</li>
-                                <li>• Easier audit trail and financial reporting</li>
+                                <li>• <strong>Cash:</strong> No bank details required</li>
+                                <li>• <strong>UPI:</strong> Account Number, IFSC Code, Location</li>
+                                <li>• <strong>Bank Transfer/Cheque:</strong> Bank Name, Account, IFSC, Location</li>
+                                <li>• <strong>Custom:</strong> All bank details required</li>
                             </ul>
                         </div>
 

@@ -36,7 +36,7 @@ export default function Dashboard() {
     <div className="p-6">
       <PageHeader
         title="Dashboard"
-        description="Welcome to MicroFinance Pro - Your loan management overview"
+        description="Welcome to Smart Small Finance Loan Manager - Your loan management overview"
       />
 
       {/* Stats Grid */}
