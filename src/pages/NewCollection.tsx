@@ -241,7 +241,13 @@ export default function NewCollection() {
             </div>
             {selectedLoan && (
               <div className="p-4 bg-muted rounded-lg text-sm">
-                <p><strong>Loan:</strong> {selectedLoan.loanNumber} | <strong>EMI:</strong> ₹{selectedLoan.emiAmount} | <strong>Balance:</strong> ₹{selectedLoan.remainingBalance.toLocaleString()}</p>
+                <p>
+                  <strong>Loan:</strong> {selectedLoan.loanNumber} | 
+                  <strong> Amount Borrowed:</strong> ₹{selectedLoan.principalAmount.toLocaleString()} | 
+                  <strong> EMI:</strong> ₹{selectedLoan.emiAmount.toLocaleString()} | 
+                  <strong> Balance:</strong> ₹{selectedLoan.remainingBalance.toLocaleString()} | 
+                  <strong> Remaining Installments:</strong> {Math.ceil(selectedLoan.remainingBalance / selectedLoan.emiAmount)}
+                </p>
               </div>
             )}
             <div className="flex justify-end gap-3">

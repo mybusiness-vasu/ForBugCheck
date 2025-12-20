@@ -23,7 +23,7 @@ export default function ForeClosure() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const loanId = searchParams.get('loanId');
-  const { loans, borrowers, closeLoan, updateBorrower, addCollection } = useData();
+  const { loans, borrowers, closeLoan, updateBorrower, addCollection, updateLoan } = useData();
   const { toast } = useToast();
 
   const loan = loans.find((l) => l.id === loanId);
@@ -40,7 +40,7 @@ export default function ForeClosure() {
     if (loan) {
       setFormData((prev) => ({
         ...prev,
-        collectedAmount: String(loan.remainingBalance),
+        collectedAmount: String(loan.principalAmount),
       }));
     }
   }, [loan]);
@@ -70,11 +70,15 @@ export default function ForeClosure() {
       return;
     }
 
-    // If death, missing, or other - mark borrower with status
+    // If death, missing, or other - mark borrower with status and set balance to 0
     if (['death', 'missing', 'other'].includes(formData.closureType)) {
       updateBorrower(borrower.id, {
         foreClosureStatus: formData.closureType as 'death' | 'missing' | 'other',
         foreClosureRemarks: formData.remarks,
+      });
+      // Set remaining balance to 0 for non-payment foreclosures
+      updateLoan(loan.id, {
+        remainingBalance: 0,
       });
     }
 
@@ -165,7 +169,9 @@ export default function ForeClosure() {
                 </div>
                 <div>
                   <p className="text-muted-foreground">Balance Due</p>
-                  <p className="font-semibold text-destructive">₹{loan.remainingBalance.toLocaleString()}</p>
+                  <p className="font-semibold text-destructive">
+                    ₹{formData.closureType ? '0' : loan.remainingBalance.toLocaleString()}
+                  </p>
                 </div>
               </div>
 
@@ -182,7 +188,7 @@ export default function ForeClosure() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="full_payment">Full Payment Received</SelectItem>
+                      <SelectItem value="full_payment">Full Outstanding Principal Received</SelectItem>
                       <SelectItem value="death">Borrower Deceased</SelectItem>
                       <SelectItem value="missing">Borrower Missing or Absconded</SelectItem>
                       <SelectItem value="other">Others (Defaulted/etc)</SelectItem>
@@ -208,7 +214,8 @@ export default function ForeClosure() {
                         id="collectedAmount"
                         type="number"
                         value={formData.collectedAmount}
-                        onChange={(e) => setFormData({ ...formData, collectedAmount: e.target.value })}
+                        disabled
+                        className="bg-muted cursor-not-allowed"
                         placeholder="Enter amount"
                       />
                     </div>

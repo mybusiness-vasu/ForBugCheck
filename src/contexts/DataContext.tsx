@@ -346,6 +346,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return Math.round(emi * 100) / 100;
   };
 
+  // Calculate accrued interest from start date till today
+  const calculateAccruedInterest = (principal: number, annualRate: number, startDate: Date, frequency: 'daily' | 'weekly' | 'monthly'): number => {
+    const today = new Date();
+    const daysPassed = Math.floor((today.getTime() - new Date(startDate).getTime()) / (1000 * 60 * 60 * 24));
+    
+    // Calculate interest based on days passed
+    const dailyRate = annualRate / 100 / 365;
+    const accruedInterest = principal * dailyRate * daysPassed;
+    
+    return Math.round(accruedInterest * 100) / 100;
+  };
+
   const addBorrower = (borrower: Omit<Borrower, 'id' | 'code' | 'createdAt'>) => {
     const newBorrower: Borrower = {
       ...borrower,
@@ -392,6 +404,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const emi = calculateEMI(loanData.principalAmount, loanData.interestRate, loanData.tenure, loanData.repaymentFrequency);
     const totalAmount = emi * loanData.tenure;
     const totalInterest = totalAmount - loanData.principalAmount;
+    
+    // Calculate initial remaining balance: Principal + Interest accrued from start date till today
+    const accruedInterest = calculateAccruedInterest(loanData.principalAmount, loanData.interestRate, loanData.startDate, loanData.repaymentFrequency);
+    const initialRemainingBalance = loanData.principalAmount + accruedInterest;
 
     const newLoan: Loan = {
       ...loanData,
@@ -400,7 +416,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       emiAmount: emi,
       totalInterest: Math.round(totalInterest * 100) / 100,
       totalAmount: Math.round(totalAmount * 100) / 100,
-      remainingBalance: Math.round(totalAmount * 100) / 100,
+      remainingBalance: Math.round(initialRemainingBalance * 100) / 100,
       totalPaid: 0,
       createdAt: new Date(),
     };
@@ -428,10 +444,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const loan = loans.find((l) => l.id === collectionData.loanId);
     if (loan) {
       const newTotalPaid = loan.totalPaid + collectionData.collectedAmount;
-      const newRemaining = loan.totalAmount - newTotalPaid;
+      // Calculate remaining balance: Principal + Accrued Interest till today - Total Paid
+      const accruedInterest = calculateAccruedInterest(loan.principalAmount, loan.interestRate, loan.startDate, loan.repaymentFrequency);
+      const newRemaining = loan.principalAmount + accruedInterest - newTotalPaid;
       updateLoan(loan.id, {
         totalPaid: newTotalPaid,
-        remainingBalance: newRemaining,
+        remainingBalance: Math.max(0, Math.round(newRemaining * 100) / 100),
         status: newRemaining <= 0 ? 'closed' : loan.status,
       });
     }
