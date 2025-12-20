@@ -361,6 +361,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   const deleteBorrower = (id: string) => {
+    // Check if borrower has any active loans
+    const borrowerLoans = loans.filter(loan => loan.borrowerId === id && loan.status !== 'closed');
+    
+    if (borrowerLoans.length > 0) {
+      throw new Error(`Cannot delete borrower. They have ${borrowerLoans.length} active loan(s). Please close all loans before deleting.`);
+    }
+    
     setBorrowers(borrowers.filter((b) => b.id !== id));
   };
 

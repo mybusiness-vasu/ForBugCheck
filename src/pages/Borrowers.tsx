@@ -123,8 +123,16 @@ export default function Borrowers() {
 
   const handleDelete = (borrower: Borrower) => {
     if (confirm(`Are you sure you want to delete ${borrower.fullName}?`)) {
-      deleteBorrower(borrower.id);
-      toast({ title: 'Deleted', description: 'Borrower removed successfully' });
+      try {
+        deleteBorrower(borrower.id);
+        toast({ title: 'Deleted', description: 'Borrower removed successfully' });
+      } catch (error) {
+        toast({ 
+          title: 'Cannot Delete', 
+          description: error instanceof Error ? error.message : 'Unable to delete borrower with active loans',
+          variant: 'destructive'
+        });
+      }
     }
   };
 
