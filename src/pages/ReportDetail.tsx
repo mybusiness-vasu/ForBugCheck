@@ -20,7 +20,6 @@ import {
     Calendar
 } from 'lucide-react';
 import { format, subDays } from 'date-fns';
-import { useReactToPrint } from 'react-to-print';
 
 export default function ReportDetail() {
     const { reportId } = useParams<{ reportId: string }>();
@@ -228,10 +227,9 @@ export default function ReportDetail() {
     };
 
     // Print handler
-    const handlePrint = useReactToPrint({
-        content: () => printRef.current,
-        documentTitle: config?.title || 'Report',
-    });
+    const handlePrint = () => {
+        window.print();
+    };
 
     // Export to CSV
     const handleExportCSV = () => {
@@ -274,11 +272,12 @@ export default function ReportDetail() {
 
     return (
         <div className="p-6">
-            <PageHeader
-                title={config.title}
-                description={config.description}
-            >
-                <div className="flex gap-2">
+            <div className="no-print">
+                <PageHeader
+                    title={config.title}
+                    description={config.description}
+                >
+                    <div className="flex gap-2">
                     <Button variant="outline" onClick={() => navigate('/reports')}>
                         <ArrowLeft className="h-4 w-4 mr-2" />
                         Back
@@ -289,12 +288,14 @@ export default function ReportDetail() {
                     </Button>
                     <Button variant="outline" onClick={handlePrint}>
                         <Printer className="h-4 w-4 mr-2" />
-                        Print PDF
+                        Print
                     </Button>
                 </div>
-            </PageHeader>
+                </PageHeader>
+            </div>
 
             {/* Date Range Filter */}
+            <div className="no-print">
             {config.showDateFilter && (
                 <Card className="mb-6">
                     <CardHeader>
@@ -328,9 +329,10 @@ export default function ReportDetail() {
                     </CardContent>
                 </Card>
             )}
+            </div>
 
             {/* Report Content - Printable */}
-            <div ref={printRef}>
+            <div ref={printRef} className="print-container">
                 {/* Print Header */}
                 <div className="hidden print:block mb-6">
                     <div className="text-center border-b pb-4">
@@ -348,7 +350,7 @@ export default function ReportDetail() {
                 </div>
 
                 {/* Summary Statistics */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6 no-print">
                     <Card>
                         <CardContent className="pt-6">
                             <div className="flex items-center justify-between">

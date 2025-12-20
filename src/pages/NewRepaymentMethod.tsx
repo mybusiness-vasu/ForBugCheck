@@ -131,7 +131,7 @@ export default function NewRepaymentMethod() {
                 <CardContent>
                     <form onSubmit={handleSubmit} className="space-y-4">
                         <div className="grid grid-cols-2 gap-4">
-                            <div className="col-span-2 space-y-2">
+                            <div className="space-y-2">
                                 <Label>Method Name *</Label>
                                 <Input
                                     value={formData.name}
@@ -140,7 +140,7 @@ export default function NewRepaymentMethod() {
                                 />
                             </div>
 
-                            <div className="col-span-2 space-y-2">
+                            <div className="space-y-2">
                                 <Label>Payment Type *</Label>
                                 <Select
                                     value={formData.type}
@@ -161,19 +161,19 @@ export default function NewRepaymentMethod() {
 
                             {/* Bank details for bank_transfer, cheque, custom */}
                             {requiresBankDetails && (
-                                <div className="col-span-2 space-y-2">
+                                <div className="space-y-2">
                                     <Label>Receiving Bank *</Label>
                                     <Input
                                         value={formData.receivingBank}
                                         onChange={(e) => setFormData({ ...formData, receivingBank: e.target.value })}
-                                        placeholder="e.g., HDFC Bank, ICICI Bank, State Bank of India"
+                                        placeholder="e.g., HDFC Bank, ICICI Bank"
                                     />
                                 </div>
                             )}
 
                             {/* Account details for UPI and bank types */}
                             {(requiresBankDetails || requiresAccountDetails) && (
-                                <div className="col-span-2 space-y-2">
+                                <div className="space-y-2">
                                     <Label>Account Number *</Label>
                                     <Input
                                         value={formData.accountNumber}
@@ -185,7 +185,7 @@ export default function NewRepaymentMethod() {
 
                             {/* IFSC Code for all non-cash */}
                             {requiresIfsc && (
-                                <div className="col-span-2 space-y-2">
+                                <div className="space-y-2">
                                     <Label>IFSC Code *</Label>
                                     <Input
                                         value={formData.ifscCode}
@@ -195,24 +195,24 @@ export default function NewRepaymentMethod() {
                                         className="font-mono uppercase"
                                     />
                                     <p className="text-xs text-muted-foreground">
-                                        11-character bank identifier (e.g., HDFC0001234)
+                                        11-character identifier
                                     </p>
                                 </div>
                             )}
 
                             {/* Location for UPI and bank types */}
                             {(requiresBankDetails || requiresAccountDetails) && (
-                                <div className="col-span-2 space-y-2">
+                                <div className="space-y-2">
                                     <Label>Branch Location *</Label>
                                     <Input
                                         value={formData.branchLocation}
                                         onChange={(e) => setFormData({ ...formData, branchLocation: e.target.value })}
-                                        placeholder="e.g., Chennai Main Branch, Madurai Anna Nagar"
+                                        placeholder="e.g., Chennai Main Branch"
                                     />
                                 </div>
                             )}
 
-                            <div className="col-span-2 space-y-2">
+                            <div className="space-y-2">
                                 <Label>Expected Realization Days *</Label>
                                 <Input
                                     type="number"
@@ -224,19 +224,9 @@ export default function NewRepaymentMethod() {
                                     }
                                 />
                                 <p className="text-xs text-muted-foreground">
-                                    Number of business days for funds to be realized (0 for immediate)
+                                    Days for funds realization (0 = immediate)
                                 </p>
                             </div>
-                        </div>
-
-                        <div className="p-4 bg-muted rounded-lg">
-                            <h4 className="text-sm font-medium mb-2">Field Requirements by Payment Type</h4>
-                            <ul className="text-sm text-muted-foreground space-y-1">
-                                <li>• <strong>Cash:</strong> No bank details required</li>
-                                <li>• <strong>UPI:</strong> Account Number, IFSC Code, Location</li>
-                                <li>• <strong>Bank Transfer/Cheque:</strong> Bank Name, Account, IFSC, Location</li>
-                                <li>• <strong>Custom:</strong> All bank details required</li>
-                            </ul>
                         </div>
 
                         <div className="flex justify-end gap-3 pt-4">

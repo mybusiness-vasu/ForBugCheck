@@ -365,3 +365,81 @@ body::before {
     box-shadow: none !important;
   }
 }
+
+/* Print-specific styles for A4 paper */
+@media print {
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+
+  body {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  /* Hide navigation, buttons, filters, and summary cards when printing */
+  .no-print {
+    display: none !important;
+  }
+
+  /* Show only the print header and data table */
+  .print\\:block {
+    display: block !important;
+  }
+
+  /* Table styles for print */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10pt;
+  }
+
+  table th,
+  table td {
+    padding: 6px 8px;
+    border: 1px solid #ddd;
+    text-align: left;
+  }
+
+  table th {
+    background-color: #f3f4f6 !important;
+    font-weight: 600;
+  }
+
+  /* Prevent page breaks inside table rows */
+  tr {
+    page-break-inside: avoid;
+  }
+
+  /* Card and content styling */
+  .card {
+    border: none !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  /* Remove padding from main container for more space */
+  .p-6 {
+    padding: 0 !important;
+  }
+
+  /* Ensure text is readable */
+  * {
+    color: #000 !important;
+  }
+
+  /* Badge/status colors */
+  .bg-green-100 {
+    background-color: #d1fae5 !important;
+  }
+  .bg-red-100 {
+    background-color: #fee2e2 !important;
+  }
+  .bg-yellow-100 {
+    background-color: #fef3c7 !important;
+  }
+  .bg-gray-100 {
+    background-color: #f3f4f6 !important;
+  }
+}
