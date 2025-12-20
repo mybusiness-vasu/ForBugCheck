@@ -346,10 +346,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return Math.round(emi * 100) / 100;
   };
 
-  // Calculate accrued interest from start date till today
+  // Calculate accrued interest from start date till end of current month
   const calculateAccruedInterest = (principal: number, annualRate: number, startDate: Date, frequency: 'daily' | 'weekly' | 'monthly'): number => {
+    // Get end of current month
     const today = new Date();
-    const daysPassed = Math.floor((today.getTime() - new Date(startDate).getTime()) / (1000 * 60 * 60 * 24));
+    const endOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0); // Last day of current month
+    
+    // Calculate days from start date to end of current month
+    const daysPassed = Math.floor((endOfMonth.getTime() - new Date(startDate).getTime()) / (1000 * 60 * 60 * 24));
     
     // Calculate interest based on days passed
     const dailyRate = annualRate / 100 / 365;

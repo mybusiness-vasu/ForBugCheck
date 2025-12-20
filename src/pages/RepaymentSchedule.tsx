@@ -13,7 +13,8 @@ import {
 } from '@/components/ui/select';
 import { DataTable } from '@/components/common/DataTable';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, CheckCircle2, XCircle, Clock, IndianRupee, TrendingUp } from 'lucide-react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Calendar, CheckCircle2, XCircle, Clock, IndianRupee, TrendingUp, ChevronDown } from 'lucide-react';
 import { format, addDays, addWeeks, addMonths, isBefore, isAfter, startOfDay } from 'date-fns';
 
 interface ScheduleItem {
@@ -31,6 +32,7 @@ export default function RepaymentSchedule() {
     const [selectedBorrowerId, setSelectedBorrowerId] = useState('');
     const [selectedLoanId, setSelectedLoanId] = useState('');
     const [schedule, setSchedule] = useState<ScheduleItem[]>([]);
+    const [isScheduleOpen, setIsScheduleOpen] = useState(true);
 
     // Filter loans for selected borrower
     const borrowerLoans = selectedBorrowerId
@@ -303,12 +305,19 @@ export default function RepaymentSchedule() {
                     </div>
 
                     {/* Repayment Schedule Table */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Installment Schedule</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <DataTable
+                    <Collapsible open={isScheduleOpen} onOpenChange={setIsScheduleOpen}>
+                        <Card>
+                            <CardHeader>
+                                <CollapsibleTrigger asChild>
+                                    <div className="flex items-center justify-between cursor-pointer">
+                                        <CardTitle>Installment Schedule</CardTitle>
+                                        <ChevronDown className={`h-5 w-5 transition-transform ${isScheduleOpen ? 'transform rotate-180' : ''}`} />
+                                    </div>
+                                </CollapsibleTrigger>
+                            </CardHeader>
+                            <CollapsibleContent>
+                                <CardContent>
+                                    <DataTable
                                 data={schedule}
                                 keyExtractor={(item) => item.installmentNumber.toString()}
                                 columns={[
@@ -384,10 +393,12 @@ export default function RepaymentSchedule() {
                                         ),
                                     },
                                 ]}
-                                pageSize={10}
-                            />
-                        </CardContent>
-                    </Card>
+                                        pageSize={10}
+                                    />
+                                </CardContent>
+                            </CollapsibleContent>
+                        </Card>
+                    </Collapsible>
                 </>
             )}
 
