@@ -133,7 +133,7 @@ const NavGroup = ({ label, icon: Icon, items, collapsed }: NavGroupProps) => {
                 'flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all duration-200',
                 'hover:bg-sidebar-accent text-sidebar-foreground/80',
                 location.pathname === item.to &&
-                  'bg-sidebar-primary text-sidebar-primary-foreground'
+                'bg-sidebar-primary text-sidebar-primary-foreground'
               )}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-current opacity-50" />
@@ -202,6 +202,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
             { to: '/loans/new', label: 'New Loan' },
             { to: '/collections', label: 'Collections' },
             { to: '/collections/new', label: 'New Collection' },
+            { to: '/repayment-schedule', label: 'Repayment Schedule' },
           ]}
         />
 

@@ -45,10 +45,44 @@ export default function Collections() {
           { key: 'loanNumber', header: 'Loan #' },
           { key: 'borrowerName', header: 'Borrower' },
           { key: 'borrowerPhone', header: 'Phone' },
-          { key: 'collectionDate', header: 'Date', render: (item) => format(new Date(item.collectionDate), 'dd/MM/yyyy') },
+          { key: 'collectionDate', header: 'Collection Date', render: (item) => format(new Date(item.collectionDate), 'dd/MM/yyyy') },
           { key: 'expectedAmount', header: 'Expected', render: (item) => `₹${item.expectedAmount.toLocaleString()}` },
           { key: 'collectedAmount', header: 'Collected', render: (item) => `₹${item.collectedAmount.toLocaleString()}` },
-          { key: 'paymentMode', header: 'Mode', render: (item) => <Badge variant="outline">{item.paymentMode}</Badge> },
+          {
+            key: 'paymentMode',
+            header: 'Payment Mode',
+            render: (item) => (
+              <div>
+                <Badge variant="outline">{item.paymentMode}</Badge>
+                {item.transactionId && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {item.paymentMode === 'upi' ? 'UPI: ' :
+                      item.paymentMode === 'cheque' ? 'Cheque: ' :
+                        'Ref: '}
+                    {item.transactionId}
+                  </p>
+                )}
+              </div>
+            )
+          },
+          {
+            key: 'realizationDate',
+            header: 'Realization Date',
+            render: (item) => (
+              item.realizationDate ? (
+                <div>
+                  <p className="font-medium">{format(new Date(item.realizationDate), 'dd/MM/yyyy')}</p>
+                  {item.paymentMode !== 'cash' && item.paymentMode !== 'upi' && (
+                    <p className="text-xs text-muted-foreground">
+                      {item.paymentMode === 'bank_transfer' ? 'Bank' : 'Cheque'}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <span className="text-muted-foreground">-</span>
+              )
+            )
+          },
           { key: 'agentName', header: 'Agent' },
         ]}
       />

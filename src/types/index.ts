@@ -83,6 +83,8 @@ export interface Collection {
   collectedAmount: number;
   balanceAmount: number;
   paymentMode: 'cash' | 'upi' | 'bank_transfer' | 'cheque';
+  transactionId?: string;
+  realizationDate?: Date;
   agentId: string;
   agentName: string;
   remarks?: string;

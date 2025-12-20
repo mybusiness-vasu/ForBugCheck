@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useData } from '@/contexts/DataContext';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -25,16 +25,55 @@ export default function NewCollection() {
     collectionDate: new Date().toISOString().split('T')[0],
     collectedAmount: '',
     paymentMode: 'cash' as 'cash' | 'upi' | 'bank_transfer' | 'cheque',
+    transactionId: '',
+    realizationDate: new Date().toISOString().split('T')[0],
     agentId: '',
     remarks: '',
   });
 
   const selectedLoan = loans.find((l) => l.id === formData.loanId);
 
+  // Auto-calculate realization date based on payment mode and collection date
+  useEffect(() => {
+    const collectionDate = new Date(formData.collectionDate);
+    let realizationDate = new Date(collectionDate);
+
+    switch (formData.paymentMode) {
+      case 'cash':
+      case 'upi':
+        // Same day realization
+        realizationDate = new Date(collectionDate);
+        break;
+      case 'bank_transfer':
+        // +1 day for bank transfer
+        realizationDate.setDate(realizationDate.getDate() + 1);
+        break;
+      case 'cheque':
+        // +2 days for cheque
+        realizationDate.setDate(realizationDate.getDate() + 2);
+        break;
+    }
+
+    setFormData(prev => ({
+      ...prev,
+      realizationDate: realizationDate.toISOString().split('T')[0]
+    }));
+  }, [formData.paymentMode, formData.collectionDate]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.loanId || !formData.collectedAmount || !formData.agentId) {
       toast({ title: 'Error', description: 'Please fill required fields', variant: 'destructive' });
+      return;
+    }
+
+    // Validate transaction ID for non-cash payments
+    if (formData.paymentMode !== 'cash' && !formData.transactionId) {
+      toast({
+        title: 'Error',
+        description: 'Transaction ID is required for non-cash payments',
+        variant: 'destructive'
+      });
       return;
     }
 
@@ -55,6 +94,8 @@ export default function NewCollection() {
       collectedAmount: collected,
       balanceAmount: loan.emiAmount - collected,
       paymentMode: formData.paymentMode,
+      transactionId: formData.paymentMode !== 'cash' ? formData.transactionId : undefined,
+      realizationDate: formData.paymentMode !== 'cash' ? new Date(formData.realizationDate) : undefined,
       agentId: agent.id,
       agentName: agent.fullName,
       remarks: formData.remarks,
@@ -106,6 +147,50 @@ export default function NewCollection() {
                   </SelectContent>
                 </Select>
               </div>
+
+              {/* Transaction ID - Only for non-cash payments */}
+              {formData.paymentMode !== 'cash' && (
+                <>
+                  <div className="space-y-2">
+                    <Label>
+                      Transaction ID *
+                      <span className="text-xs text-muted-foreground ml-2">
+                        ({formData.paymentMode === 'upi' ? 'UPI Ref' : formData.paymentMode === 'cheque' ? 'Cheque No' : 'Transaction Ref'})
+                      </span>
+                    </Label>
+                    <Input
+                      type="text"
+                      value={formData.transactionId}
+                      onChange={(e) => setFormData({ ...formData, transactionId: e.target.value })}
+                      placeholder={
+                        formData.paymentMode === 'upi' ? 'Enter UPI transaction ID' :
+                          formData.paymentMode === 'cheque' ? 'Enter cheque number' :
+                            'Enter transaction reference'
+                      }
+                    />
+                  </div>
+
+                  {/* Realization Date - Only for non-cash payments */}
+                  <div className="space-y-2">
+                    <Label>
+                      Realization Date
+                      <span className="text-xs text-muted-foreground ml-2">
+                        {formData.paymentMode === 'upi' && '(Same day)'}
+                        {formData.paymentMode === 'bank_transfer' && '(+1 day, editable)'}
+                        {formData.paymentMode === 'cheque' && '(+2 days, editable)'}
+                      </span>
+                    </Label>
+                    <Input
+                      type="date"
+                      value={formData.realizationDate}
+                      onChange={(e) => setFormData({ ...formData, realizationDate: e.target.value })}
+                      disabled={formData.paymentMode === 'upi'}
+                      className={formData.paymentMode === 'upi' ? 'bg-muted cursor-not-allowed' : ''}
+                    />
+                  </div>
+                </>
+              )}
+
               <div className="col-span-2 space-y-2">
                 <Label>Collection Agent *</Label>
                 <Select value={formData.agentId} onValueChange={(v) => setFormData({ ...formData, agentId: v })}>
