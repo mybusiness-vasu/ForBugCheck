@@ -114,4 +114,19 @@ export interface DashboardStats {
   overdueAmount: number;
   collectionRate: number;
   pendingInstallments: number;
+  unrealizedAmount: number;
 }
+
+export interface RepaymentMethod {
+  id: string;
+  name: string;
+  type: 'cash' | 'upi' | 'bank_transfer' | 'cheque' | 'custom';
+  receivingBank?: string;
+  accountNumber?: string;
+  branchLocation?: string;
+  expectedRealizationDays: number;
+  isActive: boolean;
+  createdAt: Date;
+  createdBy: string;
+}
+

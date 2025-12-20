@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
-import { Borrower, LoanType, Loan, Collection, Staff, DashboardStats } from '@/types';
+import { Borrower, LoanType, Loan, Collection, Staff, DashboardStats, RepaymentMethod } from '@/types';
 
 interface DataContextType {
   // Borrowers
@@ -29,6 +29,12 @@ interface DataContextType {
   addStaff: (staff: Omit<Staff, 'id' | 'employeeCode'>) => void;
   updateStaff: (id: string, staff: Partial<Staff>) => void;
   deleteStaff: (id: string) => void;
+
+  // Repayment Methods
+  repaymentMethods: RepaymentMethod[];
+  addRepaymentMethod: (method: Omit<RepaymentMethod, 'id' | 'createdAt' | 'createdBy'>) => void;
+  updateRepaymentMethod: (id: string, method: Partial<RepaymentMethod>) => void;
+  deleteRepaymentMethod: (id: string) => void;
 
   // Stats
   getStats: () => DashboardStats;
@@ -176,8 +182,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       startDate: new Date('2025-12-17'),
       endDate: new Date('2026-03-26'),
       status: 'active',
-      totalPaid: 25200,
-      remainingBalance: 58800,
+      totalPaid: 1680, // 2 collections of 840 each
+      remainingBalance: 82320,
       assignedAgentId: '6',
       assignedAgentName: 'Suresh Patel',
       createdBy: '1',
@@ -203,8 +209,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       startDate: new Date('2025-12-01'),
       endDate: new Date('2026-11-01'),
       status: 'active',
-      totalPaid: 18334,
-      remainingBalance: 201674,
+      totalPaid: 36668, // 2 collections of 18334 each
+      remainingBalance: 183340,
       assignedAgentId: '7',
       assignedAgentName: 'Ramesh K',
       createdBy: '1',
@@ -231,8 +237,95 @@ export function DataProvider({ children }: { children: ReactNode }) {
       agentName: 'Suresh Patel',
       createdAt: new Date('2025-12-17'),
     },
+    {
+      id: '2',
+      collectionNumber: 'COL00002',
+      loanId: '2',
+      loanNumber: 'LN00002',
+      borrowerId: '2',
+      borrowerName: 'Hanisha Enterprises',
+      borrowerPhone: '9876543215',
+      collectionDate: new Date('2025-12-19'),
+      payDate: new Date('2025-12-19'),
+      installmentNumber: 2,
+      expectedAmount: 18334,
+      collectedAmount: 18334,
+      balanceAmount: 0,
+      paymentMode: 'cheque',
+      transactionId: 'CHQ123456',
+      realizationDate: new Date('2025-12-21'), // Future date - unrealized
+      agentId: '7',
+      agentName: 'Ramesh K',
+      createdAt: new Date('2025-12-19'),
+    },
+    {
+      id: '3',
+      collectionNumber: 'COL00003',
+      loanId: '1',
+      loanNumber: 'LN00001',
+      borrowerId: '1',
+      borrowerName: 'Prakash Sharma',
+      borrowerPhone: '9876543214',
+      collectionDate: new Date('2025-12-18'),
+      payDate: new Date('2025-12-18'),
+      installmentNumber: 2,
+      expectedAmount: 840,
+      collectedAmount: 840,
+      balanceAmount: 0,
+      paymentMode: 'bank_transfer',
+      transactionId: 'TXN987654321',
+      realizationDate: new Date('2025-12-22'), // Future date - unrealized
+      agentId: '6',
+      agentName: 'Suresh Patel',
+      createdAt: new Date('2025-12-18'),
+    },
   ]);
   const [staff, setStaff] = useState<Staff[]>(initialStaff);
+  const [repaymentMethods, setRepaymentMethods] = useState<RepaymentMethod[]>([
+    {
+      id: '1',
+      name: 'Cash Payment',
+      type: 'cash',
+      expectedRealizationDays: 0,
+      isActive: true,
+      createdAt: new Date('2025-12-01'),
+      createdBy: '1',
+    },
+    {
+      id: '2',
+      name: 'UPI Payment',
+      type: 'upi',
+      expectedRealizationDays: 0,
+      isActive: true,
+      createdAt: new Date('2025-12-01'),
+      createdBy: '1',
+    },
+    {
+      id: '3',
+      name: 'HDFC Bank Transfer',
+      type: 'bank_transfer',
+      receivingBank: 'HDFC Bank',
+      accountNumber: '50200012345678',
+      branchLocation: 'Chennai Anna Nagar',
+      expectedRealizationDays: 1,
+      isActive: true,
+      createdAt: new Date('2025-12-01'),
+      createdBy: '1',
+    },
+    {
+      id: '4',
+      name: 'ICICI Cheque',
+      type: 'cheque',
+      receivingBank: 'ICICI Bank',
+      accountNumber: '000405001234',
+      branchLocation: 'Madurai Main Branch',
+      expectedRealizationDays: 2,
+      isActive: true,
+      createdAt: new Date('2025-12-01'),
+      createdBy: '1',
+    },
+  ]);
+
 
   const calculateEMI = (principal: number, annualRate: number, tenure: number, frequency: 'daily' | 'weekly' | 'monthly'): number => {
     let periodsPerYear: number;
@@ -356,6 +449,25 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setStaff(staff.filter((s) => s.id !== id));
   };
 
+  const addRepaymentMethod = (methodData: Omit<RepaymentMethod, 'id' | 'createdAt' | 'createdBy'>) => {
+    const newMethod: RepaymentMethod = {
+      ...methodData,
+      id: Date.now().toString(),
+      createdAt: new Date(),
+      createdBy: '1', // TODO: Get from auth context
+    };
+    setRepaymentMethods([...repaymentMethods, newMethod]);
+  };
+
+  const updateRepaymentMethod = (id: string, updates: Partial<RepaymentMethod>) => {
+    setRepaymentMethods(repaymentMethods.map((m) => (m.id === id ? { ...m, ...updates } : m)));
+  };
+
+  const deleteRepaymentMethod = (id: string) => {
+    setRepaymentMethods(repaymentMethods.filter((m) => m.id !== id));
+  };
+
+
   const getStats = (): DashboardStats => {
     const activeLoans = loans.filter((l) => l.status === 'active');
     const overdueLoans = loans.filter((l) => l.status === 'overdue');
@@ -368,11 +480,20 @@ export function DataProvider({ children }: { children: ReactNode }) {
       return colDate.getTime() === today.getTime();
     });
 
+    // Calculate unrealized money (collections with future realization dates)
+    const unrealizedCollections = collections.filter((c) => {
+      if (!c.realizationDate) return false;
+      const realizationDate = new Date(c.realizationDate);
+      realizationDate.setHours(0, 0, 0, 0);
+      return realizationDate.getTime() > today.getTime();
+    });
+
     const totalDisbursed = loans.reduce((sum, l) => sum + l.netDisbursed, 0);
     const totalExpected = loans.reduce((sum, l) => sum + l.totalAmount, 0);
     const totalCollected = collections.reduce((sum, c) => sum + c.collectedAmount, 0);
     const todayCollection = todayCollections.reduce((sum, c) => sum + c.collectedAmount, 0);
     const overdueAmount = overdueLoans.reduce((sum, l) => sum + l.remainingBalance, 0);
+    const unrealizedAmount = unrealizedCollections.reduce((sum, c) => sum + c.collectedAmount, 0);
 
     return {
       totalBorrowers: borrowers.length,
@@ -383,6 +504,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       overdueAmount,
       collectionRate: totalExpected > 0 ? (totalCollected / totalExpected) * 100 : 0,
       pendingInstallments: activeLoans.reduce((sum, l) => sum + Math.ceil(l.remainingBalance / l.emiAmount), 0),
+      unrealizedAmount,
     };
   };
 
@@ -407,6 +529,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
         addStaff,
         updateStaff,
         deleteStaff,
+        repaymentMethods,
+        addRepaymentMethod,
+        updateRepaymentMethod,
+        deleteRepaymentMethod,
         getStats,
         calculateEMI,
       }}

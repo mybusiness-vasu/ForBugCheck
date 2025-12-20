@@ -198,11 +198,20 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
           icon={Wallet}
           collapsed={collapsed}
           items={[
-            { to: '/loans', label: 'Loans' },
+            { to: '/loans', label: 'All Loans' },
             { to: '/loans/new', label: 'New Loan' },
-            { to: '/collections', label: 'Collections' },
+            { to: '/collections', label: 'All Collections' },
             { to: '/collections/new', label: 'New Collection' },
+          ]}
+        />
+
+        <NavGroup
+          label="Repayments"
+          icon={Receipt}
+          collapsed={collapsed}
+          items={[
             { to: '/repayment-schedule', label: 'Repayment Schedule' },
+            { to: '/repayment-methods', label: 'Repayment Methods' },
           ]}
         />
 

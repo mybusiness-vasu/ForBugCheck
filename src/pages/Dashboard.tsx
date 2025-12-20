@@ -14,6 +14,7 @@ import {
   AlertTriangle,
   IndianRupee,
   CalendarCheck,
+  Clock,
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -66,12 +67,18 @@ export default function Dashboard() {
         />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
         <StatCard
           title="Today's Collection"
           value={formatCurrency(stats.todayCollection)}
           icon={CalendarCheck}
           variant="success"
+        />
+        <StatCard
+          title="Unrealized Money"
+          value={formatCurrency(stats.unrealizedAmount)}
+          icon={Clock}
+          variant="warning"
         />
         <StatCard
           title="Collection Rate"

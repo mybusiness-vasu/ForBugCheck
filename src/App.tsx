@@ -15,6 +15,8 @@ import NewLoan from "./pages/NewLoan";
 import Collections from "./pages/Collections";
 import NewCollection from "./pages/NewCollection";
 import RepaymentSchedule from "./pages/RepaymentSchedule";
+import RepaymentMethods from "./pages/RepaymentMethods";
+import NewRepaymentMethod from "./pages/NewRepaymentMethod";
 import Staff from "./pages/Staff";
 import Reports from "./pages/Reports";
 import NotFound from "./pages/NotFound";
@@ -41,6 +43,8 @@ const App = () => (
                 <Route path="/collections" element={<Collections />} />
                 <Route path="/collections/new" element={<NewCollection />} />
                 <Route path="/repayment-schedule" element={<RepaymentSchedule />} />
+                <Route path="/repayment-methods" element={<RepaymentMethods />} />
+                <Route path="/repayment-methods/new" element={<NewRepaymentMethod />} />
                 <Route path="/staff" element={<Staff />} />
                 <Route path="/reports" element={<Reports />} />
               </Route>

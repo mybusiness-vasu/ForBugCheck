@@ -170,16 +170,9 @@ export default function NewCollection() {
                     />
                   </div>
 
-                  {/* Realization Date - Only for non-cash payments */}
+                  {/* Expected Realization Date - Only for non-cash payments */}
                   <div className="space-y-2">
-                    <Label>
-                      Realization Date
-                      <span className="text-xs text-muted-foreground ml-2">
-                        {formData.paymentMode === 'upi' && '(Same day)'}
-                        {formData.paymentMode === 'bank_transfer' && '(+1 day, editable)'}
-                        {formData.paymentMode === 'cheque' && '(+2 days, editable)'}
-                      </span>
-                    </Label>
+                    <Label>Expected Realization Date</Label>
                     <Input
                       type="date"
                       value={formData.realizationDate}
