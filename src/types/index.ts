@@ -15,6 +15,7 @@ export interface Borrower {
   displayName: string;
   gender: 'male' | 'female' | 'other';
   phone: string;
+  landline?: string;
   email?: string;
   govtId: string;
   pan: string;
@@ -100,12 +101,15 @@ export interface Staff {
   id: string;
   employeeCode: string;
   fullName: string;
-  role: 'staff' | 'agent';
+  role: 'staff' | 'agent' | 'admin';
   phone: string;
+  landline?: string;
   email: string;
   address: string;
+  city: string;
   joiningDate: Date;
   status: 'active' | 'inactive';
+  mustChangePassword?: boolean;
   assignedLoansCount?: number;
   totalCollected?: number;
 }

@@ -87,12 +87,6 @@ export default function Dashboard() {
           variant="destructive"
         />
         <StatCard
-          title="Collection Rate"
-          value={`${stats.collectionRate.toFixed(1)}%`}
-          icon={TrendingUp}
-          variant="primary"
-        />
-        <StatCard
           title="Pending EMIs"
           value={stats.pendingInstallments}
           icon={Receipt}

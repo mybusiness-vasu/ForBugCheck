@@ -158,7 +158,7 @@ export default function ReportDetail() {
             case 'borrower-summary':
                 return [
                     { key: 'name', header: 'Name' },
-                    { key: 'phone', header: 'Phone' },
+                    { key: 'phone', header: 'Mobile Phone' },
                     { key: 'address', header: 'Address' },
                     { key: 'aadharNumber', header: 'Aadhar', render: (item: any) => item.aadharNumber || '-' },
                     { key: 'panNumber', header: 'PAN', render: (item: any) => item.panNumber || '-' },

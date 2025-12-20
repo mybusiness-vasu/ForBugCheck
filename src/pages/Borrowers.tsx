@@ -24,7 +24,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Search, Edit, Trash2, Eye, AlertTriangle } from 'lucide-react';
+import { Plus, Search, Edit, Trash2, Eye, AlertTriangle, FileText } from 'lucide-react';
 import { format } from 'date-fns';
 import { Borrower } from '@/types';
 
@@ -34,14 +34,17 @@ export default function Borrowers() {
   const [search, setSearch] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
+  const [isLoansDialogOpen, setIsLoansDialogOpen] = useState(false);
   const [editingBorrower, setEditingBorrower] = useState<Borrower | null>(null);
   const [viewingBorrower, setViewingBorrower] = useState<Borrower | null>(null);
+  const [viewingBorrowerLoans, setViewingBorrowerLoans] = useState<Borrower | null>(null);
 
   const [formData, setFormData] = useState({
     fullName: '',
     displayName: '',
     gender: 'male' as 'male' | 'female' | 'other',
     phone: '',
+    landline: '',
     email: '',
     govtId: '',
     pan: '',
@@ -66,6 +69,7 @@ export default function Borrowers() {
       displayName: '',
       gender: 'male',
       phone: '',
+      landline: '',
       email: '',
       govtId: '',
       pan: '',
@@ -91,6 +95,7 @@ export default function Borrowers() {
       displayName: borrower.displayName,
       gender: borrower.gender,
       phone: borrower.phone,
+      landline: borrower.landline || '',
       email: borrower.email || '',
       govtId: borrower.govtId,
       pan: borrower.pan,
@@ -111,6 +116,26 @@ export default function Borrowers() {
       toast({
         title: 'Validation Error',
         description: 'Please fill in all required fields',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    // Validate phone number is exactly 10 digits
+    if (formData.phone.length !== 10 || !/^[0-9]{10}$/.test(formData.phone)) {
+      toast({
+        title: 'Validation Error',
+        description: 'Phone number must be exactly 10 digits',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    // Validate landline if provided (optional field)
+    if (formData.landline && (formData.landline.length < 6 || formData.landline.length > 11 || !/^[0-9]+$/.test(formData.landline))) {
+      toast({
+        title: 'Validation Error',
+        description: 'Landline number must be 6-11 digits',
         variant: 'destructive',
       });
       return;
@@ -246,14 +271,28 @@ export default function Borrowers() {
                     setIsViewDialogOpen(true);
                   }}
                   className="text-info hover:text-info"
+                  title="View Details"
                 >
                   <Eye className="h-4 w-4" />
                 </Button>
                 <Button
                   variant="ghost"
                   size="sm"
+                  onClick={() => {
+                    setViewingBorrowerLoans(item);
+                    setIsLoansDialogOpen(true);
+                  }}
+                  className="text-primary hover:text-primary"
+                  title="View Loans"
+                >
+                  <FileText className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => openEditDialog(item)}
                   className="text-primary hover:text-primary"
+                  title="Edit"
                 >
                   <Edit className="h-4 w-4" />
                 </Button>
@@ -262,6 +301,7 @@ export default function Borrowers() {
                   size="sm"
                   onClick={() => handleDelete(item)}
                   className="text-destructive hover:text-destructive"
+                  title="Delete"
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>
@@ -346,13 +386,37 @@ export default function Borrowers() {
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="phone">Phone *</Label>
+                <Label htmlFor="phone">Mobile Phone *</Label>
                 <Input
                   id="phone"
                   value={formData.phone}
-                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  placeholder="10-digit mobile number"
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/\D/g, '').slice(0, 10);
+                    setFormData({ ...formData, phone: value });
+                  }}
+                  placeholder="Enter 10 digits (without +91 or 0)"
+                  maxLength={10}
+                  pattern="[0-9]{10}"
                 />
+                <p className="text-xs text-muted-foreground">
+                  Do not include +91 or 0. Enter only 10 digits
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="landline">Landline (Optional)</Label>
+                <Input
+                  id="landline"
+                  value={formData.landline}
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/\D/g, '').slice(0, 11);
+                    setFormData({ ...formData, landline: value });
+                  }}
+                  placeholder="Include STD code (6-11 digits)"
+                  maxLength={11}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Include STD code. Example: 04412345678
+                </p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
@@ -459,9 +523,29 @@ export default function Borrowers() {
                   <p className="text-sm text-muted-foreground">{viewingBorrower.code}</p>
                 </div>
               </div>
+              
+              {/* Overall Outstanding Amount */}
+              {(() => {
+                const borrowerLoans = loans.filter(loan => loan.borrowerId === viewingBorrower.id);
+                if (borrowerLoans.length > 0) {
+                  const totalOutstanding = borrowerLoans.reduce((sum, loan) => sum + loan.remainingBalance, 0);
+                  const loanNumbers = borrowerLoans.map(loan => loan.loanNumber).join(', ');
+                  return (
+                    <div className="bg-orange-50 border border-orange-200 rounded-lg p-3">
+                      <p className="text-sm text-muted-foreground mb-1">
+                        Overall Amount Outstanding ({loanNumbers})
+                      </p>
+                      <p className="text-xl font-bold text-orange-600">₹{totalOutstanding.toLocaleString()}</p>
+                      <p className="text-xs text-muted-foreground mt-1">Total {borrowerLoans.length} loan{borrowerLoans.length > 1 ? 's' : ''}</p>
+                    </div>
+                  );
+                }
+                return null;
+              })()}
+              
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <div>
-                  <p className="text-muted-foreground">Phone</p>
+                  <p className="text-muted-foreground">Mobile Phone</p>
                   <p className="font-medium">{viewingBorrower.phone}</p>
                 </div>
                 <div>
@@ -508,7 +592,125 @@ export default function Borrowers() {
             </div>
           )}
         </DialogContent>
-      </Dialog>
-    </div>
+      </Dialog>      
+      {/* Borrower Loans Dialog */}
+      <Dialog open={isLoansDialogOpen} onOpenChange={setIsLoansDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Loan Summary - {viewingBorrowerLoans?.fullName}</DialogTitle>
+            <DialogDescription>
+              All loans (active, closed, paid, unpaid) for {viewingBorrowerLoans?.code}
+            </DialogDescription>
+          </DialogHeader>
+          {viewingBorrowerLoans && (
+            <div className="space-y-4">
+              {(() => {
+                const borrowerLoans = loans.filter(loan => loan.borrowerId === viewingBorrowerLoans.id);
+                if (borrowerLoans.length === 0) {
+                  return (
+                    <div className="text-center py-8 text-muted-foreground">
+                      No loans found for this borrower
+                    </div>
+                  );
+                }
+                const totalOutstanding = borrowerLoans.reduce((sum, loan) => sum + loan.remainingBalance, 0);
+                const loanNumbers = borrowerLoans.map(loan => loan.loanNumber).join(', ');
+                return (
+                  <div className="space-y-4">
+                    {/* Overall Outstanding Amount */}
+                    <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1">
+                          <p className="text-sm text-muted-foreground mb-1">
+                            Overall Amount Outstanding ({loanNumbers})
+                          </p>
+                          <p className="text-2xl font-bold text-orange-600">₹{totalOutstanding.toLocaleString()}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm text-muted-foreground">Total Loans</p>
+                          <p className="text-lg font-semibold">{borrowerLoans.length}</p>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-3">
+                      {borrowerLoans.map(loan => (
+                      <div key={loan.id} className="border rounded-lg p-4 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <h3 className="font-semibold">{loan.loanNumber}</h3>
+                            <p className="text-sm text-muted-foreground">{loan.loanTypeName}</p>
+                          </div>
+                          <Badge variant={
+                            loan.status === 'active' ? 'default' :
+                            loan.status === 'closed' ? 'secondary' :
+                            loan.status === 'overdue' ? 'destructive' :
+                            loan.status === 'unrecoverable' ? 'destructive' : 'secondary'
+                          }>
+                            {loan.status}
+                          </Badge>
+                        </div>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                          <div>
+                            <p className="text-muted-foreground">Principal</p>
+                            <p className="font-medium">₹{loan.principalAmount.toLocaleString()}</p>
+                          </div>
+                          <div>
+                            <p className="text-muted-foreground">Total Amount</p>
+                            <p className="font-medium">₹{loan.totalAmount.toLocaleString()}</p>
+                          </div>
+                          <div>
+                            <p className="text-muted-foreground">Total Paid</p>
+                            <p className="font-medium">₹{loan.totalPaid.toLocaleString()}</p>
+                          </div>
+                          <div>
+                            <p className="text-muted-foreground">Balance</p>
+                            <p className="font-medium">₹{loan.remainingBalance.toLocaleString()}</p>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                          <div>
+                            <p className="text-muted-foreground">Disbursed</p>
+                            <p className="font-medium">{format(new Date(loan.disbursementDate), 'dd/MM/yyyy')}</p>
+                          </div>
+                          <div>
+                            <p className="text-muted-foreground">Start Date</p>
+                            <p className="font-medium">{format(new Date(loan.startDate), 'dd/MM/yyyy')}</p>
+                          </div>
+                          <div>
+                            <p className="text-muted-foreground">End Date</p>
+                            <p className="font-medium">{format(new Date(loan.endDate), 'dd/MM/yyyy')}</p>
+                          </div>
+                          <div>
+                            <p className="text-muted-foreground">EMI Amount</p>
+                            <p className="font-medium">₹{loan.emiAmount.toLocaleString()}</p>
+                          </div>
+                        </div>
+                        {loan.assignedAgentName && (
+                          <div className="text-sm">
+                            <span className="text-muted-foreground">Assigned Agent: </span>
+                            <span className="font-medium">{loan.assignedAgentName}</span>
+                          </div>
+                        )}
+                        {loan.foreClosureType && (
+                          <div className="mt-2 p-2 bg-destructive/10 rounded">
+                            <p className="text-sm font-medium text-destructive">
+                              Foreclosed: {loan.foreClosureType === 'death' ? 'Death' : loan.foreClosureType === 'missing' ? 'Missing' : loan.foreClosureType === 'full_payment' ? 'Full Payment' : 'Other'}
+                            </p>
+                            {loan.foreClosureRemarks && (
+                              <p className="text-xs text-muted-foreground mt-1">{loan.foreClosureRemarks}</p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>    </div>
   );
 }

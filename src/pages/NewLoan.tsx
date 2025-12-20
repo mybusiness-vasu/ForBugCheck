@@ -260,7 +260,7 @@ export default function NewLoan() {
                   <div className="p-4 bg-muted rounded-lg">
                     <p className="text-sm font-medium mb-2">Borrower Information</p>
                     <div className="grid grid-cols-2 gap-2 text-sm">
-                      <p><span className="text-muted-foreground">Phone:</span> {selectedBorrower.phone}</p>
+                      <p><span className="text-muted-foreground">Mobile Phone:</span> {selectedBorrower.phone}</p>
                       <p><span className="text-muted-foreground">PAN:</span> {selectedBorrower.pan}</p>
                       <p className="col-span-2"><span className="text-muted-foreground">Address:</span> {selectedBorrower.address}, {selectedBorrower.city}</p>
                     </div>
