@@ -39,6 +39,7 @@ export default function Loans() {
       closed: 'secondary',
       overdue: 'destructive',
       defaulted: 'destructive',
+      unrecoverable: 'destructive',
     };
     return <Badge variant={variants[status] || 'outline'}>{status}</Badge>;
   };
@@ -64,7 +65,7 @@ export default function Loans() {
           />
         </div>
         <div className="flex items-center gap-2">
-          {['all', 'active', 'closed', 'overdue'].map((status) => (
+          {['all', 'active', 'closed', 'overdue', 'unrecoverable'].map((status) => (
             <Button
               key={status}
               variant={statusFilter === status ? 'default' : 'outline'}

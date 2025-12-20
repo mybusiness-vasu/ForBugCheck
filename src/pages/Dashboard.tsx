@@ -81,6 +81,12 @@ export default function Dashboard() {
           variant="warning"
         />
         <StatCard
+          title="Unrecoverable Loans"
+          value={`${stats.unrecoverableLoans} (${formatCurrency(stats.unrecoverableAmount)})`}
+          icon={AlertTriangle}
+          variant="destructive"
+        />
+        <StatCard
           title="Collection Rate"
           value={`${stats.collectionRate.toFixed(1)}%`}
           icon={TrendingUp}

@@ -45,6 +45,9 @@ export default function NewLoan() {
   const selectedBorrower = borrowers.find((b) => b.id === formData.borrowerId);
   const selectedLoanType = loanTypes.find((lt) => lt.id === formData.loanTypeId);
   const agents = staff.filter((s) => s.role === 'agent' && s.status === 'active');
+  
+  // Filter out borrowers who are marked as deceased, missing, or other
+  const activeBorrowers = borrowers.filter((b) => !b.foreClosureStatus);
 
   useEffect(() => {
     if (selectedLoanType && formData.principalAmount && formData.tenure) {
@@ -78,6 +81,21 @@ export default function NewLoan() {
       toast({
         title: 'Validation Error',
         description: 'Please fill in all required fields',
+        variant: 'destructive',
+      });
+      return;
+    }
+    
+    // Check if borrower is marked as deceased, missing, or other
+    if (selectedBorrower?.foreClosureStatus) {
+      const statusText = selectedBorrower.foreClosureStatus === 'death' 
+        ? 'deceased' 
+        : selectedBorrower.foreClosureStatus === 'missing' 
+        ? 'missing or absconded' 
+        : 'inactive';
+      toast({
+        title: 'Cannot Create Loan',
+        description: `This borrower is marked as ${statusText}. New loans cannot be issued.`,
         variant: 'destructive',
       });
       return;
@@ -151,7 +169,7 @@ export default function NewLoan() {
                         <SelectValue placeholder="Select borrower" />
                       </SelectTrigger>
                       <SelectContent>
-                        {borrowers.map((b) => (
+                        {activeBorrowers.map((b) => (
                           <SelectItem key={b.id} value={b.id}>
                             {b.fullName} ({b.code})
                           </SelectItem>

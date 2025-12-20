@@ -61,11 +61,14 @@ export interface Loan {
   disbursementDate: Date;
   startDate: Date;
   endDate: Date;
-  status: 'active' | 'closed' | 'overdue' | 'defaulted';
+  status: 'active' | 'closed' | 'overdue' | 'defaulted' | 'unrecoverable';
   totalPaid: number;
   remainingBalance: number;
   assignedAgentId?: string;
   assignedAgentName?: string;
+  foreClosureType?: 'full_payment' | 'death' | 'missing' | 'other';
+  foreClosureRemarks?: string;
+  foreClosureDate?: Date;
   createdBy: string;
   createdAt: Date;
 }
@@ -114,6 +117,8 @@ export interface DashboardStats {
   totalCollected: number;
   todayCollection: number;
   overdueAmount: number;
+  unrecoverableAmount: number;
+  unrecoverableLoans: number;
   collectionRate: number;
   pendingInstallments: number;
   unrealizedAmount: number;

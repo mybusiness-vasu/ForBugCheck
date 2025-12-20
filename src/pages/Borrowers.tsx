@@ -22,13 +22,14 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Search, Edit, Trash2, Eye } from 'lucide-react';
+import { Plus, Search, Edit, Trash2, Eye, AlertTriangle } from 'lucide-react';
 import { format } from 'date-fns';
 import { Borrower } from '@/types';
 
 export default function Borrowers() {
-  const { borrowers, addBorrower, updateBorrower, deleteBorrower } = useData();
+  const { borrowers, addBorrower, updateBorrower, deleteBorrower, loans, closeLoan, updateLoan } = useData();
   const { toast } = useToast();
   const [search, setSearch] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -48,6 +49,8 @@ export default function Borrowers() {
     city: '',
     state: '',
     pinCode: '',
+    foreClosureStatus: undefined as 'death' | 'missing' | 'other' | undefined,
+    foreClosureRemarks: '',
   });
 
   const filteredBorrowers = borrowers.filter(
@@ -70,6 +73,8 @@ export default function Borrowers() {
       city: '',
       state: '',
       pinCode: '',
+      foreClosureStatus: undefined,
+      foreClosureRemarks: '',
     });
     setEditingBorrower(null);
   };
@@ -93,6 +98,8 @@ export default function Borrowers() {
       city: borrower.city,
       state: borrower.state,
       pinCode: borrower.pinCode,
+      foreClosureStatus: borrower.foreClosureStatus || undefined,
+      foreClosureRemarks: borrower.foreClosureRemarks || '',
     });
     setIsDialogOpen(true);
   };
@@ -110,8 +117,46 @@ export default function Borrowers() {
     }
 
     if (editingBorrower) {
+      // Check if borrower status is being changed to deceased or missing
+      const previousStatus = editingBorrower.foreClosureStatus;
+      const newStatus = formData.foreClosureStatus;
+      const isBeingMarkedDeceased = newStatus === 'death' && previousStatus !== 'death';
+      const isBeingMarkedMissing = newStatus === 'missing' && previousStatus !== 'missing';
+      
+      // Update borrower first
       updateBorrower(editingBorrower.id, formData);
-      toast({ title: 'Success', description: 'Borrower updated successfully' });
+      
+      // If marked as deceased or missing, automatically foreclose all active loans
+      if (isBeingMarkedDeceased || isBeingMarkedMissing) {
+        const activeLoans = loans.filter(
+          (loan) => loan.borrowerId === editingBorrower.id && loan.status === 'active'
+        );
+        
+        if (activeLoans.length > 0) {
+          const statusText = newStatus === 'death' ? 'Deceased' : 'Missing or Absconded';
+          const foreClosureType = newStatus === 'death' ? 'death' : 'missing';
+          const remarksText = formData.foreClosureRemarks || `Borrower marked as ${statusText}`;
+          
+          // Update each active loan with foreclosure information and close it
+          activeLoans.forEach((loan) => {
+            updateLoan(loan.id, {
+              foreClosureType: foreClosureType as 'death' | 'missing',
+              foreClosureRemarks: remarksText,
+              foreClosureDate: new Date(),
+              status: 'unrecoverable',
+            });
+          });
+          
+          toast({
+            title: 'Borrower Updated',
+            description: `Borrower marked as ${statusText}. ${activeLoans.length} active loan(s) automatically foreclosed.`,
+          });
+        } else {
+          toast({ title: 'Success', description: 'Borrower updated successfully' });
+        }
+      } else {
+        toast({ title: 'Success', description: 'Borrower updated successfully' });
+      }
     } else {
       addBorrower({ ...formData, createdBy: '1' });
       toast({ title: 'Success', description: 'Borrower added successfully' });
@@ -164,7 +209,22 @@ export default function Borrowers() {
         keyExtractor={(item) => item.id}
         columns={[
           { key: 'code', header: 'Code' },
-          { key: 'fullName', header: 'Full Name' },
+          { 
+            key: 'fullName', 
+            header: 'Full Name',
+            render: (item) => (
+              <span className={item.foreClosureStatus ? 'text-destructive font-semibold' : ''}>
+                {item.fullName}
+                {item.foreClosureStatus && (
+                  <Badge variant="destructive" className="ml-2 text-xs">
+                    {item.foreClosureStatus === 'death' && 'Deceased'}
+                    {item.foreClosureStatus === 'missing' && 'Missing'}
+                    {item.foreClosureStatus === 'other' && 'Inactive'}
+                  </Badge>
+                )}
+              </span>
+            )
+          },
           { key: 'phone', header: 'Phone' },
           { key: 'pan', header: 'PAN' },
           { key: 'city', header: 'City' },
@@ -259,6 +319,33 @@ export default function Borrowers() {
                 </Select>
               </div>
               <div className="space-y-2">
+                <Label htmlFor="foreClosureStatus">Borrower Status</Label>
+                <Select
+                  value={formData.foreClosureStatus || 'active'}
+                  onValueChange={(value: string) =>
+                    setFormData({ ...formData, foreClosureStatus: value === 'active' ? undefined : value as 'death' | 'missing' | 'other' })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="death">Deceased</SelectItem>
+                    <SelectItem value="missing">Missing or Absconded</SelectItem>
+                    <SelectItem value="other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+                {formData.foreClosureStatus && (
+                  <Alert variant="destructive" className="mt-2">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertDescription className="text-xs">
+                      This will mark all active loans as unrecoverable loan
+                    </AlertDescription>
+                  </Alert>
+                )}
+              </div>
+              <div className="space-y-2">
                 <Label htmlFor="phone">Phone *</Label>
                 <Input
                   id="phone"
@@ -332,6 +419,18 @@ export default function Borrowers() {
                   rows={3}
                 />
               </div>
+              {formData.foreClosureStatus && (
+                <div className="col-span-2 space-y-2">
+                  <Label htmlFor="foreClosureRemarks">Status Remarks</Label>
+                  <Textarea
+                    id="foreClosureRemarks"
+                    value={formData.foreClosureRemarks}
+                    onChange={(e) => setFormData({ ...formData, foreClosureRemarks: e.target.value })}
+                    placeholder="Enter remarks about the borrower status"
+                    rows={2}
+                  />
+                </div>
+              )}
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
@@ -387,6 +486,24 @@ export default function Borrowers() {
                   <p className="text-muted-foreground">Created On</p>
                   <p className="font-medium">{format(new Date(viewingBorrower.createdAt), 'dd MMM yyyy')}</p>
                 </div>
+                {viewingBorrower.foreClosureStatus && (
+                  <>
+                    <div className="col-span-2">
+                      <p className="text-muted-foreground">Status</p>
+                      <Badge variant={viewingBorrower.foreClosureStatus === 'death' ? 'destructive' : 'secondary'}>
+                        {viewingBorrower.foreClosureStatus === 'death' && 'Deceased'}
+                        {viewingBorrower.foreClosureStatus === 'missing' && 'Missing or Absconded'}
+                        {viewingBorrower.foreClosureStatus === 'other' && 'Other'}
+                      </Badge>
+                    </div>
+                    {viewingBorrower.foreClosureRemarks && (
+                      <div className="col-span-2">
+                        <p className="text-muted-foreground">Status Remarks</p>
+                        <p className="font-medium">{viewingBorrower.foreClosureRemarks}</p>
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
             </div>
           )}

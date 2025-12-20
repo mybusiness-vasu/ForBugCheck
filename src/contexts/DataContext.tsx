@@ -478,6 +478,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const getStats = (): DashboardStats => {
     const activeLoans = loans.filter((l) => l.status === 'active');
     const overdueLoans = loans.filter((l) => l.status === 'overdue');
+    const unrecoverableLoans = loans.filter((l) => l.status === 'unrecoverable');
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -501,6 +502,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const todayCollection = todayCollections.reduce((sum, c) => sum + c.collectedAmount, 0);
     const overdueAmount = overdueLoans.reduce((sum, l) => sum + l.remainingBalance, 0);
     const unrealizedAmount = unrealizedCollections.reduce((sum, c) => sum + c.collectedAmount, 0);
+    const unrecoverableAmount = unrecoverableLoans.reduce((sum, l) => sum + l.remainingBalance, 0);
 
     return {
       totalBorrowers: borrowers.length,
@@ -509,6 +511,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       totalCollected,
       todayCollection,
       overdueAmount,
+      unrecoverableAmount,
+      unrecoverableLoans: unrecoverableLoans.length,
       collectionRate: totalExpected > 0 ? (totalCollected / totalExpected) * 100 : 0,
       pendingInstallments: activeLoans.reduce((sum, l) => sum + Math.ceil(l.remainingBalance / l.emiAmount), 0),
       unrealizedAmount,

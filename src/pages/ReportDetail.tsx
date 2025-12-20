@@ -173,10 +173,12 @@ export default function ReportDetail() {
                     { key: 'disbursementDate', header: 'Disbursed', render: (item: any) => format(new Date(item.disbursementDate), 'dd/MM/yyyy') },
                     {
                         key: 'status', header: 'Status', render: (item: any) => (
-                            <span className={`px-2 py-1 rounded text-xs font-medium ${item.status === 'active' ? 'bg-green-100 text-green-800' :
-                                    item.status === 'closed' ? 'bg-gray-100 text-gray-800' :
-                                        'bg-red-100 text-red-800'
-                                }`}>
+                            <span className={`px-2 py-1 rounded text-xs font-medium ${
+                                item.status === 'active' ? 'bg-green-100 text-green-800' :
+                                item.status === 'closed' ? 'bg-gray-100 text-gray-800' :
+                                item.status === 'unrecoverable' ? 'bg-red-100 text-red-800' :
+                                'bg-yellow-100 text-yellow-800'
+                            }`}>
                                 {item.status}
                             </span>
                         )
