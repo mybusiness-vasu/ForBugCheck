@@ -219,7 +219,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
           ]}
         />
 
-        <NavItem to="/staff" icon={UserCog} label="Staff & Agents" collapsed={collapsed} />
+        <NavItem to="/staff" icon={UserCog} label="Users" collapsed={collapsed} />
         <NavItem to="/reports" icon={FileText} label="Reports" collapsed={collapsed} />
       </nav>
 

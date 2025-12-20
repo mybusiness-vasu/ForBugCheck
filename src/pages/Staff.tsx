@@ -129,7 +129,7 @@ export default function StaffPage() {
 
   return (
     <div className="p-6">
-      <PageHeader title="Staff & Agents" description="Manage your team members">
+      <PageHeader title="Users" description="Manage your team members">
         <Button onClick={openNewDialog}>
           <Plus className="h-4 w-4 mr-2" />
           Add {activeTab === 'staff' ? 'Staff' : 'Agent'}

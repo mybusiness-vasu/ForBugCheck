@@ -41,14 +41,14 @@
 
     --radius: 0.625rem;
 
-    /* Sidebar - dark theme */
-    --sidebar-background: 220 25% 12%;
-    --sidebar-foreground: 215 20% 85%;
+    /* Sidebar - dark theme with warmer tones */
+    --sidebar-background: 220 30% 18%;
+    --sidebar-foreground: 215 20% 90%;
     --sidebar-primary: 158 64% 45%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 25% 18%;
+    --sidebar-accent: 220 30% 24%;
     --sidebar-accent-foreground: 215 20% 95%;
-    --sidebar-border: 220 25% 20%;
+    --sidebar-border: 220 30% 26%;
     --sidebar-ring: 158 64% 45%;
 
     /* Custom tokens */
@@ -62,7 +62,7 @@
     /* Gradients */
     --gradient-primary: linear-gradient(135deg, hsl(158 64% 35%) 0%, hsl(158 64% 25%) 100%);
     --gradient-accent: linear-gradient(135deg, hsl(38 92% 50%) 0%, hsl(28 92% 45%) 100%);
-    --gradient-sidebar: linear-gradient(180deg, hsl(220 25% 14%) 0%, hsl(220 25% 10%) 100%);
+    --gradient-sidebar: linear-gradient(180deg, hsl(220 30% 20%) 0%, hsl(220 30% 16%) 100%);
     --gradient-card: linear-gradient(145deg, hsl(0 0% 100%) 0%, hsl(158 40% 98%) 100%);
 
     /* Shadows */
