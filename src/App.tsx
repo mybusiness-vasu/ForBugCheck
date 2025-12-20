@@ -12,6 +12,7 @@ import Borrowers from "./pages/Borrowers";
 import LoanTypes from "./pages/LoanTypes";
 import Loans from "./pages/Loans";
 import NewLoan from "./pages/NewLoan";
+import ForeClosure from "./pages/ForeClosure";
 import Collections from "./pages/Collections";
 import NewCollection from "./pages/NewCollection";
 import RepaymentSchedule from "./pages/RepaymentSchedule";
@@ -42,6 +43,7 @@ const App = () => (
                 <Route path="/loan-types" element={<LoanTypes />} />
                 <Route path="/loans" element={<Loans />} />
                 <Route path="/loans/new" element={<NewLoan />} />
+                <Route path="/loans/foreclosure" element={<ForeClosure />} />
                 <Route path="/collections" element={<Collections />} />
                 <Route path="/collections/new" element={<NewCollection />} />
                 <Route path="/repayment-schedule" element={<RepaymentSchedule />} />

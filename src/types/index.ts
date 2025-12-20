@@ -22,6 +22,8 @@ export interface Borrower {
   city: string;
   state: string;
   pinCode: string;
+  foreClosureStatus?: 'death' | 'missing' | 'other';
+  foreClosureRemarks?: string;
   createdAt: Date;
   createdBy: string;
 }

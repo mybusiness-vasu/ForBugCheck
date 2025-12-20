@@ -230,6 +230,17 @@ export default function Loans() {
                 <Button variant="outline" onClick={() => setViewingLoan(null)}>
                   Close
                 </Button>
+                {viewingLoan.status === 'active' && (
+                  <Button 
+                    variant="destructive" 
+                    onClick={() => {
+                      setViewingLoan(null);
+                      navigate(`/loans/foreclosure?loanId=${viewingLoan.id}`);
+                    }}
+                  >
+                    Fore Close
+                  </Button>
+                )}
                 <Button onClick={() => navigate(`/collections/new?loanId=${viewingLoan.id}`)}>
                   Record Collection
                 </Button>
