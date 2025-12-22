@@ -5,13 +5,57 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useData } from '@/contexts/DataContext';
-import { Search, Download } from 'lucide-react';
+import { Search, Download, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { format, differenceInDays } from 'date-fns';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+
+interface Filter {
+  column: string;
+  value: string | number;
+  displayValue: string;
+  operator?: '=' | '>' | '<' | '>=' | '<=';
+  isNumeric?: boolean;
+}
 
 const BorrowerReports = () => {
   const { loans, borrowers, collections } = useData();
   const [searchTerm, setSearchTerm] = useState('');
+  const [filters, setFilters] = useState<Filter[]>([]);
+
+  const addFilter = (column: string, value: string | number, displayValue: string, isNumeric: boolean = false) => {
+    // Check if filter already exists
+    const exists = filters.some((f) => f.column === column && f.value === value && f.operator === '=');
+    if (!exists) {
+      setFilters([...filters, { 
+        column, 
+        value, 
+        displayValue, 
+        operator: '=',
+        isNumeric 
+      }]);
+    }
+  };
+
+  const updateFilterOperator = (index: number, operator: '=' | '>' | '<' | '>=' | '<=') => {
+    const updatedFilters = [...filters];
+    updatedFilters[index] = { ...updatedFilters[index], operator };
+    setFilters(updatedFilters);
+  };
+
+  const removeFilter = (index: number) => {
+    setFilters(filters.filter((_, i) => i !== index));
+  };
+
+  const clearAllFilters = () => {
+    setFilters([]);
+  };
 
   // Calculate loan metrics
   const loanData = useMemo(() => {
@@ -57,19 +101,49 @@ const BorrowerReports = () => {
     });
   }, [loans, borrowers, collections]);
 
-  // Filter data based on search term
+  // Filter data based on search term and active filters
   const filteredData = useMemo(() => {
-    if (!searchTerm.trim()) return loanData;
+    let result = loanData;
 
-    const search = searchTerm.toLowerCase();
-    return loanData.filter(
-      (item) =>
-        item.borrowerName.toLowerCase().includes(search) ||
-        item.borrowerCode.toLowerCase().includes(search) ||
-        item.borrowerId.toLowerCase().includes(search) ||
-        item.loanId.toLowerCase().includes(search)
-    );
-  }, [loanData, searchTerm]);
+    // Apply search term filter
+    if (searchTerm.trim()) {
+      const search = searchTerm.toLowerCase();
+      result = result.filter(
+        (item) =>
+          item.borrowerName.toLowerCase().includes(search) ||
+          item.borrowerCode.toLowerCase().includes(search) ||
+          item.borrowerId.toLowerCase().includes(search) ||
+          item.loanId.toLowerCase().includes(search)
+      );
+    }
+
+    // Apply column filters
+    filters.forEach((filter) => {
+      result = result.filter((item) => {
+        const itemValue = item[filter.column as keyof typeof item];
+        
+        if (filter.isNumeric && typeof itemValue === 'number' && typeof filter.value === 'number') {
+          switch (filter.operator) {
+            case '>':
+              return itemValue > filter.value;
+            case '<':
+              return itemValue < filter.value;
+            case '>=':
+              return itemValue >= filter.value;
+            case '<=':
+              return itemValue <= filter.value;
+            case '=':
+            default:
+              return itemValue === filter.value;
+          }
+        }
+        
+        return itemValue === filter.value;
+      });
+    });
+
+    return result;
+  }, [loanData, searchTerm, filters]);
 
   const handleExport = () => {
     // Convert data to CSV
@@ -142,6 +216,54 @@ const BorrowerReports = () => {
           Export to Excel
         </Button>
       </div>
+
+      {/* Active Filters */}
+      {filters.length > 0 && (
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-base font-medium text-muted-foreground">Active Filters:</span>
+          {filters.map((filter, index) => (
+            <Badge
+              key={index}
+              variant="secondary"
+              className="gap-1 pr-1 hover:bg-secondary/80 text-sm py-1.5"
+            >
+              <span className="font-semibold text-primary">{filter.column}:</span>
+              {filter.isNumeric && (
+                <Select
+                  value={filter.operator}
+                  onValueChange={(value: '=' | '>' | '<' | '>=' | '<=') => updateFilterOperator(index, value)}
+                >
+                  <SelectTrigger className="h-6 w-20 border-0 bg-transparent p-0 text-sm text-primary font-medium">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="=">Equals</SelectItem>
+                    <SelectItem value=">">Greater than</SelectItem>
+                    <SelectItem value="<">Less than</SelectItem>
+                    <SelectItem value=">=">Greater or equal</SelectItem>
+                    <SelectItem value="<=">Less or equal</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+              {' '}<span className="text-foreground">{filter.displayValue}</span>
+              <button
+                onClick={() => removeFilter(index)}
+                className="ml-1 rounded-full hover:bg-destructive/20 p-0.5"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </Badge>
+          ))}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={clearAllFilters}
+            className="h-7 text-xs"
+          >
+            Clear All
+          </Button>
+        </div>
+      )}
 
       <Card>
         <CardContent className="p-0">
@@ -232,38 +354,84 @@ const BorrowerReports = () => {
                           variant={row.status === 'Open' ? 'default' : 'secondary'}
                           className={
                             row.status === 'Open'
-                              ? 'bg-green-500/10 text-green-700 dark:text-green-400'
-                              : 'bg-gray-500/10 text-gray-700 dark:text-gray-400'
+                              ? 'bg-green-500/10 text-green-700 dark:text-green-400 cursor-pointer hover:bg-green-500/20'
+                              : 'bg-gray-500/10 text-gray-700 dark:text-gray-400 cursor-pointer hover:bg-gray-500/20'
                           }
+                          onClick={() => addFilter('status', row.status, row.status, false)}
                         >
                           {row.status}
                         </Badge>
                       </td>
-                      <td className="px-4 py-3 text-sm border-r border-border">
+                      <td
+                        className="px-4 py-3 text-sm border-r border-border cursor-pointer hover:bg-muted/50"
+                        onClick={() => addFilter('dateOfBorrow', row.dateOfBorrow, format(new Date(row.dateOfBorrow), 'dd/MM/yyyy'), false)}
+                      >
                         {format(new Date(row.dateOfBorrow), 'dd/MM/yyyy')}
                       </td>
-                      <td className="px-4 py-3 text-sm border-r border-border text-right font-semibold">
+                      <td
+                        className="px-4 py-3 text-sm border-r border-border text-right font-semibold cursor-pointer hover:bg-muted/50"
+                        onClick={() => addFilter('amountBorrowed', row.amountBorrowed, `₹${row.amountBorrowed.toLocaleString('en-IN')}`, true)}
+                      >
                         ₹{row.amountBorrowed.toLocaleString('en-IN')}
                       </td>
-                      <td className="px-4 py-3 text-sm border-r border-border text-center">
+                      <td
+                        className="px-4 py-3 text-sm border-r border-border text-center cursor-pointer hover:bg-muted/50"
+                        onClick={() => addFilter('totalInstallments', row.totalInstallments, String(row.totalInstallments), true)}
+                      >
                         {row.totalInstallments}
                       </td>
-                      <td className="px-4 py-3 text-sm border-r border-border text-center">
+                      <td
+                        className="px-4 py-3 text-sm border-r border-border text-center cursor-pointer hover:bg-muted/50"
+                        onClick={() => addFilter('onTimePayments', row.onTimePayments, String(row.onTimePayments), true)}
+                      >
                         <span className="text-green-600 dark:text-green-400 font-semibold">
                           {row.onTimePayments}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-sm border-r border-border text-center">
+                      <td
+                        className="px-4 py-3 text-sm border-r border-border text-center cursor-pointer hover:bg-muted/50"
+                        onClick={() => addFilter('delayedPayments', row.delayedPayments, String(row.delayedPayments), true)}
+                      >
                         <span className="text-orange-600 dark:text-orange-400 font-semibold">
                           {row.delayedPayments}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-sm border-r border-border text-center">
+                      <td
+                        className="px-4 py-3 text-sm border-r border-border text-center cursor-pointer hover:bg-muted/50"
+                        onClick={() => addFilter('futureInstallments', row.futureInstallments, String(row.futureInstallments), true)}
+                      >
                         <span className="text-blue-600 dark:text-blue-400 font-semibold">
                           {row.futureInstallments}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-sm border-r border-border">
+                      <td
+                        className="px-4 py-3 text-sm border-r border-border text-center cursor-pointer hover:bg-muted/50"
+                        onClick={() => addFilter('onTimePayments', row.onTimePayments, String(row.onTimePayments), true)}
+                      >
+                        <span className="text-green-600 dark:text-green-400 font-semibold">
+                          {row.onTimePayments}
+                        </span>
+                      </td>
+                      <td
+                        className="px-4 py-3 text-sm border-r border-border text-center cursor-pointer hover:bg-muted/50"
+                        onClick={() => addFilter('delayedPayments', row.delayedPayments, String(row.delayedPayments))}
+                      >
+                        <span className="text-orange-600 dark:text-orange-400 font-semibold">
+                          {row.delayedPayments}
+                        </span>
+                      </td>
+                      <td
+                        className="px-4 py-3 text-sm border-r border-border text-center cursor-pointer hover:bg-muted/50"
+                        onClick={() => addFilter('futureInstallments', row.futureInstallments, String(row.futureInstallments))}
+                      >
+                        <span className="text-blue-600 dark:text-blue-400 font-semibold">
+                          {row.futureInstallments}
+                        </span>
+                      </td>
+                      <td
+                        className="px-4 py-3 text-sm border-r border-border cursor-pointer hover:bg-muted/50"
+                        onClick={() => addFilter('expectedClosureDate', row.expectedClosureDate, format(new Date(row.expectedClosureDate), 'dd/MM/yyyy'))}
+                      >
                         {format(new Date(row.expectedClosureDate), 'dd/MM/yyyy')}
                       </td>
                       <td className="px-4 py-3 text-sm text-muted-foreground">
