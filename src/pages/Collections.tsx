@@ -83,7 +83,6 @@ export default function Collections() {
               )
             )
           },
-          { key: 'agentName', header: 'Agent' },
         ]}
       />
     </div>

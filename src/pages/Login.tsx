@@ -241,7 +241,6 @@ export default function Login() {
                 <div className="space-y-1 text-xs text-amber-800 dark:text-amber-200">
                   <p><span className="font-medium">Admin:</span> admin / admin123</p>
                   <p><span className="font-medium">Staff:</span> staff1 / staff123</p>
-                  <p><span className="font-medium">Agent:</span> agent1 / agent123</p>
                 </div>
               </div>
             </CardContent>

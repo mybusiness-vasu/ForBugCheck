@@ -66,12 +66,6 @@ export default function ReportDetail() {
             description: 'Pending installments and overdue amounts',
             showDateFilter: false,
         },
-        'agent-performance': {
-            title: 'Agent Performance Report',
-            icon: FileText,
-            description: 'Collection performance by agent',
-            showDateFilter: true,
-        },
     };
 
     const config = reportConfig[reportId || ''];
@@ -126,27 +120,6 @@ export default function ReportDetail() {
                     };
                 });
 
-            case 'agent-performance':
-                const agentMap = new Map<string, { count: number; amount: number }>();
-                collections
-                    .filter(col => {
-                        const colDate = new Date(col.collectionDate);
-                        return colDate >= startDateObj && colDate <= endDateObj;
-                    })
-                    .forEach(col => {
-                        const existing = agentMap.get(col.agentName) || { count: 0, amount: 0 };
-                        agentMap.set(col.agentName, {
-                            count: existing.count + 1,
-                            amount: existing.amount + col.collectedAmount,
-                        });
-                    });
-                return Array.from(agentMap.entries()).map(([name, data]) => ({
-                    agentName: name,
-                    collectionCount: data.count,
-                    totalAmount: data.amount,
-                    averageAmount: data.count > 0 ? data.amount / data.count : 0,
-                }));
-
             default:
                 return [];
         }
@@ -192,7 +165,6 @@ export default function ReportDetail() {
                     { key: 'loanNumber', header: 'Loan #' },
                     { key: 'collectedAmount', header: 'Amount', render: (item: any) => `₹${item.collectedAmount.toLocaleString()}` },
                     { key: 'paymentMode', header: 'Mode', render: (item: any) => item.paymentMode.replace('_', ' ').toUpperCase() },
-                    { key: 'agentName', header: 'Agent' },
                 ];
 
             case 'collection-rate':
@@ -211,14 +183,6 @@ export default function ReportDetail() {
                     { key: 'totalAmount', header: 'Loan Amount', render: (item: any) => `₹${item.totalAmount.toLocaleString()}` },
                     { key: 'totalCollected', header: 'Collected', render: (item: any) => `₹${item.totalCollected.toLocaleString()}` },
                     { key: 'outstanding', header: 'Outstanding', render: (item: any) => `₹${item.outstanding.toLocaleString()}` },
-                ];
-
-            case 'agent-performance':
-                return [
-                    { key: 'agentName', header: 'Agent Name' },
-                    { key: 'collectionCount', header: 'Collections' },
-                    { key: 'totalAmount', header: 'Total Amount', render: (item: any) => `₹${item.totalAmount.toLocaleString()}` },
-                    { key: 'averageAmount', header: 'Average', render: (item: any) => `₹${item.averageAmount.toLocaleString(undefined, { maximumFractionDigits: 0 })}` },
                 ];
 
             default:
@@ -469,7 +433,7 @@ export default function ReportDetail() {
                         {filteredData.length > 0 ? (
                             <DataTable
                                 data={filteredData}
-                                keyExtractor={(item: any) => item.id || item.agentName}
+                                keyExtractor={(item: any) => item.id}
                                 columns={getColumns()}
                                 pageSize={20}
                             />

@@ -2,7 +2,7 @@ export interface User {
   id: string;
   username: string;
   fullName: string;
-  role: 'admin' | 'staff' | 'agent';
+  role: 'admin' | 'staff';
   email: string;
   phone: string;
   createdAt: Date;
@@ -14,17 +14,22 @@ export interface Borrower {
   fullName: string;
   displayName: string;
   fatherName?: string;
+  borrowerType: 'individual' | 'company';
   gender: 'male' | 'female' | 'other';
   phone: string;
   landline?: string;
   email?: string;
   govtId: string;
   pan: string;
+  gstNumber?: string;
+  primaryContactName?: string;
+  primaryContactGovtId?: string;
+  primaryContactPan?: string;
   address: string;
   city: string;
   state: string;
   pinCode: string;
-  foreClosureStatus?: 'death' | 'missing' | 'other';
+  foreClosureStatus?: 'death' | 'missing' | 'other' | 'absconded' | 'defaulted';
   foreClosureRemarks?: string;
   createdAt: Date;
   createdBy: string;
@@ -42,6 +47,7 @@ export interface LoanType {
   maxTenure: number;
   repaymentFrequency: 'daily' | 'weekly' | 'monthly';
   processingFee: number;
+  latePaymentPenalty: number;
   createdAt: Date;
 }
 
@@ -67,8 +73,6 @@ export interface Loan {
   status: 'active' | 'closed' | 'overdue' | 'defaulted' | 'unrecoverable';
   totalPaid: number;
   remainingBalance: number;
-  assignedAgentId?: string;
-  assignedAgentName?: string;
   foreClosureType?: 'full_payment' | 'death' | 'missing' | 'other';
   foreClosureRemarks?: string;
   foreClosureDate?: Date;
@@ -94,8 +98,6 @@ export interface Collection {
   transactionId?: string;
   realizationDate?: Date;
   repaymentMethodId?: string;
-  agentId?: string;
-  agentName?: string;
   remarks?: string;
   createdAt: Date;
 }
@@ -104,7 +106,7 @@ export interface Staff {
   id: string;
   employeeCode: string;
   fullName: string;
-  role: 'staff' | 'agent' | 'admin';
+  role: 'staff' | 'admin';
   phone: string;
   landline?: string;
   email: string;

@@ -94,8 +94,6 @@ export default function ForeClosure() {
         collectedAmount: Number(formData.collectedAmount),
         balanceAmount: 0,
         paymentMode: 'cash',
-        agentId: 'system',
-        agentName: 'System - Foreclosure',
         remarks: `Foreclosure: ${formData.remarks}`,
       });
       // Clear the remaining balance for full payment

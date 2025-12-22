@@ -268,7 +268,6 @@ export default function ViewRepaymentMethod() {
                                         <Badge variant="secondary" className="text-xs">Immediate</Badge>
                                     )
                                 },
-                                { key: 'agentName', header: 'Agent' },
                             ]}
                             pageSize={10}
                         />

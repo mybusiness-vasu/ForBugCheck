@@ -146,16 +146,6 @@ const initialStaff: Staff[] = [
   { id: '3', employeeCode: 'EMP003', fullName: 'Kumar S', role: 'staff', phone: '9876543222', email: 'kumar@microfinance.com', address: 'Madurai', joiningDate: new Date('2024-03-10'), status: 'active' },
   { id: '4', employeeCode: 'EMP004', fullName: 'Lakshmi R', role: 'staff', phone: '9876543223', email: 'lakshmi@microfinance.com', address: 'Coimbatore', joiningDate: new Date('2024-04-01'), status: 'active' },
   { id: '5', employeeCode: 'EMP005', fullName: 'Venkat P', role: 'staff', phone: '9876543224', email: 'venkat@microfinance.com', address: 'Salem', joiningDate: new Date('2024-05-15'), status: 'active' },
-  { id: '6', employeeCode: 'AGT001', fullName: 'Suresh Patel', role: 'agent', phone: '9876543212', email: 'suresh@microfinance.com', address: 'Chennai', joiningDate: new Date('2024-01-20'), status: 'active', assignedLoansCount: 15, totalCollected: 250000 },
-  { id: '7', employeeCode: 'AGT002', fullName: 'Ramesh K', role: 'agent', phone: '9876543213', email: 'ramesh@microfinance.com', address: 'Madurai', joiningDate: new Date('2024-02-01'), status: 'active', assignedLoansCount: 12, totalCollected: 180000 },
-  { id: '8', employeeCode: 'AGT003', fullName: 'Ganesh M', role: 'agent', phone: '9876543225', email: 'ganesh@microfinance.com', address: 'Trichy', joiningDate: new Date('2024-02-15'), status: 'active', assignedLoansCount: 18, totalCollected: 320000 },
-  { id: '9', employeeCode: 'AGT004', fullName: 'Murugan S', role: 'agent', phone: '9876543226', email: 'murugan@microfinance.com', address: 'Salem', joiningDate: new Date('2024-03-01'), status: 'active', assignedLoansCount: 10, totalCollected: 150000 },
-  { id: '10', employeeCode: 'AGT005', fullName: 'Karthik R', role: 'agent', phone: '9876543227', email: 'karthik@microfinance.com', address: 'Coimbatore', joiningDate: new Date('2024-03-15'), status: 'active', assignedLoansCount: 14, totalCollected: 220000 },
-  { id: '11', employeeCode: 'AGT006', fullName: 'Selvam P', role: 'agent', phone: '9876543228', email: 'selvam@microfinance.com', address: 'Erode', joiningDate: new Date('2024-04-01'), status: 'active', assignedLoansCount: 8, totalCollected: 95000 },
-  { id: '12', employeeCode: 'AGT007', fullName: 'Vijay K', role: 'agent', phone: '9876543229', email: 'vijay@microfinance.com', address: 'Tirunelveli', joiningDate: new Date('2024-04-15'), status: 'active', assignedLoansCount: 11, totalCollected: 175000 },
-  { id: '13', employeeCode: 'AGT008', fullName: 'Arjun M', role: 'agent', phone: '9876543230', email: 'arjun@microfinance.com', address: 'Vellore', joiningDate: new Date('2024-05-01'), status: 'active', assignedLoansCount: 9, totalCollected: 130000 },
-  { id: '14', employeeCode: 'AGT009', fullName: 'Deepak S', role: 'agent', phone: '9876543231', email: 'deepak@microfinance.com', address: 'Thanjavur', joiningDate: new Date('2024-05-15'), status: 'active', assignedLoansCount: 13, totalCollected: 200000 },
-  { id: '15', employeeCode: 'AGT010', fullName: 'Manoj R', role: 'agent', phone: '9876543232', email: 'manoj@microfinance.com', address: 'Dindigul', joiningDate: new Date('2024-06-01'), status: 'active', assignedLoansCount: 7, totalCollected: 85000 },
 ];
 
 export function DataProvider({ children }: { children: ReactNode }) {
@@ -184,8 +174,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
       status: 'active',
       totalPaid: 1680, // 2 collections of 840 each
       remainingBalance: 82320,
-      assignedAgentId: '6',
-      assignedAgentName: 'Suresh Patel',
       createdBy: '1',
       createdAt: new Date('2025-12-16'),
     },
@@ -211,8 +199,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
       status: 'active',
       totalPaid: 36668, // 2 collections of 18334 each
       remainingBalance: 183340,
-      assignedAgentId: '7',
-      assignedAgentName: 'Ramesh K',
       createdBy: '1',
       createdAt: new Date('2025-11-01'),
     },
@@ -233,8 +219,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
       collectedAmount: 840,
       balanceAmount: 0,
       paymentMode: 'cash',
-      agentId: '6',
-      agentName: 'Suresh Patel',
       createdAt: new Date('2025-12-17'),
     },
     {
@@ -254,8 +238,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
       paymentMode: 'cheque',
       transactionId: 'CHQ123456',
       realizationDate: new Date('2025-12-21'), // Future date - unrealized
-      agentId: '7',
-      agentName: 'Ramesh K',
       createdAt: new Date('2025-12-19'),
     },
     {
@@ -275,8 +257,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
       paymentMode: 'bank_transfer',
       transactionId: 'TXN987654321',
       realizationDate: new Date('2025-12-22'), // Future date - unrealized
-      agentId: '6',
-      agentName: 'Suresh Patel',
       createdAt: new Date('2025-12-18'),
     },
   ]);
@@ -460,7 +440,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   const addStaff = (staffData: Omit<Staff, 'id' | 'employeeCode'>) => {
-    const prefix = staffData.role === 'agent' ? 'AGT' : 'EMP';
+    const prefix = 'EMP';
     const count = staff.filter((s) => s.role === staffData.role).length + 1;
     const newStaff: Staff = {
       ...staffData,

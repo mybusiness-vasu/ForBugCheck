@@ -62,11 +62,6 @@ export default function Reports() {
     });
     const thisMonthAmount = thisMonthCollections.reduce((sum, c) => sum + c.collectedAmount, 0);
     
-    // Agent Performance
-    const agentsWithCollections = new Set(collections.filter(c => c.agentId).map(c => c.agentId));
-    const totalAgents = staff.filter(s => s.role === 'agent').length;
-    const activeAgents = agentsWithCollections.size;
-    
     // Disbursement Trends
     const thisMonthDisbursements = loans.filter(l => {
       const disbDate = new Date(l.disbursementDate);
@@ -111,8 +106,6 @@ export default function Reports() {
       avgCollectionSize,
       
       // Operations
-      activeAgents,
-      totalAgents,
       thisMonthDisbursements: thisMonthDisbursements.length,
       thisMonthDisbursedAmount,
       
@@ -193,16 +186,6 @@ export default function Reports() {
           badge: 'Efficiency',
           color: 'text-teal-600',
           bgColor: 'bg-teal-50'
-        },
-        {
-          id: 'agent-performance',
-          title: 'Agent Performance',
-          desc: `${metrics.activeAgents} of ${metrics.totalAgents} agents active`,
-          icon: UserCheck,
-          value: `${metrics.totalAgents}`,
-          badge: 'Agents',
-          color: 'text-indigo-600',
-          bgColor: 'bg-indigo-50'
         },
         {
           id: 'overdue-tracking',

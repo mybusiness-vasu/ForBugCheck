@@ -43,17 +43,22 @@ export default function Borrowers() {
     fullName: '',
     displayName: '',
     fatherName: '',
+    borrowerType: 'individual' as 'individual' | 'company',
     gender: 'male' as 'male' | 'female' | 'other',
     phone: '',
     landline: '',
     email: '',
     govtId: '',
     pan: '',
+    gstNumber: '',
+    primaryContactName: '',
+    primaryContactGovtId: '',
+    primaryContactPan: '',
     address: '',
     city: '',
     state: '',
     pinCode: '',
-    foreClosureStatus: undefined as 'death' | 'missing' | 'other' | undefined,
+    foreClosureStatus: undefined as 'death' | 'missing' | 'other' | 'absconded' | 'defaulted' | undefined,
     foreClosureRemarks: '',
   });
 
@@ -69,12 +74,17 @@ export default function Borrowers() {
       fullName: '',
       displayName: '',
       fatherName: '',
+      borrowerType: 'individual',
       gender: 'male',
       phone: '',
       landline: '',
       email: '',
       govtId: '',
       pan: '',
+      gstNumber: '',
+      primaryContactName: '',
+      primaryContactGovtId: '',
+      primaryContactPan: '',
       address: '',
       city: '',
       state: '',
@@ -85,8 +95,9 @@ export default function Borrowers() {
     setEditingBorrower(null);
   };
 
-  const openNewDialog = () => {
+  const openNewDialog = (type: 'individual' | 'company' = 'individual') => {
     resetForm();
+    setFormData(prev => ({ ...prev, borrowerType: type }));
     setIsDialogOpen(true);
   };
 
@@ -96,12 +107,17 @@ export default function Borrowers() {
       fullName: borrower.fullName,
       displayName: borrower.displayName,
       fatherName: borrower.fatherName || '',
+      borrowerType: borrower.borrowerType || 'individual',
       gender: borrower.gender,
       phone: borrower.phone,
       landline: borrower.landline || '',
       email: borrower.email || '',
       govtId: borrower.govtId,
       pan: borrower.pan,
+      gstNumber: borrower.gstNumber || '',
+      primaryContactName: borrower.primaryContactName || '',
+      primaryContactGovtId: borrower.primaryContactGovtId || '',
+      primaryContactPan: borrower.primaryContactPan || '',
       address: borrower.address,
       city: borrower.city,
       state: borrower.state,
@@ -237,10 +253,16 @@ export default function Borrowers() {
   return (
     <div className="p-6">
       <PageHeader title="Borrowers" description="Manage your borrower database">
-        <Button onClick={openNewDialog}>
-          <Plus className="h-4 w-4 mr-2" />
-          Add Borrower
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={() => openNewDialog('individual')}>
+            <Plus className="h-4 w-4 mr-2" />
+            Add Individual Borrower
+          </Button>
+          <Button onClick={() => openNewDialog('company')} variant="outline">
+            <Plus className="h-4 w-4 mr-2" />
+            Add Company Borrower
+          </Button>
+        </div>
       </PageHeader>
 
       {/* Search */}
@@ -272,6 +294,8 @@ export default function Borrowers() {
                   <Badge variant="destructive" className="ml-2 text-xs">
                     {item.foreClosureStatus === 'death' && 'Deceased'}
                     {item.foreClosureStatus === 'missing' && 'Missing'}
+                    {item.foreClosureStatus === 'absconded' && 'Absconded'}
+                    {item.foreClosureStatus === 'defaulted' && 'Defaulted'}
                     {item.foreClosureStatus === 'other' && 'Inactive'}
                   </Badge>
                 )}
@@ -341,77 +365,307 @@ export default function Borrowers() {
 
       {/* Add/Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editingBorrower ? 'Edit Borrower' : 'Add New Borrower'}</DialogTitle>
+            <DialogTitle>
+              {editingBorrower 
+                ? `Edit ${formData.borrowerType === 'company' ? 'Company' : 'Individual'} Borrower` 
+                : `Add New ${formData.borrowerType === 'company' ? 'Company' : 'Individual'} Borrower`}
+            </DialogTitle>
             <DialogDescription>
-              {editingBorrower ? 'Update borrower information' : 'Enter the borrower details below'}
+              {editingBorrower 
+                ? `Update ${formData.borrowerType === 'company' ? 'company' : 'borrower'} information` 
+                : `Enter the ${formData.borrowerType === 'company' ? 'company' : 'borrower'} details below`}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit}>
-            <div className="grid grid-cols-2 gap-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="fullName">Full Name *</Label>
-                <Input
-                  id="fullName"
-                  value={formData.fullName}
-                  onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                  placeholder="Enter full name"
-                />
+            {formData.borrowerType === 'company' ? (
+              <div className="grid grid-cols-2 gap-6 py-4">
+                {/* Left Column - Company Basic Info */}
+                <div className="space-y-4">
+                  <div className="space-y-3 p-4 border rounded-lg bg-muted/30">
+                    <h3 className="text-sm font-semibold text-foreground">Company Info</h3>
+                    <div className="space-y-3">
+                      <div className="space-y-2">
+                        <Label htmlFor="fullName">Company Name *</Label>
+                        <Input
+                          id="fullName"
+                          value={formData.fullName}
+                          onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                          placeholder="Enter company name"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="displayName">Short Name</Label>
+                        <Input
+                          id="displayName"
+                          value={formData.displayName}
+                          onChange={(e) => setFormData({ ...formData, displayName: e.target.value })}
+                          placeholder="Short name or alias"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="foreClosureStatus">Borrower Status</Label>
+                        <Select
+                          value={formData.foreClosureStatus || 'active'}
+                          onValueChange={(value: string) =>
+                            setFormData({ ...formData, foreClosureStatus: value === 'active' ? undefined : value as 'absconded' | 'defaulted' })
+                          }
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select status" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="active">Active</SelectItem>
+                            <SelectItem value="absconded">Absconded</SelectItem>
+                            <SelectItem value="defaulted">Defaulted</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        {formData.foreClosureStatus && (
+                          <Alert variant="destructive" className="mt-2">
+                            <AlertTriangle className="h-4 w-4" />
+                            <AlertDescription className="text-xs">
+                              This will mark all active loans as unrecoverable loan
+                            </AlertDescription>
+                          </Alert>
+                        )}
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="phone">Mobile Phone *</Label>
+                        <Input
+                          id="phone"
+                          value={formData.phone}
+                          onChange={(e) => {
+                            const value = e.target.value.replace(/\D/g, '').slice(0, 10);
+                            setFormData({ ...formData, phone: value });
+                          }}
+                          placeholder="Enter 10 digits (without +91 or 0)"
+                          maxLength={10}
+                          pattern="[0-9]{10}"
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Do not include +91 or 0. Enter only 10 digits
+                        </p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="landline">Landline (Optional)</Label>
+                        <Input
+                          id="landline"
+                          value={formData.landline}
+                          onChange={(e) => {
+                            const value = e.target.value.replace(/\D/g, '').slice(0, 11);
+                            setFormData({ ...formData, landline: value });
+                          }}
+                          placeholder="Include STD code (6-11 digits)"
+                          maxLength={11}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Include STD code. Example: 04412345678
+                        </p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="email">Email</Label>
+                        <Input
+                          id="email"
+                          type="email"
+                          value={formData.email}
+                          onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                          placeholder="Email address"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="gstNumber">GST Number</Label>
+                        <Input
+                          id="gstNumber"
+                          value={formData.gstNumber}
+                          onChange={(e) => setFormData({ ...formData, gstNumber: e.target.value.toUpperCase() })}
+                          placeholder="22AAAAA0000A1Z5"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="city">City</Label>
+                    <Input
+                      id="city"
+                      value={formData.city}
+                      onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                      placeholder="City"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="state">State</Label>
+                    <Input
+                      id="state"
+                      value={formData.state}
+                      onChange={(e) => setFormData({ ...formData, state: e.target.value })}
+                      placeholder="State"
+                    />
+                  </div>
+                  {formData.foreClosureStatus && (
+                    <div className="space-y-2">
+                      <Label htmlFor="foreClosureRemarks">Status Remarks</Label>
+                      <Textarea
+                        id="foreClosureRemarks"
+                        value={formData.foreClosureRemarks}
+                        onChange={(e) => setFormData({ ...formData, foreClosureRemarks: e.target.value })}
+                        placeholder="Enter remarks about the borrower status"
+                        rows={2}
+                      />
+                    </div>
+                  )}
+                </div>
+                
+                {/* Right Column - Primary Contact Info */}
+                <div className="space-y-4">
+                  <div className="space-y-3 p-4 border rounded-lg bg-muted/30">
+                    <h3 className="text-sm font-semibold text-foreground">Primary Contact Info</h3>
+                    <div className="space-y-3">
+                      <div className="space-y-2">
+                        <Label htmlFor="primaryContactName">Full Name *</Label>
+                        <Input
+                          id="primaryContactName"
+                          value={formData.primaryContactName}
+                          onChange={(e) => setFormData({ ...formData, primaryContactName: e.target.value })}
+                          placeholder="Contact person name"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="govtId">Govt ID *</Label>
+                        <Input
+                          id="govtId"
+                          value={formData.govtId}
+                          onChange={(e) => setFormData({ ...formData, govtId: e.target.value })}
+                          placeholder="XXXX-XXXX-XXXX"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="pan">PAN Number *</Label>
+                        <Input
+                          id="pan"
+                          value={formData.pan}
+                          onChange={(e) => setFormData({ ...formData, pan: e.target.value.toUpperCase() })}
+                          placeholder="AAAAA0000A"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="primaryContactGovtId">Secondary Contact Name</Label>
+                        <Input
+                          id="primaryContactGovtId"
+                          value={formData.primaryContactGovtId}
+                          onChange={(e) => setFormData({ ...formData, primaryContactGovtId: e.target.value })}
+                          placeholder="Optional"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="primaryContactPan">Secondary Contact Govt ID</Label>
+                        <Input
+                          id="primaryContactPan"
+                          value={formData.primaryContactPan}
+                          onChange={(e) => setFormData({ ...formData, primaryContactPan: e.target.value.toUpperCase() })}
+                          placeholder="Optional"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="secondaryMobile">Secondary Mobile No.</Label>
+                        <Input
+                          id="secondaryMobile"
+                          value={formData.landline}
+                          onChange={(e) => {
+                            const value = e.target.value.replace(/\D/g, '').slice(0, 10);
+                            setFormData({ ...formData, landline: value });
+                          }}
+                          placeholder="10 digits (optional)"
+                          maxLength={10}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="pinCode">PIN Code</Label>
+                    <Input
+                      id="pinCode"
+                      value={formData.pinCode}
+                      onChange={(e) => setFormData({ ...formData, pinCode: e.target.value })}
+                      placeholder="6-digit PIN"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="address">Address</Label>
+                    <Textarea
+                      id="address"
+                      value={formData.address}
+                      onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                      placeholder="Full address"
+                      rows={3}
+                    />
+                  </div>
+                </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="displayName">Display Name</Label>
-                <Input
-                  id="displayName"
-                  value={formData.displayName}
-                  onChange={(e) => setFormData({ ...formData, displayName: e.target.value })}
-                  placeholder="Short name"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="fatherName">Father's Name</Label>
-                <Input
-                  id="fatherName"
-                  value={formData.fatherName}
-                  onChange={(e) => setFormData({ ...formData, fatherName: e.target.value })}
-                  placeholder="Father's name"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="gender">Gender</Label>
-                <Select
-                  value={formData.gender}
-                  onValueChange={(value: 'male' | 'female' | 'other') =>
-                    setFormData({ ...formData, gender: value })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="male">Male</SelectItem>
-                    <SelectItem value="female">Female</SelectItem>
-                    <SelectItem value="other">Other / Business</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="foreClosureStatus">Borrower Status</Label>
-                <Select
-                  value={formData.foreClosureStatus || 'active'}
-                  onValueChange={(value: string) =>
-                    setFormData({ ...formData, foreClosureStatus: value === 'active' ? undefined : value as 'death' | 'missing' | 'other' })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="death">Deceased</SelectItem>
-                    <SelectItem value="missing">Missing or Absconded</SelectItem>
-                    <SelectItem value="other">Other</SelectItem>
-                  </SelectContent>
+            ) : (
+              <div className="grid grid-cols-2 gap-4 py-4">
+                <div className="space-y-2">
+                  <Label htmlFor="fullName">Full Name *</Label>
+                  <Input
+                    id="fullName"
+                    value={formData.fullName}
+                    onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                    placeholder="Enter full name"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="displayName">Display Name</Label>
+                  <Input
+                    id="displayName"
+                    value={formData.displayName}
+                    onChange={(e) => setFormData({ ...formData, displayName: e.target.value })}
+                    placeholder="Short name"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="fatherName">Father's Name</Label>
+                  <Input
+                    id="fatherName"
+                    value={formData.fatherName}
+                    onChange={(e) => setFormData({ ...formData, fatherName: e.target.value })}
+                    placeholder="Father's name"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="gender">Gender</Label>
+                  <Select
+                    value={formData.gender}
+                    onValueChange={(value: 'male' | 'female' | 'other') =>
+                      setFormData({ ...formData, gender: value })
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="male">Male</SelectItem>
+                      <SelectItem value="female">Female</SelectItem>
+                      <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="foreClosureStatus">Borrower Status</Label>
+                    <Select
+                      value={formData.foreClosureStatus || 'active'}
+                      onValueChange={(value: string) =>
+                        setFormData({ ...formData, foreClosureStatus: value === 'active' ? undefined : value as 'death' | 'missing' | 'other' })
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select status" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="active">Active</SelectItem>
+                        <SelectItem value="death">Deceased</SelectItem>
+                        <SelectItem value="missing">Missing or Absconded</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
                 </Select>
                 {formData.foreClosureStatus && (
                   <Alert variant="destructive" className="mt-2">
@@ -533,6 +787,7 @@ export default function Borrowers() {
                 </div>
               )}
             </div>
+            )}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                 Cancel
@@ -723,12 +978,6 @@ export default function Borrowers() {
                             <p className="font-medium">₹{loan.emiAmount.toLocaleString()}</p>
                           </div>
                         </div>
-                        {loan.assignedAgentName && (
-                          <div className="text-sm">
-                            <span className="text-muted-foreground">Assigned Agent: </span>
-                            <span className="font-medium">{loan.assignedAgentName}</span>
-                          </div>
-                        )}
                         {loan.foreClosureType && (
                           <div className="mt-2 p-2 bg-destructive/10 rounded">
                             <p className="text-sm font-medium text-destructive">

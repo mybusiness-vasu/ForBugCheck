@@ -39,19 +39,6 @@ const DEMO_USERS: { username: string; password: string; user: User }[] = [
       createdAt: new Date(),
     },
   },
-  {
-    username: 'agent1',
-    password: 'agent123',
-    user: {
-      id: '3',
-      username: 'agent1',
-      fullName: 'Suresh Patel',
-      role: 'agent',
-      email: 'suresh@microfinance.com',
-      phone: '9876543212',
-      createdAt: new Date(),
-    },
-  },
 ];
 
 export function AuthProvider({ children }: { children: ReactNode }) {

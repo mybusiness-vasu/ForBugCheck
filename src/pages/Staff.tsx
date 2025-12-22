@@ -43,7 +43,7 @@ export default function StaffPage() {
 
   const [formData, setFormData] = useState({
     fullName: '',
-    role: 'staff' as 'staff' | 'agent' | 'admin',
+    role: 'staff' as 'staff' | 'admin',
     phone: '',
     landline: '',
     email: '',
@@ -55,10 +55,9 @@ export default function StaffPage() {
   });
 
   const staffMembers = staff.filter((s) => s.role === 'staff');
-  const agents = staff.filter((s) => s.role === 'agent');
   const admins = staff.filter((s) => s.role === 'admin');
 
-  const filteredStaff = (activeTab === 'staff' ? staffMembers : activeTab === 'agents' ? agents : admins).filter(
+  const filteredStaff = (activeTab === 'staff' ? staffMembers : admins).filter(
     (s) =>
       s.fullName.toLowerCase().includes(search.toLowerCase()) ||
       s.phone.includes(search) ||
@@ -69,7 +68,7 @@ export default function StaffPage() {
   const resetForm = () => {
     setFormData({
       fullName: '',
-      role: activeTab === 'staff' ? 'staff' : 'agent',
+      role: 'staff',
       phone: '',
       landline: '',
       email: '',
@@ -84,7 +83,7 @@ export default function StaffPage() {
 
   const openNewDialog = () => {
     resetForm();
-    setFormData({ ...formData, role: activeTab === 'staff' ? 'staff' : activeTab === 'agents' ? 'agent' : 'admin' });
+    setFormData({ ...formData, role: activeTab === 'staff' ? 'staff' : 'admin' });
     setIsDialogOpen(true);
   };
 
@@ -137,7 +136,7 @@ export default function StaffPage() {
       return;
     }
 
-    // Only require password for new staff and admin users (not agents)
+    // Only require password for new staff and admin users
     if (!editingStaff && (formData.role === 'staff' || formData.role === 'admin')) {
       if (!formData.password || formData.password.length < 6) {
         toast({
@@ -166,10 +165,10 @@ export default function StaffPage() {
 
     if (editingStaff) {
       updateStaff(editingStaff.id, staffData);
-      toast({ title: 'Success', description: `${formData.role === 'staff' ? 'Staff' : formData.role === 'agent' ? 'Agent' : 'Admin'} updated successfully` });
+      toast({ title: 'Success', description: `${formData.role === 'staff' ? 'Staff' : 'Admin'} updated successfully` });
     } else {
       addStaff(staffData);
-      toast({ title: 'Success', description: `${formData.role === 'staff' ? 'Staff' : formData.role === 'agent' ? 'Agent' : 'Admin'} added successfully. User must change password on first login.` });
+      toast({ title: 'Success', description: `${formData.role === 'staff' ? 'Staff' : 'Admin'} added successfully. User must change password on first login.` });
     }
 
     setIsDialogOpen(false);
@@ -179,7 +178,7 @@ export default function StaffPage() {
   const handleDelete = (staffMember: Staff) => {
     if (confirm(`Are you sure you want to delete ${staffMember.fullName}?`)) {
       deleteStaff(staffMember.id);
-      toast({ title: 'Deleted', description: `${staffMember.role === 'staff' ? 'Staff' : staffMember.role === 'agent' ? 'Agent' : 'Admin'} removed successfully` });
+      toast({ title: 'Deleted', description: `${staffMember.role === 'staff' ? 'Staff' : 'Admin'} removed successfully` });
     }
   };
 
@@ -218,7 +217,7 @@ export default function StaffPage() {
       <PageHeader title="Users" description="Manage your team members">
         <Button onClick={openNewDialog}>
           <Plus className="h-4 w-4 mr-2" />
-          Add {activeTab === 'staff' ? 'Staff' : activeTab === 'agents' ? 'Agent' : 'Admin'}
+          Add {activeTab === 'staff' ? 'Staff' : 'Admin'}
         </Button>
       </PageHeader>
 
@@ -238,7 +237,6 @@ export default function StaffPage() {
       <Tabs defaultValue="staff" value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="mb-6">
           <TabsTrigger value="staff">Staff ({staffMembers.length})</TabsTrigger>
-          <TabsTrigger value="agents">Collection Agents ({agents.length})</TabsTrigger>
           <TabsTrigger value="admins">Admin Users ({admins.length})</TabsTrigger>
         </TabsList>
 
@@ -286,58 +284,6 @@ export default function StaffPage() {
                       title="Reset Password"
                     >
                       <KeyRound className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleDelete(item)}
-                      className="text-destructive hover:text-destructive"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                ),
-              },
-            ]}
-          />
-        </TabsContent>
-
-        <TabsContent value="agents">
-          <DataTable
-            data={filteredStaff}
-            keyExtractor={(item) => item.id}
-            columns={[
-              { key: 'employeeCode', header: 'Code' },
-              { key: 'fullName', header: 'Name' },
-              { key: 'phone', header: 'Phone' },
-              { key: 'email', header: 'Email' },
-              { key: 'city', header: 'City' },
-              { key: 'assignedLoansCount', header: 'Assigned Loans', render: (item) => item.assignedLoansCount || 0 },
-              { key: 'totalCollected', header: 'Total Collected', render: (item) => `₹${(item.totalCollected || 0).toLocaleString()}` },
-              { key: 'status', header: 'Status', render: (item) => <Badge variant={item.status === 'active' ? 'default' : 'secondary'}>{item.status}</Badge> },
-              {
-                key: 'actions',
-                header: 'Actions',
-                render: (item) => (
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setViewingStaff(item);
-                        setIsViewDialogOpen(true);
-                      }}
-                      className="text-info hover:text-info"
-                    >
-                      <Eye className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => openEditDialog(item)}
-                      className="text-primary hover:text-primary"
-                    >
-                      <Edit className="h-4 w-4" />
                     </Button>
                     <Button
                       variant="ghost"
@@ -420,10 +366,10 @@ export default function StaffPage() {
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editingStaff ? 'Edit' : 'Add New'} {formData.role === 'staff' ? 'Staff' : formData.role === 'agent' ? 'Collection Agent' : 'Admin User'}
+              {editingStaff ? 'Edit' : 'Add New'} {formData.role === 'staff' ? 'Staff' : 'Admin User'}
             </DialogTitle>
             <DialogDescription>
-              {editingStaff ? 'Update' : 'Enter the'} {formData.role === 'staff' ? 'staff member' : formData.role === 'agent' ? 'collection agent' : 'admin user'} details
+              {editingStaff ? 'Update' : 'Enter the'} {formData.role === 'staff' ? 'staff member' : 'admin user'} details
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit}>
@@ -561,7 +507,7 @@ export default function StaffPage() {
       <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>{viewingStaff?.role === 'staff' ? 'Staff' : viewingStaff?.role === 'agent' ? 'Agent' : 'Admin'} Details</DialogTitle>
+            <DialogTitle>{viewingStaff?.role === 'staff' ? 'Staff' : 'Admin'} Details</DialogTitle>
           </DialogHeader>
           {viewingStaff && (
             <div className="space-y-4">
@@ -605,18 +551,6 @@ export default function StaffPage() {
                   <p className="text-muted-foreground">Joining Date</p>
                   <p className="font-medium">{format(new Date(viewingStaff.joiningDate), 'dd MMM yyyy')}</p>
                 </div>
-                {viewingStaff.role === 'agent' && (
-                  <>
-                    <div>
-                      <p className="text-muted-foreground">Assigned Loans</p>
-                      <p className="font-medium">{viewingStaff.assignedLoansCount || 0}</p>
-                    </div>
-                    <div className="col-span-2">
-                      <p className="text-muted-foreground">Total Collected</p>
-                      <p className="font-medium text-lg">₹{(viewingStaff.totalCollected || 0).toLocaleString()}</p>
-                    </div>
-                  </>
-                )}
               </div>
             </div>
           )}

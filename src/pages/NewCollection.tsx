@@ -18,7 +18,6 @@ export default function NewCollection() {
   const preselectedLoanId = searchParams.get('loanId');
 
   const activeLoans = loans.filter((l) => l.status === 'active');
-  const agents = staff.filter((s) => s.role === 'agent');
   const activeRepaymentMethods = repaymentMethods.filter((rm) => rm.isActive);
 
   const [formData, setFormData] = useState({
@@ -29,7 +28,6 @@ export default function NewCollection() {
     repaymentMethodId: '',
     transactionId: '',
     realizationDate: new Date().toISOString().split('T')[0],
-    agentId: '',
     remarks: '',
   });
 
@@ -98,7 +96,6 @@ export default function NewCollection() {
     }
 
     const loan = loans.find((l) => l.id === formData.loanId)!;
-    const agent = formData.agentId ? staff.find((s) => s.id === formData.agentId) : undefined;
     const collected = Number(formData.collectedAmount);
 
     addCollection({
@@ -117,8 +114,6 @@ export default function NewCollection() {
       transactionId: formData.paymentMode !== 'cash' ? formData.transactionId : undefined,
       realizationDate: formData.paymentMode !== 'cash' ? new Date(formData.realizationDate) : undefined,
       repaymentMethodId: formData.paymentMode !== 'cash' ? formData.repaymentMethodId : undefined,
-      agentId: agent?.id,
-      agentName: agent?.fullName,
       remarks: formData.remarks,
     });
 
@@ -229,16 +224,6 @@ export default function NewCollection() {
                   </div>
                 </>
               )}
-
-              <div className="col-span-2 space-y-2">
-                <Label>Collection Agent</Label>
-                <Select value={formData.agentId} onValueChange={(v) => setFormData({ ...formData, agentId: v })}>
-                  <SelectTrigger><SelectValue placeholder="Select agent (optional)" /></SelectTrigger>
-                  <SelectContent>
-                    {agents.map((a) => <SelectItem key={a.id} value={a.id}>{a.fullName}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
             </div>
             {selectedLoan && (
               <div className="p-4 bg-muted rounded-lg text-sm">

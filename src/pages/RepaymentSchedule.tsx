@@ -46,11 +46,9 @@ export default function RepaymentSchedule() {
         paymentDate: new Date().toISOString().split('T')[0],
         paymentMode: 'cash' as 'cash' | 'upi' | 'bank_transfer' | 'cheque',
         repaymentMethodId: '',
-        agentId: '',
         remarks: '',
     });
 
-    const agents = staff.filter((s) => s.role === 'agent');
     const activeRepaymentMethods = repaymentMethods.filter((rm) => rm.isActive);
 
     // Handle pre-filled data from navigation
@@ -174,7 +172,6 @@ export default function RepaymentSchedule() {
             paymentDate: new Date().toISOString().split('T')[0],
             paymentMode: 'cash',
             repaymentMethodId: '',
-            agentId: '',
             remarks: '',
         });
         setIsPaymentDialogOpen(true);
@@ -192,7 +189,6 @@ export default function RepaymentSchedule() {
             return;
         }
 
-        const agent = paymentForm.agentId ? staff.find((s) => s.id === paymentForm.agentId) : undefined;
         const collected = Number(paymentForm.amount);
 
         addCollection({
@@ -209,8 +205,6 @@ export default function RepaymentSchedule() {
             balanceAmount: selectedInstallment.expectedAmount - collected,
             paymentMode: paymentForm.paymentMode,
             repaymentMethodId: paymentForm.paymentMode !== 'cash' ? paymentForm.repaymentMethodId : undefined,
-            agentId: agent?.id,
-            agentName: agent?.fullName,
             remarks: paymentForm.remarks,
         });
 
@@ -612,24 +606,6 @@ export default function RepaymentSchedule() {
                                 </Select>
                             </div>
                         )}
-                        <div className="space-y-2">
-                            <Label>Collection Agent</Label>
-                            <Select
-                                value={paymentForm.agentId}
-                                onValueChange={(value) => setPaymentForm({ ...paymentForm, agentId: value })}
-                            >
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select agent (optional)" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {agents.map((agent) => (
-                                        <SelectItem key={agent.id} value={agent.id}>
-                                            {agent.fullName}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
                         <div className="space-y-2">
                             <Label>Remarks</Label>
                             <Input

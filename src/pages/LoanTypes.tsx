@@ -44,6 +44,7 @@ export default function LoanTypes() {
     maxTenure: '',
     repaymentFrequency: 'monthly' as 'daily' | 'weekly' | 'monthly',
     processingFee: '',
+    latePaymentPenalty: '',
   });
 
   const resetForm = () => {
@@ -58,6 +59,7 @@ export default function LoanTypes() {
       maxTenure: '',
       repaymentFrequency: 'monthly',
       processingFee: '',
+      latePaymentPenalty: '',
     });
     setEditingLoanType(null);
   };
@@ -80,6 +82,7 @@ export default function LoanTypes() {
       maxTenure: String(loanType.maxTenure),
       repaymentFrequency: loanType.repaymentFrequency,
       processingFee: String(loanType.processingFee),
+      latePaymentPenalty: String(loanType.latePaymentPenalty || 0),
     });
     setIsDialogOpen(true);
   };
@@ -106,6 +109,7 @@ export default function LoanTypes() {
       maxTenure: Number(formData.maxTenure),
       repaymentFrequency: formData.repaymentFrequency,
       processingFee: Number(formData.processingFee),
+      latePaymentPenalty: Number(formData.latePaymentPenalty),
     };
 
     if (editingLoanType) {
@@ -280,6 +284,17 @@ export default function LoanTypes() {
                   value={formData.processingFee}
                   onChange={(e) => setFormData({ ...formData, processingFee: e.target.value })}
                   placeholder="e.g., 2"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="latePaymentPenalty">Late Payment Penalty (%)</Label>
+                <Input
+                  id="latePaymentPenalty"
+                  type="number"
+                  step="0.1"
+                  value={formData.latePaymentPenalty}
+                  onChange={(e) => setFormData({ ...formData, latePaymentPenalty: e.target.value })}
+                  placeholder="e.g., 1"
                 />
               </div>
               <div className="space-y-2">

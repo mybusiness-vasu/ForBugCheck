@@ -29,7 +29,6 @@ export default function NewLoan() {
     principalAmount: '',
     tenure: '',
     disbursementDate: new Date().toISOString().split('T')[0],
-    assignedAgentId: '',
   });
 
   const [calculations, setCalculations] = useState({
@@ -43,8 +42,6 @@ export default function NewLoan() {
   });
 
   const selectedBorrower = borrowers.find((b) => b.id === formData.borrowerId);
-  const selectedLoanType = loanTypes.find((lt) => lt.id === formData.loanTypeId);
-  const agents = staff.filter((s) => s.role === 'agent' && s.status === 'active');
   
   // Filter out borrowers who are marked as deceased, missing, or other
   const activeBorrowers = borrowers.filter((b) => !b.foreClosureStatus);
@@ -114,8 +111,6 @@ export default function NewLoan() {
       endDate.setMonth(endDate.getMonth() + Number(formData.tenure));
     }
 
-    const selectedAgent = staff.find((s) => s.id === formData.assignedAgentId);
-
     addLoan({
       borrowerId: formData.borrowerId,
       borrowerName: selectedBorrower!.fullName,
@@ -131,8 +126,6 @@ export default function NewLoan() {
       startDate,
       endDate,
       status: 'active',
-      assignedAgentId: formData.assignedAgentId || undefined,
-      assignedAgentName: selectedAgent?.fullName,
       createdBy: user?.id || '1',
     });
 
@@ -213,7 +206,13 @@ export default function NewLoan() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Tenure *</Label>
+                    <Label>
+                      {calculations.repaymentFrequency === 'daily' 
+                        ? 'No of Days *' 
+                        : calculations.repaymentFrequency === 'weekly' 
+                        ? 'No of Weeks *' 
+                        : 'No of Months *'}
+                    </Label>
                     <Input
                       type="number"
                       value={formData.tenure}
@@ -234,25 +233,6 @@ export default function NewLoan() {
                       value={formData.disbursementDate}
                       onChange={(e) => setFormData({ ...formData, disbursementDate: e.target.value })}
                     />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Assign Collection Agent</Label>
-                    <Select
-                      value={formData.assignedAgentId}
-                      onValueChange={(value) => setFormData({ ...formData, assignedAgentId: value })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select agent (optional)" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {agents.map((agent) => (
-                          <SelectItem key={agent.id} value={agent.id}>
-                            {agent.fullName} ({agent.employeeCode})
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
                   </div>
                 </div>
 

@@ -218,10 +218,6 @@ export default function Loans() {
                   <p className="font-medium">₹{viewingLoan.netDisbursed.toLocaleString()}</p>
                 </div>
                 <div>
-                  <p className="text-muted-foreground">Collection Agent</p>
-                  <p className="font-medium">{viewingLoan.assignedAgentName || '-'}</p>
-                </div>
-                <div>
                   <p className="text-muted-foreground">Remaining Balance</p>
                   <p className="font-medium text-destructive">₹{viewingLoan.remainingBalance.toLocaleString()}</p>
                 </div>
