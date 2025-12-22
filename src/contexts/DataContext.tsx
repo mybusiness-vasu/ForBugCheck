@@ -1,311 +1,88 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { Borrower, LoanType, Loan, Collection, Staff, DashboardStats, RepaymentMethod } from '@/types';
+import { borrowersApi, loanTypesApi, loansApi, collectionsApi, staffApi, repaymentMethodsApi } from '@/lib/api';
+import { toast } from 'sonner';
 
 interface DataContextType {
-  // Borrowers
   borrowers: Borrower[];
-  addBorrower: (borrower: Omit<Borrower, 'id' | 'code' | 'createdAt'>) => void;
-  updateBorrower: (id: string, borrower: Partial<Borrower>) => void;
-  deleteBorrower: (id: string) => void;
-
-  // Loan Types
+  addBorrower: (borrower: Omit<Borrower, 'id' | 'code' | 'createdAt'>) => Promise<void>;
+  updateBorrower: (id: string, borrower: Partial<Borrower>) => Promise<void>;
+  deleteBorrower: (id: string) => Promise<void>;
   loanTypes: LoanType[];
-  addLoanType: (loanType: Omit<LoanType, 'id' | 'createdAt'>) => void;
-  updateLoanType: (id: string, loanType: Partial<LoanType>) => void;
-  deleteLoanType: (id: string) => void;
-
-  // Loans
+  addLoanType: (loanType: Omit<LoanType, 'id' | 'createdAt'>) => Promise<void>;
+  updateLoanType: (id: string, loanType: Partial<LoanType>) => Promise<void>;
+  deleteLoanType: (id: string) => Promise<void>;
   loans: Loan[];
-  addLoan: (loan: Omit<Loan, 'id' | 'loanNumber' | 'createdAt' | 'emiAmount' | 'totalInterest' | 'totalAmount' | 'remainingBalance' | 'totalPaid'>) => void;
-  updateLoan: (id: string, loan: Partial<Loan>) => void;
-  closeLoan: (id: string) => void;
-
-  // Collections
+  addLoan: (loan: Omit<Loan, 'id' | 'loanNumber' | 'createdAt' | 'emiAmount' | 'totalInterest' | 'totalAmount' | 'remainingBalance' | 'totalPaid'>) => Promise<void>;
+  updateLoan: (id: string, loan: Partial<Loan>) => Promise<void>;
+  closeLoan: (id: string) => Promise<void>;
   collections: Collection[];
-  addCollection: (collection: Omit<Collection, 'id' | 'collectionNumber' | 'createdAt'>) => void;
-
-  // Staff
+  addCollection: (collection: Omit<Collection, 'id' | 'collectionNumber' | 'createdAt'>) => Promise<void>;
   staff: Staff[];
-  addStaff: (staff: Omit<Staff, 'id' | 'employeeCode'>) => void;
-  updateStaff: (id: string, staff: Partial<Staff>) => void;
-  deleteStaff: (id: string) => void;
-
-  // Repayment Methods
+  addStaff: (staff: Omit<Staff, 'id' | 'employeeCode'>) => Promise<void>;
+  updateStaff: (id: string, staff: Partial<Staff>) => Promise<void>;
+  deleteStaff: (id: string) => Promise<void>;
   repaymentMethods: RepaymentMethod[];
-  addRepaymentMethod: (method: Omit<RepaymentMethod, 'id' | 'createdAt' | 'createdBy'>) => void;
-  updateRepaymentMethod: (id: string, method: Partial<RepaymentMethod>) => void;
-  deleteRepaymentMethod: (id: string) => void;
-
-  // Stats
+  addRepaymentMethod: (method: Omit<RepaymentMethod, 'id' | 'createdAt' | 'createdBy'>) => Promise<void>;
+  updateRepaymentMethod: (id: string, method: Partial<RepaymentMethod>) => Promise<void>;
+  deleteRepaymentMethod: (id: string) => Promise<void>;
   getStats: () => DashboardStats;
-
-  // Loan calculations
   calculateEMI: (principal: number, rate: number, tenure: number, frequency: 'daily' | 'weekly' | 'monthly') => number;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
-// Initial demo data
-const initialBorrowers: Borrower[] = [
-  {
-    id: '1',
-    code: 'BOR001',
-    fullName: 'Prakash Sharma',
-    displayName: 'Prakash',
-    gender: 'male',
-    phone: '9876543214',
-    email: 'prakash@email.com',
-    govtId: '1234-5678-9012',
-    pan: '33BMQPR2946K1ZF',
-    address: '155, Nehru Nagar, Main Road',
-    city: 'Madurai',
-    state: 'Tamil Nadu',
-    pinCode: '625850',
-    createdAt: new Date('2025-12-15'),
-    createdBy: '1',
-  },
-  {
-    id: '2',
-    code: 'BOR002',
-    fullName: 'Hanisha Enterprises',
-    displayName: 'Hanisha',
-    gender: 'other',
-    phone: '9876543215',
-    govtId: '9876-5432-1098',
-    pan: '33BRJPK9386C1ZK',
-    address: 'No.24, Vaniyambadi Taluk, Chinnavarikam Village',
-    city: 'Vellore',
-    state: 'Tamil Nadu',
-    pinCode: '600007',
-    createdAt: new Date('2025-07-04'),
-    createdBy: '1',
-  },
-  {
-    id: '3',
-    code: 'BOR003',
-    fullName: 'Sri Sai Traders',
-    displayName: 'Sri Sai',
-    gender: 'other',
-    phone: '9876543220',
-    govtId: '5555-6666-7777',
-    pan: '33BMQPR2946K1ZF',
-    address: '46, NEEK Main Road, Sholavandhan',
-    city: 'Madurai',
-    state: 'Tamil Nadu',
-    pinCode: '625214',
-    createdAt: new Date('2025-09-10'),
-    createdBy: '1',
-  },
-];
-
-const initialLoanTypes: LoanType[] = [
-  {
-    id: '1',
-    name: 'Business Loan',
-    description: 'Short-term working capital for small businesses',
-    interestRate: 18,
-    minAmount: 10000,
-    maxAmount: 500000,
-    minTenure: 3,
-    maxTenure: 24,
-    repaymentFrequency: 'monthly',
-    processingFee: 2,
-    createdAt: new Date('2025-12-09'),
-  },
-  {
-    id: '2',
-    name: 'Daily Collection Loan',
-    description: 'Daily repayment micro loans for vendors',
-    interestRate: 24,
-    minAmount: 5000,
-    maxAmount: 100000,
-    minTenure: 30,
-    maxTenure: 100,
-    repaymentFrequency: 'daily',
-    processingFee: 1.5,
-    createdAt: new Date('2025-12-16'),
-  },
-  {
-    id: '3',
-    name: 'Weekly Loan',
-    description: 'Weekly repayment loans for regular earners',
-    interestRate: 20,
-    minAmount: 10000,
-    maxAmount: 200000,
-    minTenure: 12,
-    maxTenure: 52,
-    repaymentFrequency: 'weekly',
-    processingFee: 1.5,
-    createdAt: new Date('2025-12-16'),
-  },
-];
-
-const initialStaff: Staff[] = [
-  { id: '1', employeeCode: 'EMP001', fullName: 'Ravi Kumar', role: 'staff', phone: '9876543211', email: 'ravi@microfinance.com', address: 'Chennai', joiningDate: new Date('2024-01-15'), status: 'active' },
-  { id: '2', employeeCode: 'EMP002', fullName: 'Priya Devi', role: 'staff', phone: '9876543221', email: 'priya@microfinance.com', address: 'Chennai', joiningDate: new Date('2024-02-20'), status: 'active' },
-  { id: '3', employeeCode: 'EMP003', fullName: 'Kumar S', role: 'staff', phone: '9876543222', email: 'kumar@microfinance.com', address: 'Madurai', joiningDate: new Date('2024-03-10'), status: 'active' },
-  { id: '4', employeeCode: 'EMP004', fullName: 'Lakshmi R', role: 'staff', phone: '9876543223', email: 'lakshmi@microfinance.com', address: 'Coimbatore', joiningDate: new Date('2024-04-01'), status: 'active' },
-  { id: '5', employeeCode: 'EMP005', fullName: 'Venkat P', role: 'staff', phone: '9876543224', email: 'venkat@microfinance.com', address: 'Salem', joiningDate: new Date('2024-05-15'), status: 'active' },
-];
-
 export function DataProvider({ children }: { children: ReactNode }) {
-  const [borrowers, setBorrowers] = useState<Borrower[]>(initialBorrowers);
-  const [loanTypes, setLoanTypes] = useState<LoanType[]>(initialLoanTypes);
-  const [loans, setLoans] = useState<Loan[]>([
-    {
-      id: '1',
-      loanNumber: 'LN00001',
-      borrowerId: '1',
-      borrowerName: 'Prakash Sharma',
-      loanTypeId: '2',
-      loanTypeName: 'Daily Collection Loan',
-      principalAmount: 70000,
-      interestRate: 24,
-      tenure: 100,
-      repaymentFrequency: 'daily',
-      emiAmount: 840,
-      totalInterest: 14000,
-      totalAmount: 84000,
-      processingFee: 1050,
-      netDisbursed: 68950,
-      disbursementDate: new Date('2025-12-16'),
-      startDate: new Date('2025-12-17'),
-      endDate: new Date('2026-03-26'),
-      status: 'active',
-      totalPaid: 1680, // 2 collections of 840 each
-      remainingBalance: 82320,
-      createdBy: '1',
-      createdAt: new Date('2025-12-16'),
-    },
-    {
-      id: '2',
-      loanNumber: 'LN00002',
-      borrowerId: '2',
-      borrowerName: 'Hanisha Enterprises',
-      loanTypeId: '1',
-      loanTypeName: 'Business Loan',
-      principalAmount: 200000,
-      interestRate: 18,
-      tenure: 12,
-      repaymentFrequency: 'monthly',
-      emiAmount: 18334,
-      totalInterest: 20008,
-      totalAmount: 220008,
-      processingFee: 4000,
-      netDisbursed: 196000,
-      disbursementDate: new Date('2025-11-01'),
-      startDate: new Date('2025-12-01'),
-      endDate: new Date('2026-11-01'),
-      status: 'active',
-      totalPaid: 36668, // 2 collections of 18334 each
-      remainingBalance: 183340,
-      createdBy: '1',
-      createdAt: new Date('2025-11-01'),
-    },
-  ]);
-  const [collections, setCollections] = useState<Collection[]>([
-    {
-      id: '1',
-      collectionNumber: 'COL00001',
-      loanId: '1',
-      loanNumber: 'LN00001',
-      borrowerId: '1',
-      borrowerName: 'Prakash Sharma',
-      borrowerPhone: '9876543214',
-      collectionDate: new Date('2025-12-17'),
-      payDate: new Date('2025-12-17'),
-      installmentNumber: 1,
-      expectedAmount: 840,
-      collectedAmount: 840,
-      balanceAmount: 0,
-      paymentMode: 'cash',
-      createdAt: new Date('2025-12-17'),
-    },
-    {
-      id: '2',
-      collectionNumber: 'COL00002',
-      loanId: '2',
-      loanNumber: 'LN00002',
-      borrowerId: '2',
-      borrowerName: 'Hanisha Enterprises',
-      borrowerPhone: '9876543215',
-      collectionDate: new Date('2025-12-19'),
-      payDate: new Date('2025-12-19'),
-      installmentNumber: 2,
-      expectedAmount: 18334,
-      collectedAmount: 18334,
-      balanceAmount: 0,
-      paymentMode: 'cheque',
-      transactionId: 'CHQ123456',
-      realizationDate: new Date('2025-12-21'), // Future date - unrealized
-      createdAt: new Date('2025-12-19'),
-    },
-    {
-      id: '3',
-      collectionNumber: 'COL00003',
-      loanId: '1',
-      loanNumber: 'LN00001',
-      borrowerId: '1',
-      borrowerName: 'Prakash Sharma',
-      borrowerPhone: '9876543214',
-      collectionDate: new Date('2025-12-18'),
-      payDate: new Date('2025-12-18'),
-      installmentNumber: 2,
-      expectedAmount: 840,
-      collectedAmount: 840,
-      balanceAmount: 0,
-      paymentMode: 'bank_transfer',
-      transactionId: 'TXN987654321',
-      realizationDate: new Date('2025-12-22'), // Future date - unrealized
-      createdAt: new Date('2025-12-18'),
-    },
-  ]);
-  const [staff, setStaff] = useState<Staff[]>(initialStaff);
-  const [repaymentMethods, setRepaymentMethods] = useState<RepaymentMethod[]>([
-    {
-      id: '1',
-      name: 'Cash Payment',
-      type: 'cash',
-      expectedRealizationDays: 0,
-      isActive: true,
-      createdAt: new Date('2025-12-01'),
-      createdBy: '1',
-    },
-    {
-      id: '2',
-      name: 'UPI Payment',
-      type: 'upi',
-      expectedRealizationDays: 0,
-      isActive: true,
-      createdAt: new Date('2025-12-01'),
-      createdBy: '1',
-    },
-    {
-      id: '3',
-      name: 'HDFC Bank Transfer',
-      type: 'bank_transfer',
-      receivingBank: 'HDFC Bank',
-      accountNumber: '50200012345678',
-      branchLocation: 'Chennai Anna Nagar',
-      expectedRealizationDays: 1,
-      isActive: true,
-      createdAt: new Date('2025-12-01'),
-      createdBy: '1',
-    },
-    {
-      id: '4',
-      name: 'ICICI Cheque',
-      type: 'cheque',
-      receivingBank: 'ICICI Bank',
-      accountNumber: '000405001234',
-      branchLocation: 'Madurai Main Branch',
-      expectedRealizationDays: 2,
-      isActive: true,
-      createdAt: new Date('2025-12-01'),
-      createdBy: '1',
-    },
-  ]);
+  const [borrowers, setBorrowers] = useState<Borrower[]>([]);
+  const [loanTypes, setLoanTypes] = useState<LoanType[]>([]);
+  const [loans, setLoans] = useState<Loan[]>([]);
+  const [collections, setCollections] = useState<Collection[]>([]);
+  const [staff, setStaff] = useState<Staff[]>([]);
+  const [repaymentMethods, setRepaymentMethods] = useState<RepaymentMethod[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [dataLoaded, setDataLoaded] = useState(false);
 
+  useEffect(() => {
+    // Prevent duplicate loads in React StrictMode
+    if (dataLoaded) return;
+
+    const loadData = async () => {
+      try {
+        // Load only essential data initially (Dashboard needs)
+        const [borrowersRes, loansRes, collectionsRes] = await Promise.all([
+          borrowersApi.getAll(),
+          loansApi.getAll(),
+          collectionsApi.getAll(),
+        ]);
+
+        setBorrowers(borrowersRes.data);
+        setLoans(loansRes.data);
+        setCollections(collectionsRes.data);
+        setDataLoaded(true);
+
+        // Lazy load remaining data in background
+        Promise.all([
+          loanTypesApi.getAll(),
+          staffApi.getAll(),
+          repaymentMethodsApi.getAll(),
+        ]).then(([loanTypesRes, staffRes, repaymentMethodsRes]) => {
+          setLoanTypes(loanTypesRes.data);
+          setStaff(staffRes.data);
+          setRepaymentMethods(repaymentMethodsRes.data);
+        }).catch(error => {
+          console.error('Error loading secondary data:', error);
+        });
+      } catch (error) {
+        console.error('Error loading data:', error);
+        toast.error('Failed to load data from database. Please ensure PostgreSQL is running.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const calculateEMI = (principal: number, annualRate: number, tenure: number, frequency: 'daily' | 'weekly' | 'monthly'): number => {
     let periodsPerYear: number;
@@ -326,156 +103,203 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return Math.round(emi * 100) / 100;
   };
 
-  // Calculate accrued interest from start date till end of current month
-  const calculateAccruedInterest = (principal: number, annualRate: number, startDate: Date, frequency: 'daily' | 'weekly' | 'monthly'): number => {
-    // Get end of current month
-    const today = new Date();
-    const endOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0); // Last day of current month
-    
-    // Calculate days from start date to end of current month
-    const daysPassed = Math.floor((endOfMonth.getTime() - new Date(startDate).getTime()) / (1000 * 60 * 60 * 24));
-    
-    // Calculate interest based on days passed
-    const dailyRate = annualRate / 100 / 365;
-    const accruedInterest = principal * dailyRate * daysPassed;
-    
-    return Math.round(accruedInterest * 100) / 100;
-  };
-
-  const addBorrower = (borrower: Omit<Borrower, 'id' | 'code' | 'createdAt'>) => {
-    const newBorrower: Borrower = {
-      ...borrower,
-      id: Date.now().toString(),
-      code: `BOR${String(borrowers.length + 1).padStart(3, '0')}`,
-      createdAt: new Date(),
-    };
-    setBorrowers([...borrowers, newBorrower]);
-  };
-
-  const updateBorrower = (id: string, updates: Partial<Borrower>) => {
-    setBorrowers(borrowers.map((b) => (b.id === id ? { ...b, ...updates } : b)));
-  };
-
-  const deleteBorrower = (id: string) => {
-    // Check if borrower has any active loans
-    const borrowerLoans = loans.filter(loan => loan.borrowerId === id && loan.status !== 'closed');
-    
-    if (borrowerLoans.length > 0) {
-      throw new Error(`Cannot delete borrower. They have ${borrowerLoans.length} active loan(s). Please close all loans before deleting.`);
+  const addBorrower = async (borrower: Omit<Borrower, 'id' | 'code' | 'createdAt'>) => {
+    try {
+      const response = await borrowersApi.create(borrower);
+      setBorrowers([...borrowers, response.data]);
+      toast.success('Borrower added successfully');
+    } catch (error) {
+      console.error('Error adding borrower:', error);
+      toast.error('Failed to add borrower');
+      throw error;
     }
-    
-    setBorrowers(borrowers.filter((b) => b.id !== id));
   };
 
-  const addLoanType = (loanType: Omit<LoanType, 'id' | 'createdAt'>) => {
-    const newLoanType: LoanType = {
-      ...loanType,
-      id: Date.now().toString(),
-      createdAt: new Date(),
-    };
-    setLoanTypes([...loanTypes, newLoanType]);
+  const updateBorrower = async (id: string, updates: Partial<Borrower>) => {
+    try {
+      const response = await borrowersApi.update(id, updates);
+      setBorrowers(borrowers.map((b) => (b.id === id ? response.data : b)));
+      toast.success('Borrower updated successfully');
+    } catch (error) {
+      console.error('Error updating borrower:', error);
+      toast.error('Failed to update borrower');
+      throw error;
+    }
   };
 
-  const updateLoanType = (id: string, updates: Partial<LoanType>) => {
-    setLoanTypes(loanTypes.map((lt) => (lt.id === id ? { ...lt, ...updates } : lt)));
+  const deleteBorrower = async (id: string) => {
+    try {
+      await borrowersApi.delete(id);
+      setBorrowers(borrowers.filter((b) => b.id !== id));
+      toast.success('Borrower deleted successfully');
+    } catch (error: any) {
+      console.error('Error deleting borrower:', error);
+      const message = error.response?.data?.error || 'Failed to delete borrower';
+      toast.error(message);
+      throw new Error(message);
+    }
   };
 
-  const deleteLoanType = (id: string) => {
-    setLoanTypes(loanTypes.filter((lt) => lt.id !== id));
+  const addLoanType = async (loanType: Omit<LoanType, 'id' | 'createdAt'>) => {
+    try {
+      const response = await loanTypesApi.create(loanType);
+      setLoanTypes([...loanTypes, response.data]);
+      toast.success('Loan type added successfully');
+    } catch (error) {
+      console.error('Error adding loan type:', error);
+      toast.error('Failed to add loan type');
+      throw error;
+    }
   };
 
-  const addLoan = (loanData: Omit<Loan, 'id' | 'loanNumber' | 'createdAt' | 'emiAmount' | 'totalInterest' | 'totalAmount' | 'remainingBalance' | 'totalPaid'>) => {
-    const emi = calculateEMI(loanData.principalAmount, loanData.interestRate, loanData.tenure, loanData.repaymentFrequency);
-    const totalAmount = emi * loanData.tenure;
-    const totalInterest = totalAmount - loanData.principalAmount;
-    
-    // Calculate initial remaining balance: Principal + Interest accrued from start date till today
-    const accruedInterest = calculateAccruedInterest(loanData.principalAmount, loanData.interestRate, loanData.startDate, loanData.repaymentFrequency);
-    const initialRemainingBalance = loanData.principalAmount + accruedInterest;
-
-    const newLoan: Loan = {
-      ...loanData,
-      id: Date.now().toString(),
-      loanNumber: `LN${String(loans.length + 1).padStart(5, '0')}`,
-      emiAmount: emi,
-      totalInterest: Math.round(totalInterest * 100) / 100,
-      totalAmount: Math.round(totalAmount * 100) / 100,
-      remainingBalance: Math.round(initialRemainingBalance * 100) / 100,
-      totalPaid: 0,
-      createdAt: new Date(),
-    };
-    setLoans([...loans, newLoan]);
+  const updateLoanType = async (id: string, updates: Partial<LoanType>) => {
+    try {
+      const response = await loanTypesApi.update(id, updates);
+      setLoanTypes(loanTypes.map((lt) => (lt.id === id ? response.data : lt)));
+      toast.success('Loan type updated successfully');
+    } catch (error) {
+      console.error('Error updating loan type:', error);
+      toast.error('Failed to update loan type');
+      throw error;
+    }
   };
 
-  const updateLoan = (id: string, updates: Partial<Loan>) => {
-    setLoans(loans.map((l) => (l.id === id ? { ...l, ...updates } : l)));
+  const deleteLoanType = async (id: string) => {
+    try {
+      await loanTypesApi.delete(id);
+      setLoanTypes(loanTypes.filter((lt) => lt.id !== id));
+      toast.success('Loan type deleted successfully');
+    } catch (error) {
+      console.error('Error deleting loan type:', error);
+      toast.error('Failed to delete loan type');
+      throw error;
+    }
   };
 
-  const closeLoan = (id: string) => {
-    updateLoan(id, { status: 'closed' });
-  };
+  const addLoan = async (loanData: Omit<Loan, 'id' | 'loanNumber' | 'createdAt' | 'emiAmount' | 'totalInterest' | 'totalAmount' | 'remainingBalance' | 'totalPaid'>) => {
+    try {
+      const emi = calculateEMI(loanData.principalAmount, loanData.interestRate, loanData.tenure, loanData.repaymentFrequency);
+      const totalAmount = emi * loanData.tenure;
+      const totalInterest = totalAmount - loanData.principalAmount;
 
-  const addCollection = (collectionData: Omit<Collection, 'id' | 'collectionNumber' | 'createdAt'>) => {
-    const newCollection: Collection = {
-      ...collectionData,
-      id: Date.now().toString(),
-      collectionNumber: `COL${String(collections.length + 1).padStart(5, '0')}`,
-      createdAt: new Date(),
-    };
-    setCollections([...collections, newCollection]);
-
-    // Update loan
-    const loan = loans.find((l) => l.id === collectionData.loanId);
-    if (loan) {
-      const newTotalPaid = loan.totalPaid + collectionData.collectedAmount;
-      // Calculate remaining balance: Principal + Accrued Interest till today - Total Paid
-      const accruedInterest = calculateAccruedInterest(loan.principalAmount, loan.interestRate, loan.startDate, loan.repaymentFrequency);
-      const newRemaining = loan.principalAmount + accruedInterest - newTotalPaid;
-      updateLoan(loan.id, {
-        totalPaid: newTotalPaid,
-        remainingBalance: Math.max(0, Math.round(newRemaining * 100) / 100),
-        status: newRemaining <= 0 ? 'closed' : loan.status,
+      const response = await loansApi.create({
+        ...loanData,
+        emiAmount: emi,
+        totalInterest: Math.round(totalInterest * 100) / 100,
+        totalAmount: Math.round(totalAmount * 100) / 100,
       });
+      
+      setLoans([...loans, response.data]);
+      toast.success('Loan created successfully');
+    } catch (error) {
+      console.error('Error adding loan:', error);
+      toast.error('Failed to create loan');
+      throw error;
     }
   };
 
-  const addStaff = (staffData: Omit<Staff, 'id' | 'employeeCode'>) => {
-    const prefix = 'EMP';
-    const count = staff.filter((s) => s.role === staffData.role).length + 1;
-    const newStaff: Staff = {
-      ...staffData,
-      id: Date.now().toString(),
-      employeeCode: `${prefix}${String(count).padStart(3, '0')}`,
-    };
-    setStaff([...staff, newStaff]);
+  const updateLoan = async (id: string, updates: Partial<Loan>) => {
+    try {
+      const response = await loansApi.update(id, updates);
+      setLoans(loans.map((l) => (l.id === id ? response.data : l)));
+    } catch (error) {
+      console.error('Error updating loan:', error);
+      toast.error('Failed to update loan');
+      throw error;
+    }
   };
 
-  const updateStaff = (id: string, updates: Partial<Staff>) => {
-    setStaff(staff.map((s) => (s.id === id ? { ...s, ...updates } : s)));
+  const closeLoan = async (id: string) => {
+    await updateLoan(id, { status: 'closed' });
   };
 
-  const deleteStaff = (id: string) => {
-    setStaff(staff.filter((s) => s.id !== id));
+  const addCollection = async (collectionData: Omit<Collection, 'id' | 'collectionNumber' | 'createdAt'>) => {
+    try {
+      const response = await collectionsApi.create(collectionData);
+      setCollections([...collections, response.data]);
+      
+      const loansRes = await loansApi.getAll();
+      setLoans(loansRes.data);
+      
+      toast.success('Collection recorded successfully');
+    } catch (error) {
+      console.error('Error adding collection:', error);
+      toast.error('Failed to record collection');
+      throw error;
+    }
   };
 
-  const addRepaymentMethod = (methodData: Omit<RepaymentMethod, 'id' | 'createdAt' | 'createdBy'>) => {
-    const newMethod: RepaymentMethod = {
-      ...methodData,
-      id: Date.now().toString(),
-      createdAt: new Date(),
-      createdBy: '1', // TODO: Get from auth context
-    };
-    setRepaymentMethods([...repaymentMethods, newMethod]);
+  const addStaff = async (staffData: Omit<Staff, 'id' | 'employeeCode'>) => {
+    try {
+      const response = await staffApi.create(staffData);
+      setStaff([...staff, response.data]);
+      toast.success('Staff member added successfully');
+    } catch (error) {
+      console.error('Error adding staff:', error);
+      toast.error('Failed to add staff member');
+      throw error;
+    }
   };
 
-  const updateRepaymentMethod = (id: string, updates: Partial<RepaymentMethod>) => {
-    setRepaymentMethods(repaymentMethods.map((m) => (m.id === id ? { ...m, ...updates } : m)));
+  const updateStaff = async (id: string, updates: Partial<Staff>) => {
+    try {
+      const response = await staffApi.update(id, updates);
+      setStaff(staff.map((s) => (s.id === id ? response.data : s)));
+      toast.success('Staff member updated successfully');
+    } catch (error) {
+      console.error('Error updating staff:', error);
+      toast.error('Failed to update staff member');
+      throw error;
+    }
   };
 
-  const deleteRepaymentMethod = (id: string) => {
-    setRepaymentMethods(repaymentMethods.filter((m) => m.id !== id));
+  const deleteStaff = async (id: string) => {
+    try {
+      await staffApi.delete(id);
+      setStaff(staff.filter((s) => s.id !== id));
+      toast.success('Staff member deleted successfully');
+    } catch (error) {
+      console.error('Error deleting staff:', error);
+      toast.error('Failed to delete staff member');
+      throw error;
+    }
   };
 
+  const addRepaymentMethod = async (methodData: Omit<RepaymentMethod, 'id' | 'createdAt' | 'createdBy'>) => {
+    try {
+      const response = await repaymentMethodsApi.create(methodData);
+      setRepaymentMethods([...repaymentMethods, response.data]);
+      toast.success('Repayment method added successfully');
+    } catch (error) {
+      console.error('Error adding repayment method:', error);
+      toast.error('Failed to add repayment method');
+      throw error;
+    }
+  };
+
+  const updateRepaymentMethod = async (id: string, updates: Partial<RepaymentMethod>) => {
+    try {
+      const response = await repaymentMethodsApi.update(id, updates);
+      setRepaymentMethods(repaymentMethods.map((m) => (m.id === id ? response.data : m)));
+      toast.success('Repayment method updated successfully');
+    } catch (error) {
+      console.error('Error updating repayment method:', error);
+      toast.error('Failed to update repayment method');
+      throw error;
+    }
+  };
+
+  const deleteRepaymentMethod = async (id: string) => {
+    try {
+      await repaymentMethodsApi.delete(id);
+      setRepaymentMethods(repaymentMethods.filter((m) => m.id !== id));
+      toast.success('Repayment method deleted successfully');
+    } catch (error) {
+      console.error('Error deleting repayment method:', error);
+      toast.error('Failed to delete repayment method');
+      throw error;
+    }
+  };
 
   const getStats = (): DashboardStats => {
     const activeLoans = loans.filter((l) => l.status === 'active');
@@ -490,7 +314,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
       return colDate.getTime() === today.getTime();
     });
 
-    // Calculate unrealized money (collections with future realization dates)
     const unrealizedCollections = collections.filter((c) => {
       if (!c.realizationDate) return false;
       const realizationDate = new Date(c.realizationDate);
@@ -520,6 +343,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
       unrealizedAmount,
     };
   };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading data from database...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <DataContext.Provider

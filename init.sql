@@ -1,0 +1,162 @@
+-- Create tables for microfinance application
+
+-- Borrowers table
+CREATE TABLE borrowers (
+    id SERIAL PRIMARY KEY,
+    code VARCHAR(20) UNIQUE NOT NULL,
+    full_name VARCHAR(255) NOT NULL,
+    display_name VARCHAR(100) NOT NULL,
+    gender VARCHAR(20) NOT NULL,
+    phone VARCHAR(20) NOT NULL,
+    email VARCHAR(255),
+    govt_id VARCHAR(50),
+    pan VARCHAR(20),
+    address TEXT NOT NULL,
+    city VARCHAR(100) NOT NULL,
+    state VARCHAR(100) NOT NULL,
+    pin_code VARCHAR(10) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    created_by VARCHAR(50) NOT NULL
+);
+
+-- Loan Types table
+CREATE TABLE loan_types (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    description TEXT,
+    interest_rate DECIMAL(5,2) NOT NULL,
+    min_amount DECIMAL(15,2) NOT NULL,
+    max_amount DECIMAL(15,2) NOT NULL,
+    min_tenure INTEGER NOT NULL,
+    max_tenure INTEGER NOT NULL,
+    repayment_frequency VARCHAR(20) NOT NULL,
+    processing_fee DECIMAL(5,2) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Staff table
+CREATE TABLE staff (
+    id SERIAL PRIMARY KEY,
+    employee_code VARCHAR(20) UNIQUE NOT NULL,
+    full_name VARCHAR(255) NOT NULL,
+    role VARCHAR(50) NOT NULL,
+    phone VARCHAR(20) NOT NULL,
+    email VARCHAR(255),
+    address TEXT,
+    joining_date DATE NOT NULL,
+    status VARCHAR(20) DEFAULT 'active',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Repayment Methods table
+CREATE TABLE repayment_methods (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    type VARCHAR(50) NOT NULL,
+    receiving_bank VARCHAR(255),
+    account_number VARCHAR(50),
+    branch_location VARCHAR(255),
+    expected_realization_days INTEGER DEFAULT 0,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    created_by VARCHAR(50) NOT NULL
+);
+
+-- Loans table
+CREATE TABLE loans (
+    id SERIAL PRIMARY KEY,
+    loan_number VARCHAR(20) UNIQUE NOT NULL,
+    borrower_id INTEGER NOT NULL REFERENCES borrowers(id),
+    borrower_name VARCHAR(255) NOT NULL,
+    loan_type_id INTEGER NOT NULL REFERENCES loan_types(id),
+    loan_type_name VARCHAR(255) NOT NULL,
+    principal_amount DECIMAL(15,2) NOT NULL,
+    interest_rate DECIMAL(5,2) NOT NULL,
+    tenure INTEGER NOT NULL,
+    repayment_frequency VARCHAR(20) NOT NULL,
+    emi_amount DECIMAL(15,2) NOT NULL,
+    total_interest DECIMAL(15,2) NOT NULL,
+    total_amount DECIMAL(15,2) NOT NULL,
+    processing_fee DECIMAL(15,2) NOT NULL,
+    net_disbursed DECIMAL(15,2) NOT NULL,
+    disbursement_date DATE NOT NULL,
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    status VARCHAR(20) DEFAULT 'active',
+    total_paid DECIMAL(15,2) DEFAULT 0,
+    remaining_balance DECIMAL(15,2) NOT NULL,
+    created_by VARCHAR(50) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Collections table
+CREATE TABLE collections (
+    id SERIAL PRIMARY KEY,
+    collection_number VARCHAR(20) UNIQUE NOT NULL,
+    loan_id INTEGER NOT NULL REFERENCES loans(id),
+    loan_number VARCHAR(20) NOT NULL,
+    borrower_id INTEGER NOT NULL REFERENCES borrowers(id),
+    borrower_name VARCHAR(255) NOT NULL,
+    borrower_phone VARCHAR(20),
+    collection_date DATE NOT NULL,
+    pay_date DATE NOT NULL,
+    installment_number INTEGER NOT NULL,
+    expected_amount DECIMAL(15,2) NOT NULL,
+    collected_amount DECIMAL(15,2) NOT NULL,
+    balance_amount DECIMAL(15,2) DEFAULT 0,
+    payment_mode VARCHAR(50) NOT NULL,
+    transaction_id VARCHAR(100),
+    realization_date DATE,
+    remarks TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Create indexes for better query performance
+CREATE INDEX idx_borrowers_code ON borrowers(code);
+CREATE INDEX idx_borrowers_phone ON borrowers(phone);
+CREATE INDEX idx_loans_borrower_id ON loans(borrower_id);
+CREATE INDEX idx_loans_status ON loans(status);
+CREATE INDEX idx_loans_loan_number ON loans(loan_number);
+CREATE INDEX idx_collections_loan_id ON collections(loan_id);
+CREATE INDEX idx_collections_collection_date ON collections(collection_date);
+CREATE INDEX idx_staff_employee_code ON staff(employee_code);
+
+-- Insert initial demo data
+
+-- Borrowers
+INSERT INTO borrowers (code, full_name, display_name, gender, phone, email, govt_id, pan, address, city, state, pin_code, created_by, created_at) VALUES
+('BOR001', 'Prakash Sharma', 'Prakash', 'male', '9876543214', 'prakash@email.com', '1234-5678-9012', '33BMQPR2946K1ZF', '155, Nehru Nagar, Main Road', 'Madurai', 'Tamil Nadu', '625850', '1', '2025-12-15'),
+('BOR002', 'Hanisha Enterprises', 'Hanisha', 'other', '9876543215', NULL, '9876-5432-1098', '33BRJPK9386C1ZK', 'No.24, Vaniyambadi Taluk, Chinnavarikam Village', 'Vellore', 'Tamil Nadu', '600007', '1', '2025-07-04'),
+('BOR003', 'Sri Sai Traders', 'Sri Sai', 'other', '9876543220', NULL, '5555-6666-7777', '33BMQPR2946K1ZF', '46, NEEK Main Road, Sholavandhan', 'Madurai', 'Tamil Nadu', '625214', '1', '2025-09-10');
+
+-- Loan Types
+INSERT INTO loan_types (name, description, interest_rate, min_amount, max_amount, min_tenure, max_tenure, repayment_frequency, processing_fee, created_at) VALUES
+('Business Loan', 'Short-term working capital for small businesses', 18.00, 10000.00, 500000.00, 3, 24, 'monthly', 2.00, '2025-12-09'),
+('Daily Collection Loan', 'Daily repayment micro loans for vendors', 24.00, 5000.00, 100000.00, 30, 100, 'daily', 1.50, '2025-12-16'),
+('Weekly Loan', 'Weekly repayment loans for regular earners', 20.00, 10000.00, 200000.00, 12, 52, 'weekly', 1.50, '2025-12-16');
+
+-- Staff
+INSERT INTO staff (employee_code, full_name, role, phone, email, address, joining_date, status) VALUES
+('EMP001', 'Ravi Kumar', 'staff', '9876543211', 'ravi@microfinance.com', 'Chennai', '2024-01-15', 'active'),
+('EMP002', 'Priya Devi', 'staff', '9876543221', 'priya@microfinance.com', 'Chennai', '2024-02-20', 'active'),
+('EMP003', 'Kumar S', 'staff', '9876543222', 'kumar@microfinance.com', 'Madurai', '2024-03-10', 'active'),
+('EMP004', 'Lakshmi R', 'staff', '9876543223', 'lakshmi@microfinance.com', 'Coimbatore', '2024-04-01', 'active'),
+('EMP005', 'Venkat P', 'staff', '9876543224', 'venkat@microfinance.com', 'Salem', '2024-05-15', 'active');
+
+-- Repayment Methods
+INSERT INTO repayment_methods (name, type, receiving_bank, account_number, branch_location, expected_realization_days, is_active, created_by) VALUES
+('Cash Payment', 'cash', NULL, NULL, NULL, 0, true, '1'),
+('UPI Payment', 'upi', NULL, NULL, NULL, 0, true, '1'),
+('HDFC Bank Transfer', 'bank_transfer', 'HDFC Bank', '50200012345678', 'Chennai Anna Nagar', 1, true, '1'),
+('ICICI Cheque', 'cheque', 'ICICI Bank', '000405001234', 'Madurai Main Branch', 2, true, '1');
+
+-- Loans
+INSERT INTO loans (loan_number, borrower_id, borrower_name, loan_type_id, loan_type_name, principal_amount, interest_rate, tenure, repayment_frequency, emi_amount, total_interest, total_amount, processing_fee, net_disbursed, disbursement_date, start_date, end_date, status, total_paid, remaining_balance, created_by, created_at) VALUES
+('LN00001', 1, 'Prakash Sharma', 2, 'Daily Collection Loan', 70000.00, 24.00, 100, 'daily', 840.00, 14000.00, 84000.00, 1050.00, 68950.00, '2025-12-16', '2025-12-17', '2026-03-26', 'active', 1680.00, 82320.00, '1', '2025-12-16'),
+('LN00002', 2, 'Hanisha Enterprises', 1, 'Business Loan', 200000.00, 18.00, 12, 'monthly', 18334.00, 20008.00, 220008.00, 4000.00, 196000.00, '2025-11-01', '2025-12-01', '2026-11-01', 'active', 36668.00, 183340.00, '1', '2025-11-01');
+
+-- Collections
+INSERT INTO collections (collection_number, loan_id, loan_number, borrower_id, borrower_name, borrower_phone, collection_date, pay_date, installment_number, expected_amount, collected_amount, balance_amount, payment_mode, transaction_id, realization_date, created_at) VALUES
+('COL00001', 1, 'LN00001', 1, 'Prakash Sharma', '9876543214', '2025-12-17', '2025-12-17', 1, 840.00, 840.00, 0.00, 'cash', NULL, NULL, '2025-12-17'),
+('COL00002', 2, 'LN00002', 2, 'Hanisha Enterprises', '9876543215', '2025-12-19', '2025-12-19', 2, 18334.00, 18334.00, 0.00, 'cheque', 'CHQ123456', '2025-12-21', '2025-12-19'),
+('COL00003', 1, 'LN00001', 1, 'Prakash Sharma', '9876543214', '2025-12-18', '2025-12-18', 2, 840.00, 840.00, 0.00, 'bank_transfer', 'TXN987654321', '2025-12-22', '2025-12-18');

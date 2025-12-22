@@ -66,12 +66,18 @@ export default function RepaymentSchedule() {
         }
     }, [location.state, loans]);
 
-    // Filter loans for selected borrower
-    const borrowerLoans = selectedBorrowerId
-        ? loans.filter((l) => l.borrowerId === selectedBorrowerId)
-        : [];
+    // Filter loans for selected borrower - memoize to prevent recalculation
+    const borrowerLoans = React.useMemo(() => 
+        selectedBorrowerId
+            ? loans.filter((l) => l.borrowerId === selectedBorrowerId)
+            : [],
+        [selectedBorrowerId, loans]
+    );
 
-    const selectedLoan = loans.find((l) => l.id === selectedLoanId);
+    const selectedLoan = React.useMemo(() => 
+        loans.find((l) => l.id === selectedLoanId),
+        [selectedLoanId, loans]
+    );
 
     // Auto-select loan if borrower has only one open loan
     useEffect(() => {

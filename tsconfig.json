@@ -6,6 +6,7 @@
     "paths": {
       "@/*": ["./src/*"]
     },
+    "incremental": true,
     "noImplicitAny": false,
     "noUnusedParameters": false,
     "skipLibCheck": true,
