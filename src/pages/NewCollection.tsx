@@ -72,7 +72,7 @@ export default function NewCollection() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.loanId || !formData.collectedAmount || !formData.agentId) {
+    if (!formData.loanId || !formData.collectedAmount) {
       toast({ title: 'Error', description: 'Please fill required fields', variant: 'destructive' });
       return;
     }
@@ -98,7 +98,7 @@ export default function NewCollection() {
     }
 
     const loan = loans.find((l) => l.id === formData.loanId)!;
-    const agent = staff.find((s) => s.id === formData.agentId)!;
+    const agent = formData.agentId ? staff.find((s) => s.id === formData.agentId) : undefined;
     const collected = Number(formData.collectedAmount);
 
     addCollection({
@@ -116,8 +116,8 @@ export default function NewCollection() {
       paymentMode: formData.paymentMode,
       transactionId: formData.paymentMode !== 'cash' ? formData.transactionId : undefined,
       realizationDate: formData.paymentMode !== 'cash' ? new Date(formData.realizationDate) : undefined,
-      agentId: agent.id,
-      agentName: agent.fullName,
+      agentId: agent?.id,
+      agentName: agent?.fullName,
       remarks: formData.remarks,
     });
 
@@ -230,9 +230,9 @@ export default function NewCollection() {
               )}
 
               <div className="col-span-2 space-y-2">
-                <Label>Collection Agent *</Label>
+                <Label>Collection Agent</Label>
                 <Select value={formData.agentId} onValueChange={(v) => setFormData({ ...formData, agentId: v })}>
-                  <SelectTrigger><SelectValue placeholder="Select agent" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder="Select agent (optional)" /></SelectTrigger>
                   <SelectContent>
                     {agents.map((a) => <SelectItem key={a.id} value={a.id}>{a.fullName}</SelectItem>)}
                   </SelectContent>

@@ -160,7 +160,7 @@ export default function ReportDetail() {
                     { key: 'name', header: 'Name' },
                     { key: 'phone', header: 'Mobile Phone' },
                     { key: 'address', header: 'Address' },
-                    { key: 'aadharNumber', header: 'Aadhar', render: (item: any) => item.aadharNumber || '-' },
+                    { key: 'aadharNumber', header: 'Govt ID', render: (item: any) => item.aadharNumber || '-' },
                     { key: 'panNumber', header: 'PAN', render: (item: any) => item.panNumber || '-' },
                 ];
 

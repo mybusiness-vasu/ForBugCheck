@@ -223,14 +223,22 @@ export default function LoanTypes() {
                 />
               </div>
               <div className="col-span-2 space-y-2">
-                <Label htmlFor="description">Description</Label>
-                <Textarea
-                  id="description"
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  placeholder="Brief description of this loan type"
-                  rows={2}
-                />
+                <Label>Repayment Frequency</Label>
+                <Select
+                  value={formData.repaymentFrequency}
+                  onValueChange={(value: 'daily' | 'weekly' | 'monthly') =>
+                    setFormData({ ...formData, repaymentFrequency: value })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="daily">Daily</SelectItem>
+                    <SelectItem value="weekly">Weekly</SelectItem>
+                    <SelectItem value="monthly">Monthly</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="interestRate">Interest Rate (% p.a.) *</Label>
@@ -275,7 +283,7 @@ export default function LoanTypes() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="minTenure">Min Tenure</Label>
+                <Label htmlFor="minTenure">Min Tenure ({formData.repaymentFrequency === 'monthly' ? 'In Months' : formData.repaymentFrequency === 'weekly' ? 'In Weeks' : 'In Days'})</Label>
                 <Input
                   id="minTenure"
                   type="number"
@@ -285,7 +293,7 @@ export default function LoanTypes() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="maxTenure">Max Tenure</Label>
+                <Label htmlFor="maxTenure">Max Tenure ({formData.repaymentFrequency === 'monthly' ? 'In Months' : formData.repaymentFrequency === 'weekly' ? 'In Weeks' : 'In Days'})</Label>
                 <Input
                   id="maxTenure"
                   type="number"
@@ -295,22 +303,14 @@ export default function LoanTypes() {
                 />
               </div>
               <div className="col-span-2 space-y-2">
-                <Label>Repayment Frequency</Label>
-                <Select
-                  value={formData.repaymentFrequency}
-                  onValueChange={(value: 'daily' | 'weekly' | 'monthly') =>
-                    setFormData({ ...formData, repaymentFrequency: value })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="daily">Daily</SelectItem>
-                    <SelectItem value="weekly">Weekly</SelectItem>
-                    <SelectItem value="monthly">Monthly</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Label htmlFor="description">Description</Label>
+                <Textarea
+                  id="description"
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  placeholder="Brief description of this loan type"
+                  rows={2}
+                />
               </div>
             </div>
             <DialogFooter>

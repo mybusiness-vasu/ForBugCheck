@@ -13,6 +13,7 @@ export interface Borrower {
   code: string;
   fullName: string;
   displayName: string;
+  fatherName?: string;
   gender: 'male' | 'female' | 'other';
   phone: string;
   landline?: string;
@@ -91,8 +92,8 @@ export interface Collection {
   paymentMode: 'cash' | 'upi' | 'bank_transfer' | 'cheque';
   transactionId?: string;
   realizationDate?: Date;
-  agentId: string;
-  agentName: string;
+  agentId?: string;
+  agentName?: string;
   remarks?: string;
   createdAt: Date;
 }

@@ -42,6 +42,7 @@ export default function Borrowers() {
   const [formData, setFormData] = useState({
     fullName: '',
     displayName: '',
+    fatherName: '',
     gender: 'male' as 'male' | 'female' | 'other',
     phone: '',
     landline: '',
@@ -67,6 +68,7 @@ export default function Borrowers() {
     setFormData({
       fullName: '',
       displayName: '',
+      fatherName: '',
       gender: 'male',
       phone: '',
       landline: '',
@@ -93,6 +95,7 @@ export default function Borrowers() {
     setFormData({
       fullName: borrower.fullName,
       displayName: borrower.displayName,
+      fatherName: borrower.fatherName || '',
       gender: borrower.gender,
       phone: borrower.phone,
       landline: borrower.landline || '',
@@ -341,6 +344,15 @@ export default function Borrowers() {
                 />
               </div>
               <div className="space-y-2">
+                <Label htmlFor="fatherName">Father's Name</Label>
+                <Input
+                  id="fatherName"
+                  value={formData.fatherName}
+                  onChange={(e) => setFormData({ ...formData, fatherName: e.target.value })}
+                  placeholder="Father's name"
+                />
+              </div>
+              <div className="space-y-2">
                 <Label htmlFor="gender">Gender</Label>
                 <Select
                   value={formData.gender}
@@ -429,7 +441,7 @@ export default function Borrowers() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="govtId">Govt ID (Aadhaar) *</Label>
+                <Label htmlFor="govtId">Govt ID *</Label>
                 <Input
                   id="govtId"
                   value={formData.govtId}
