@@ -21,6 +21,8 @@ import NewRepaymentMethod from "./pages/NewRepaymentMethod";
 import ViewRepaymentMethod from "./pages/ViewRepaymentMethod";
 import Staff from "./pages/Staff";
 import Reports from "./pages/Reports";
+import CustomReports from "./pages/CustomReports";
+import BorrowerReports from "./pages/BorrowerReports";
 import ReportDetail from "./pages/ReportDetail";
 import NotFound from "./pages/NotFound";
 
@@ -52,6 +54,8 @@ const App = () => (
                 <Route path="/repayment-methods/:id" element={<ViewRepaymentMethod />} />
                 <Route path="/staff" element={<Staff />} />
                 <Route path="/reports" element={<Reports />} />
+                <Route path="/custom-reports" element={<CustomReports />} />
+                <Route path="/custom-reports/borrower-reports" element={<BorrowerReports />} />
                 <Route path="/reports/:reportId" element={<ReportDetail />} />
               </Route>
               <Route path="*" element={<NotFound />} />

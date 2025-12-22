@@ -36,6 +36,7 @@ export default function LoanTypes() {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
+    borrowerType: 'individual' as 'individual' | 'business',
     interestRate: '',
     minAmount: '',
     maxAmount: '',
@@ -49,6 +50,7 @@ export default function LoanTypes() {
     setFormData({
       name: '',
       description: '',
+      borrowerType: 'individual',
       interestRate: '',
       minAmount: '',
       maxAmount: '',
@@ -70,6 +72,7 @@ export default function LoanTypes() {
     setFormData({
       name: loanType.name,
       description: loanType.description,
+      borrowerType: loanType.borrowerType || 'individual',
       interestRate: String(loanType.interestRate),
       minAmount: String(loanType.minAmount),
       maxAmount: String(loanType.maxAmount),
@@ -206,7 +209,7 @@ export default function LoanTypes() {
       />
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingLoanType ? 'Edit Loan Type' : 'Add New Loan Type'}</DialogTitle>
             <DialogDescription>Configure the loan product parameters</DialogDescription>
@@ -221,6 +224,23 @@ export default function LoanTypes() {
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="e.g., Business Loan"
                 />
+              </div>
+              <div className="col-span-2 space-y-2">
+                <Label>Borrower Type *</Label>
+                <Select
+                  value={formData.borrowerType}
+                  onValueChange={(value: 'individual' | 'business') =>
+                    setFormData({ ...formData, borrowerType: value })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="individual">Individual</SelectItem>
+                    <SelectItem value="business">Business/Establishment</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div className="col-span-2 space-y-2">
                 <Label>Repayment Frequency</Label>

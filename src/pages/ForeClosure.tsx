@@ -40,7 +40,7 @@ export default function ForeClosure() {
     if (loan) {
       setFormData((prev) => ({
         ...prev,
-        collectedAmount: String(loan.principalAmount),
+        collectedAmount: String(loan.remainingBalance),
       }));
     }
   }, [loan]);
@@ -70,19 +70,16 @@ export default function ForeClosure() {
       return;
     }
 
-    // If death, missing, or other - mark borrower with status and set balance to 0
+    // If death, missing, or other - mark borrower with status
     if (['death', 'missing', 'other'].includes(formData.closureType)) {
       updateBorrower(borrower.id, {
         foreClosureStatus: formData.closureType as 'death' | 'missing' | 'other',
         foreClosureRemarks: formData.remarks,
       });
-      // Set remaining balance to 0 for non-payment foreclosures
-      updateLoan(loan.id, {
-        remainingBalance: 0,
-      });
+      // Do NOT set remaining balance to 0 - keep actual balance due
     }
 
-    // If full payment, record the collection
+    // If full payment, record the collection and clear balance
     if (formData.closureType === 'full_payment' && Number(formData.collectedAmount) > 0) {
       addCollection({
         loanId: loan.id,
@@ -100,6 +97,10 @@ export default function ForeClosure() {
         agentId: 'system',
         agentName: 'System - Foreclosure',
         remarks: `Foreclosure: ${formData.remarks}`,
+      });
+      // Clear the remaining balance for full payment
+      updateLoan(loan.id, {
+        remainingBalance: 0,
       });
     }
 
@@ -170,7 +171,7 @@ export default function ForeClosure() {
                 <div>
                   <p className="text-muted-foreground">Balance Due</p>
                   <p className="font-semibold text-destructive">
-                    ₹{formData.closureType ? '0' : loan.remainingBalance.toLocaleString()}
+                    ₹{formData.closureType === 'full_payment' ? '0' : loan.remainingBalance.toLocaleString()}
                   </p>
                 </div>
               </div>

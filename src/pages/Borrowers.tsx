@@ -150,6 +150,7 @@ export default function Borrowers() {
       const newStatus = formData.foreClosureStatus;
       const isBeingMarkedDeceased = newStatus === 'death' && previousStatus !== 'death';
       const isBeingMarkedMissing = newStatus === 'missing' && previousStatus !== 'missing';
+      const isBeingReactivated = previousStatus && !newStatus; // Status changed from deceased/missing/other back to active
       
       // Update borrower first
       updateBorrower(editingBorrower.id, formData);
@@ -178,6 +179,30 @@ export default function Borrowers() {
           toast({
             title: 'Borrower Updated',
             description: `Borrower marked as ${statusText}. ${activeLoans.length} active loan(s) automatically foreclosed.`,
+          });
+        } else {
+          toast({ title: 'Success', description: 'Borrower updated successfully' });
+        }
+      } else if (isBeingReactivated) {
+        // If borrower is being reactivated, reopen their unrecoverable loans
+        const unrecoverableLoans = loans.filter(
+          (loan) => loan.borrowerId === editingBorrower.id && loan.status === 'unrecoverable'
+        );
+        
+        if (unrecoverableLoans.length > 0) {
+          // Update each unrecoverable loan back to active
+          unrecoverableLoans.forEach((loan) => {
+            updateLoan(loan.id, {
+              foreClosureType: undefined,
+              foreClosureRemarks: `Borrower reactivated from ${previousStatus} status`,
+              foreClosureDate: undefined,
+              status: 'active',
+            });
+          });
+          
+          toast({
+            title: 'Borrower Reactivated',
+            description: `Borrower reactivated. ${unrecoverableLoans.length} unrecoverable loan(s) automatically reopened.`,
           });
         } else {
           toast({ title: 'Success', description: 'Borrower updated successfully' });

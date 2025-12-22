@@ -116,6 +116,7 @@ export default function NewCollection() {
       paymentMode: formData.paymentMode,
       transactionId: formData.paymentMode !== 'cash' ? formData.transactionId : undefined,
       realizationDate: formData.paymentMode !== 'cash' ? new Date(formData.realizationDate) : undefined,
+      repaymentMethodId: formData.paymentMode !== 'cash' ? formData.repaymentMethodId : undefined,
       agentId: agent?.id,
       agentName: agent?.fullName,
       remarks: formData.remarks,

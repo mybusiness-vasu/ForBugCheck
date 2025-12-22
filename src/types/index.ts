@@ -34,6 +34,7 @@ export interface LoanType {
   id: string;
   name: string;
   description: string;
+  borrowerType: 'individual' | 'business';
   interestRate: number;
   minAmount: number;
   maxAmount: number;
@@ -92,6 +93,7 @@ export interface Collection {
   paymentMode: 'cash' | 'upi' | 'bank_transfer' | 'cheque';
   transactionId?: string;
   realizationDate?: Date;
+  repaymentMethodId?: string;
   agentId?: string;
   agentName?: string;
   remarks?: string;

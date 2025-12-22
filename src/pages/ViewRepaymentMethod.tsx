@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { DataTable } from '@/components/common/DataTable';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Calendar, TrendingUp, IndianRupee } from 'lucide-react';
-import { format, subDays, differenceInMonths } from 'date-fns';
+import { format, subDays, differenceInMonths, startOfMonth } from 'date-fns';
 
 export default function ViewRepaymentMethod() {
     const { id } = useParams<{ id: string }>();
@@ -18,11 +18,11 @@ export default function ViewRepaymentMethod() {
 
     const method = repaymentMethods.find(m => m.id === id);
 
-    // Default: Last 30 days
+    // Default: From 1st of current month till today
     const today = new Date();
-    const thirtyDaysAgo = subDays(today, 30);
+    const firstOfMonth = startOfMonth(today);
 
-    const [startDate, setStartDate] = useState(format(thirtyDaysAgo, 'yyyy-MM-dd'));
+    const [startDate, setStartDate] = useState(format(firstOfMonth, 'yyyy-MM-dd'));
     const [endDate, setEndDate] = useState(format(today, 'yyyy-MM-dd'));
     const [dateError, setDateError] = useState('');
 
@@ -68,11 +68,17 @@ export default function ViewRepaymentMethod() {
             const collectionDate = new Date(c.collectionDate);
             const isInDateRange = collectionDate >= startDateObj && collectionDate <= endDateObj;
 
-            // Match by payment mode (map method type to collection payment mode)
-            const paymentModeMatch = c.paymentMode === method.type ||
-                (method.type === 'custom' && c.paymentMode); // Custom can match any
+            // For cash payments, match by payment mode
+            if (method.type === 'cash') {
+                return isInDateRange && c.paymentMode === 'cash';
+            }
 
-            return isInDateRange && paymentModeMatch;
+            // For non-cash payments, match by repaymentMethodId if available, otherwise fall back to payment mode
+            const methodMatch = c.repaymentMethodId 
+                ? c.repaymentMethodId === method.id
+                : (c.paymentMode === method.type || (method.type === 'custom' && c.paymentMode));
+
+            return isInDateRange && methodMatch;
         });
     }, [method, collections, startDate, endDate, dateError]);
 

@@ -220,7 +220,16 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         />
 
         <NavItem to="/staff" icon={UserCog} label="Users" collapsed={collapsed} />
-        <NavItem to="/reports" icon={FileText} label="Reports" collapsed={collapsed} />
+        
+        <NavGroup
+          label="Reports"
+          icon={FileText}
+          collapsed={collapsed}
+          items={[
+            { to: '/reports', label: 'Standard Reports' },
+            { to: '/custom-reports', label: 'Custom Reports' },
+          ]}
+        />
       </nav>
 
       {/* User Section */}

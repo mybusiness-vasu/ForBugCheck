@@ -1,9 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useData } from '@/contexts/DataContext';
+import { useLocation } from 'react-router-dom';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useToast } from '@/hooks/use-toast';
 import {
     Select,
     SelectContent,
@@ -14,7 +18,7 @@ import {
 import { DataTable } from '@/components/common/DataTable';
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Calendar, CheckCircle2, XCircle, Clock, IndianRupee, TrendingUp, ChevronDown } from 'lucide-react';
+import { Calendar, CheckCircle2, XCircle, Clock, IndianRupee, TrendingUp, ChevronDown, Edit } from 'lucide-react';
 import { format, addDays, addWeeks, addMonths, isBefore, isAfter, startOfDay } from 'date-fns';
 
 interface ScheduleItem {
@@ -28,11 +32,41 @@ interface ScheduleItem {
 }
 
 export default function RepaymentSchedule() {
-    const { borrowers, loans, collections } = useData();
+    const { borrowers, loans, collections, staff, addCollection, repaymentMethods } = useData();
+    const { toast } = useToast();
+    const location = useLocation();
     const [selectedBorrowerId, setSelectedBorrowerId] = useState('');
     const [selectedLoanId, setSelectedLoanId] = useState('');
     const [schedule, setSchedule] = useState<ScheduleItem[]>([]);
     const [isScheduleOpen, setIsScheduleOpen] = useState(true);
+    const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false);
+    const [selectedInstallment, setSelectedInstallment] = useState<ScheduleItem | null>(null);
+    const [paymentForm, setPaymentForm] = useState({
+        amount: '',
+        paymentDate: new Date().toISOString().split('T')[0],
+        paymentMode: 'cash' as 'cash' | 'upi' | 'bank_transfer' | 'cheque',
+        repaymentMethodId: '',
+        agentId: '',
+        remarks: '',
+    });
+
+    const agents = staff.filter((s) => s.role === 'agent');
+    const activeRepaymentMethods = repaymentMethods.filter((rm) => rm.isActive);
+
+    // Handle pre-filled data from navigation
+    useEffect(() => {
+        if (location.state?.loanId) {
+            const loan = loans.find((l) => l.loanNumber === location.state.loanId);
+            if (loan) {
+                setSelectedBorrowerId(loan.borrowerId);
+                setSelectedLoanId(loan.id);
+                setIsScheduleOpen(true);
+            }
+        } else if (location.state?.borrowerId) {
+            setSelectedBorrowerId(location.state.borrowerId);
+            setIsScheduleOpen(true);
+        }
+    }, [location.state, loans]);
 
     // Filter loans for selected borrower
     const borrowerLoans = selectedBorrowerId
@@ -41,14 +75,21 @@ export default function RepaymentSchedule() {
 
     const selectedLoan = loans.find((l) => l.id === selectedLoanId);
 
-    // Auto-select loan if borrower has only one loan
+    // Auto-select loan if borrower has only one open loan
     useEffect(() => {
-        if (borrowerLoans.length === 1) {
-            setSelectedLoanId(borrowerLoans[0].id);
+        // Only auto-select if coming from navigation and not already set
+        if (!selectedLoanId && borrowerLoans.length > 0) {
+            const openLoans = borrowerLoans.filter((l) => l.status === 'active');
+            if (openLoans.length === 1) {
+                setSelectedLoanId(openLoans[0].id);
+            } else if (openLoans.length === 0 && borrowerLoans.length === 1) {
+                // If no open loans but only one loan total, select it
+                setSelectedLoanId(borrowerLoans[0].id);
+            }
         } else if (borrowerLoans.length === 0) {
             setSelectedLoanId('');
         }
-    }, [selectedBorrowerId, borrowerLoans.length]);
+    }, [selectedBorrowerId, borrowerLoans, selectedLoanId]);
 
     // Generate repayment schedule
     useEffect(() => {
@@ -126,6 +167,62 @@ export default function RepaymentSchedule() {
 
     const formatCurrency = (value: number) => `₹${value.toLocaleString()}`;
 
+    const handleRecordPayment = (installment: ScheduleItem) => {
+        setSelectedInstallment(installment);
+        setPaymentForm({
+            amount: String(installment.expectedAmount),
+            paymentDate: new Date().toISOString().split('T')[0],
+            paymentMode: 'cash',
+            repaymentMethodId: '',
+            agentId: '',
+            remarks: '',
+        });
+        setIsPaymentDialogOpen(true);
+    };
+
+    const handleSubmitPayment = () => {
+        if (!selectedLoan || !selectedInstallment) return;
+
+        if (!paymentForm.amount) {
+            toast({
+                title: 'Error',
+                description: 'Please enter payment amount',
+                variant: 'destructive',
+            });
+            return;
+        }
+
+        const agent = paymentForm.agentId ? staff.find((s) => s.id === paymentForm.agentId) : undefined;
+        const collected = Number(paymentForm.amount);
+
+        addCollection({
+            loanId: selectedLoan.id,
+            loanNumber: selectedLoan.loanNumber,
+            borrowerId: selectedLoan.borrowerId,
+            borrowerName: selectedLoan.borrowerName,
+            borrowerPhone: '',
+            collectionDate: new Date(paymentForm.paymentDate),
+            payDate: new Date(paymentForm.paymentDate),
+            installmentNumber: selectedInstallment.installmentNumber,
+            expectedAmount: selectedInstallment.expectedAmount,
+            collectedAmount: collected,
+            balanceAmount: selectedInstallment.expectedAmount - collected,
+            paymentMode: paymentForm.paymentMode,
+            repaymentMethodId: paymentForm.paymentMode !== 'cash' ? paymentForm.repaymentMethodId : undefined,
+            agentId: agent?.id,
+            agentName: agent?.fullName,
+            remarks: paymentForm.remarks,
+        });
+
+        toast({
+            title: 'Success',
+            description: 'Payment recorded successfully',
+        });
+
+        setIsPaymentDialogOpen(false);
+        setSelectedInstallment(null);
+    };
+
     return (
         <div className="p-6">
             <PageHeader
@@ -163,7 +260,14 @@ export default function RepaymentSchedule() {
                         </div>
 
                         <div className="space-y-2">
-                            <Label>Loan {borrowerLoans.length > 1 && '*'}</Label>
+                            <div className="flex items-center justify-between">
+                                <Label>Loan {borrowerLoans.length > 1 && '*'}</Label>
+                                {selectedBorrowerId && borrowerLoans.length > 0 && (
+                                    <span className="text-xs text-red-600 dark:text-red-400 font-semibold">
+                                        {borrowerLoans.filter((l) => l.status === 'active').length} Pending Loan{borrowerLoans.filter((l) => l.status === 'active').length !== 1 ? 's' : ''}
+                                    </span>
+                                )}
+                            </div>
                             {borrowerLoans.length === 0 ? (
                                 <div className="h-10 flex items-center px-3 border rounded-md bg-muted text-muted-foreground text-sm">
                                     {selectedBorrowerId ? 'No loans found' : 'Select a borrower first'}
@@ -392,6 +496,25 @@ export default function RepaymentSchedule() {
                                             </span>
                                         ),
                                     },
+                                    {
+                                        key: 'actions',
+                                        header: 'Actions',
+                                        render: (item) => (
+                                            item.status !== 'paid' ? (
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={() => handleRecordPayment(item)}
+                                                    className="text-primary hover:text-primary"
+                                                >
+                                                    <Edit className="h-4 w-4 mr-1" />
+                                                    Record Payment
+                                                </Button>
+                                            ) : (
+                                                <span className="text-muted-foreground text-sm">-</span>
+                                            )
+                                        ),
+                                    },
                                 ]}
                                         pageSize={10}
                                     />
@@ -414,6 +537,116 @@ export default function RepaymentSchedule() {
                     </CardContent>
                 </Card>
             )}
+
+            {/* Payment Dialog */}
+            <Dialog open={isPaymentDialogOpen} onOpenChange={setIsPaymentDialogOpen}>
+                <DialogContent className="max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Record Payment</DialogTitle>
+                        <DialogDescription>
+                            {selectedInstallment && `Installment #${selectedInstallment.installmentNumber} - Due: ${format(selectedInstallment.dueDate, 'dd MMM yyyy')}`}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                        <div className="space-y-2">
+                            <Label>Payment Amount (₹) *</Label>
+                            <Input
+                                type="number"
+                                value={paymentForm.amount}
+                                onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })}
+                                placeholder="Enter amount"
+                            />
+                            {selectedInstallment && (
+                                <p className="text-xs text-muted-foreground">
+                                    Expected: {formatCurrency(selectedInstallment.expectedAmount)}
+                                </p>
+                            )}
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Payment Date</Label>
+                            <Input
+                                type="date"
+                                value={paymentForm.paymentDate}
+                                onChange={(e) => setPaymentForm({ ...paymentForm, paymentDate: e.target.value })}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Payment Mode</Label>
+                            <Select
+                                value={paymentForm.paymentMode}
+                                onValueChange={(value: 'cash' | 'upi' | 'bank_transfer' | 'cheque') =>
+                                    setPaymentForm({ ...paymentForm, paymentMode: value, repaymentMethodId: '' })
+                                }
+                            >
+                                <SelectTrigger>
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="cash">Cash</SelectItem>
+                                    <SelectItem value="upi">UPI</SelectItem>
+                                    <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
+                                    <SelectItem value="cheque">Cheque</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        {paymentForm.paymentMode !== 'cash' && (
+                            <div className="space-y-2">
+                                <Label>Repayment Method</Label>
+                                <Select
+                                    value={paymentForm.repaymentMethodId}
+                                    onValueChange={(value) => setPaymentForm({ ...paymentForm, repaymentMethodId: value })}
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select method (optional)" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {activeRepaymentMethods
+                                            .filter(rm => rm.type === paymentForm.paymentMode)
+                                            .map((method) => (
+                                                <SelectItem key={method.id} value={method.id}>
+                                                    {method.name}
+                                                    {method.receivingBank && ` - ${method.receivingBank}`}
+                                                </SelectItem>
+                                            ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        )}
+                        <div className="space-y-2">
+                            <Label>Collection Agent</Label>
+                            <Select
+                                value={paymentForm.agentId}
+                                onValueChange={(value) => setPaymentForm({ ...paymentForm, agentId: value })}
+                            >
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select agent (optional)" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {agents.map((agent) => (
+                                        <SelectItem key={agent.id} value={agent.id}>
+                                            {agent.fullName}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Remarks</Label>
+                            <Input
+                                value={paymentForm.remarks}
+                                onChange={(e) => setPaymentForm({ ...paymentForm, remarks: e.target.value })}
+                                placeholder="Optional notes"
+                            />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={() => setIsPaymentDialogOpen(false)}>
+                            Cancel
+                        </Button>
+                        <Button onClick={handleSubmitPayment}>Record Payment</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }
