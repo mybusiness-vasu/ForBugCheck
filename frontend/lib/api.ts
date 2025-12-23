@@ -116,4 +116,14 @@ export const auditLogsApi = {
     api.post('/audit-logs/auth/logout', { userId, userName }),
 };
 
+// Authentication API
+export const authApi = {
+  login: (username: string, password: string) => 
+    api.post('/auth/login', { username, password }),
+  changePassword: (userId: string, currentPassword: string, newPassword: string) => 
+    api.put('/auth/change-password', { userId, currentPassword, newPassword }),
+  getCurrentUser: () => 
+    api.get('/auth/me'),
+};
+
 export default api;

@@ -8,7 +8,7 @@ Write-Host "══════════════════════�
 Write-Host ""
 
 $startTime = Get-Date
-$API_URL = if ($env:API_URL) { $env:API_URL } else { "http://localhost:3000/api" }
+$API_URL = if ($env:API_URL) { $env:API_URL } else { "http://localhost:8080/api" }
 
 Write-Host "Test Configuration:" -ForegroundColor Yellow
 Write-Host "  API URL: $API_URL"
@@ -17,11 +17,11 @@ Write-Host ""
 
 # Check if API is accessible
 Write-Host "Checking API connectivity..." -ForegroundColor Yellow
-try {
-    $response = Invoke-WebRequest -Uri "$API_URL/stats" -Method GET -TimeoutSec 5 -ErrorAction Stop
-    Write-Host "  ✓ API is accessible" -ForegroundColor Green
-} catch {
-    Write-Host "  ✗ API is not accessible at $API_URL" -ForegroundColor Red
+$response = Invoke-WebRequest -Uri "$API_URL/stats" -Method GET -TimeoutSec 5 -UseBasicParsing -ErrorAction SilentlyContinue
+if ($response.StatusCode -eq 200) {
+    Write-Host "  API is accessible" -ForegroundColor Green
+} else {
+    Write-Host "  API is not accessible at $API_URL" -ForegroundColor Red
     Write-Host "  Please ensure the server is running (docker-compose up -d)" -ForegroundColor Yellow
     exit 1
 }
@@ -52,10 +52,17 @@ Write-Host " TEST SUITE 3: API Integration Tests" -ForegroundColor Magenta
 Write-Host "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" -ForegroundColor DarkGray
 node tests/integration/api/comprehensive-api-tests.js
 
-# Test Suite 4: End-to-End Workflow Tests
+# Test Suite 4: Authentication Tests
 Write-Host ""
 Write-Host "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" -ForegroundColor DarkGray
-Write-Host " TEST SUITE 4: End-to-End Workflow Tests" -ForegroundColor Magenta
+Write-Host " TEST SUITE 4: Authentication Tests" -ForegroundColor Magenta
+Write-Host "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" -ForegroundColor DarkGray
+node tests/integration/auth.test.js
+
+# Test Suite 5: End-to-End Workflow Tests
+Write-Host ""
+Write-Host "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" -ForegroundColor DarkGray
+Write-Host " TEST SUITE 5: End-to-End Workflow Tests" -ForegroundColor Magenta
 Write-Host "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" -ForegroundColor DarkGray
 node tests/e2e/complete-workflows.test.js
 
@@ -67,5 +74,6 @@ Write-Host ""
 Write-Host "═══════════════════════════════════════════════════════════════" -ForegroundColor Cyan
 Write-Host "                     ALL TESTS COMPLETED                        " -ForegroundColor Cyan
 Write-Host "═══════════════════════════════════════════════════════════════" -ForegroundColor Cyan
-Write-Host "  Total Duration: $([math]::Round($duration, 2)) seconds" -ForegroundColor Yellow
+$roundedDuration = [math]::Round($duration, 2)
+Write-Host "  Total Duration: $roundedDuration seconds" -ForegroundColor Yellow
 Write-Host ""

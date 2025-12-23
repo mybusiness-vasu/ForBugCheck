@@ -60,8 +60,13 @@ CREATE TABLE staff (
     address TEXT,
     joining_date DATE NOT NULL,
     status VARCHAR(20) DEFAULT 'active',
+    username VARCHAR(50) UNIQUE,
+    password_hash VARCHAR(255) DEFAULT 'staff123',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Index for username lookup
+CREATE INDEX idx_staff_username ON staff(username);
 
 -- Repayment Methods table
 CREATE TABLE repayment_methods (
@@ -286,3 +291,13 @@ COMMENT ON COLUMN audit_logs.entity_type IS 'borrower, loan, collection, staff, 
 COMMENT ON COLUMN audit_logs.old_values IS 'Previous state of the entity (for UPDATE/DELETE)';
 COMMENT ON COLUMN audit_logs.new_values IS 'New state of the entity (for CREATE/UPDATE)';
 COMMENT ON COLUMN audit_logs.changes IS 'Summary of changed fields with old and new values';
+
+-- Insert default admin user
+INSERT INTO staff (employee_code, full_name, role, phone, joining_date, status, username, password_hash)
+VALUES ('EMP001', 'System Administrator', 'admin', '9876543210', CURRENT_DATE, 'active', 'admin', 'admin123')
+ON CONFLICT (employee_code) DO NOTHING;
+
+-- Insert default staff user  
+INSERT INTO staff (employee_code, full_name, role, phone, joining_date, status, username, password_hash)
+VALUES ('EMP002', 'Ravi Kumar', 'staff', '9876543211', CURRENT_DATE, 'active', 'staff1', 'staff123')
+ON CONFLICT (employee_code) DO NOTHING;

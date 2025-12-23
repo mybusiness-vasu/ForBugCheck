@@ -660,11 +660,14 @@ router.post('/staff', async (req, res) => {
     const codeResult = await pool.query('SELECT COALESCE(MAX(id), 0) + 1 as next_id FROM staff');
     const employeeCode = `EMP${String(codeResult.rows[0].next_id).padStart(3, '0')}`;
     
+    // Generate username from fullName (lowercase, no spaces)
+    const generatedUsername = fullName.toLowerCase().replace(/\s+/g, '');
+    
     const result = await pool.query(
-      `INSERT INTO staff (employee_code, full_name, role, phone, landline, email, city, address, joining_date, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      `INSERT INTO staff (employee_code, full_name, role, phone, landline, email, city, address, joining_date, status, username, password_hash)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        RETURNING *`,
-      [employeeCode, fullName, role, phone, landline, email, city, address, joiningDate, status || 'active']
+      [employeeCode, fullName, role, phone, landline, email, city, address, joiningDate, status || 'active', generatedUsername, 'staff123']
     );
     
     const row = result.rows[0];
@@ -680,6 +683,7 @@ router.post('/staff', async (req, res) => {
       address: row.address,
       joiningDate: row.joining_date,
       status: row.status,
+      username: row.username,
     };
     
     // Audit log
@@ -1803,6 +1807,169 @@ router.post('/audit-logs/auth/logout', async (req, res) => {
   } catch (error) {
     console.error('Error tracking logout:', error);
     return sendResponse(res, errorResponse('Failed to track logout', 'DATABASE_ERROR', error.message));
+  }
+});
+
+// ============================================
+// AUTH ENDPOINTS
+// ============================================
+
+// Login - authenticate user
+router.post('/auth/login', async (req, res) => {
+  try {
+    const { username, password } = req.body;
+    
+    if (!username || !password) {
+      return sendResponse(res, validationErrorResponse(['Username and password are required']));
+    }
+    
+    // Find staff by username
+    const result = await pool.query(
+      'SELECT id, employee_code, full_name, role, phone, email, username, password_hash, status FROM staff WHERE username = $1',
+      [username.toLowerCase()]
+    );
+    
+    if (result.rows.length === 0) {
+      return sendResponse(res, errorResponse('Invalid username or password', 'AUTH_FAILED', null, 401));
+    }
+    
+    const staff = result.rows[0];
+    
+    // Check if user is active
+    if (staff.status !== 'active') {
+      return sendResponse(res, errorResponse('Account is inactive', 'ACCOUNT_INACTIVE', null, 401));
+    }
+    
+    // Verify password (plain text comparison for demo - use bcrypt in production)
+    if (staff.password_hash !== password) {
+      return sendResponse(res, errorResponse('Invalid username or password', 'AUTH_FAILED', null, 401));
+    }
+    
+    const user = {
+      id: staff.id.toString(),
+      employeeCode: staff.employee_code,
+      username: staff.username,
+      fullName: staff.full_name,
+      role: staff.role,
+      email: staff.email,
+      phone: staff.phone,
+    };
+    
+    // Log the login
+    await logAudit({
+      req,
+      action: AuditActions.LOGIN,
+      entityType: EntityTypes.STAFF,
+      entityId: staff.id,
+      entityName: staff.full_name,
+      userId: staff.id,
+      userName: staff.full_name,
+      userRole: staff.role,
+      notes: 'User logged in via database authentication'
+    });
+    
+    return sendResponse(res, successResponse(user, 'Login successful'));
+  } catch (error) {
+    console.error('Error during login:', error);
+    return sendResponse(res, errorResponse('Login failed', 'DATABASE_ERROR', error.message));
+  }
+});
+
+// Change password
+router.put('/auth/change-password', async (req, res) => {
+  try {
+    const { userId, currentPassword, newPassword } = req.body;
+    
+    if (!userId || !currentPassword || !newPassword) {
+      return sendResponse(res, validationErrorResponse(['User ID, current password, and new password are required']));
+    }
+    
+    // Validate new password
+    if (newPassword.length < 6) {
+      return sendResponse(res, validationErrorResponse(['New password must be at least 6 characters']));
+    }
+    
+    if (currentPassword === newPassword) {
+      return sendResponse(res, validationErrorResponse(['New password must be different from current password']));
+    }
+    
+    // Get user from database
+    const userResult = await pool.query(
+      'SELECT id, full_name, role, password_hash FROM staff WHERE id = $1',
+      [parseInt(userId, 10)]
+    );
+    
+    if (userResult.rows.length === 0) {
+      return sendResponse(res, notFoundResponse('staff', userId));
+    }
+    
+    const user = userResult.rows[0];
+    
+    // Verify current password
+    if (user.password_hash !== currentPassword) {
+      return sendResponse(res, errorResponse('Current password is incorrect', 'INVALID_PASSWORD', null, 400));
+    }
+    
+    // Update password
+    await pool.query(
+      'UPDATE staff SET password_hash = $1 WHERE id = $2',
+      [newPassword, parseInt(userId, 10)]
+    );
+    
+    // Log the password change
+    await logAudit({
+      req,
+      action: AuditActions.UPDATE,
+      entityType: EntityTypes.STAFF,
+      entityId: user.id,
+      entityName: user.full_name,
+      userId: user.id,
+      userName: user.full_name,
+      userRole: user.role,
+      notes: 'Password changed',
+      changes: { password: { old: '******', new: '******' } }
+    });
+    
+    return sendResponse(res, successResponse(null, 'Password changed successfully'));
+  } catch (error) {
+    console.error('Error changing password:', error);
+    return sendResponse(res, errorResponse('Failed to change password', 'DATABASE_ERROR', error.message));
+  }
+});
+
+// Get current user info
+router.get('/auth/me', async (req, res) => {
+  try {
+    const userId = req.headers['x-user-id'];
+    
+    if (!userId) {
+      return sendResponse(res, errorResponse('Not authenticated', 'AUTH_REQUIRED', null, 401));
+    }
+    
+    const result = await pool.query(
+      'SELECT id, employee_code, full_name, role, phone, email, username, status FROM staff WHERE id = $1',
+      [parseInt(userId, 10)]
+    );
+    
+    if (result.rows.length === 0) {
+      return sendResponse(res, notFoundResponse('staff', userId));
+    }
+    
+    const staff = result.rows[0];
+    const user = {
+      id: staff.id.toString(),
+      employeeCode: staff.employee_code,
+      username: staff.username,
+      fullName: staff.full_name,
+      role: staff.role,
+      email: staff.email,
+      phone: staff.phone,
+    };
+    
+    return sendResponse(res, successResponse(user, 'User retrieved successfully'));
+  } catch (error) {
+    console.error('Error fetching user:', error);
+    return sendResponse(res, errorResponse('Failed to fetch user', 'DATABASE_ERROR', error.message));
   }
 });
 

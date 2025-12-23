@@ -147,6 +147,7 @@ function sanitizeData(data) {
  * @param {string} options.entityName - Human-readable name (optional)
  * @param {Object} options.oldValues - Previous values (optional)
  * @param {Object} options.newValues - New values (optional)
+ * @param {Object} options.changes - Explicit changes object (optional, used when oldValues/newValues not provided)
  * @param {number} options.userId - User ID (optional, extracted from req if not provided)
  * @param {string} options.userName - User name (optional, extracted from req if not provided)
  * @param {string} options.notes - Additional notes (optional)
@@ -160,6 +161,7 @@ async function logAudit({
   entityName = null,
   oldValues = null,
   newValues = null,
+  changes = null,
   userId = null,
   userName = null,
   userRole = null,
@@ -190,9 +192,15 @@ async function logAudit({
     const sanitizedNewValues = sanitizeData(newValues);
     
     // Calculate changes for UPDATE actions
-    const changes = action === AuditActions.UPDATE 
-      ? calculateChanges(sanitizedOldValues, sanitizedNewValues)
-      : null;
+    // Use provided changes if available, otherwise calculate from old/new values
+    let finalChanges = null;
+    if (action === AuditActions.UPDATE) {
+      if (changes) {
+        finalChanges = changes;
+      } else {
+        finalChanges = calculateChanges(sanitizedOldValues, sanitizedNewValues);
+      }
+    }
     
     const query = `
       INSERT INTO audit_logs (
@@ -213,7 +221,7 @@ async function logAudit({
       entityName,
       sanitizedOldValues ? JSON.stringify(sanitizedOldValues) : null,
       sanitizedNewValues ? JSON.stringify(sanitizedNewValues) : null,
-      changes ? JSON.stringify(changes) : null,
+      finalChanges ? JSON.stringify(finalChanges) : null,
       requestContext.ip_address || null,
       requestContext.user_agent || null,
       requestContext.request_method || null,

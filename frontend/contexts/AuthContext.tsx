@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { User } from '@/types';
-import { auditLogsApi } from '@/lib/api';
+import { auditLogsApi, authApi } from '@/lib/api';
 
 interface AuthContextType {
   user: User | null;
@@ -12,7 +12,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// Demo users for local authentication
+// Fallback demo users for local authentication if API fails
 const DEMO_USERS: { username: string; password: string; user: User }[] = [
   {
     username: 'admin',
@@ -60,25 +60,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = async (username: string, password: string): Promise<boolean> => {
-    // Simulate API delay
-    await new Promise((resolve) => setTimeout(resolve, 500));
-
-    const found = DEMO_USERS.find(
-      (u) => u.username === username && u.password === password
-    );
-
-    if (found) {
-      setUser(found.user);
-      localStorage.setItem('microfinance_user', JSON.stringify(found.user));
-      
-      // Track login in audit log
-      try {
-        await auditLogsApi.trackLogin(found.user.id, found.user.fullName);
-      } catch (error) {
-        console.error('Failed to track login:', error);
+    try {
+      // Try backend authentication first
+      const response = await authApi.login(username, password);
+      if (response.data?.data) {
+        const userData = response.data.data;
+        const user: User = {
+          id: userData.id,
+          username: userData.username,
+          fullName: userData.fullName,
+          role: userData.role,
+          email: userData.email,
+          phone: userData.phone,
+          createdAt: new Date(),
+        };
+        setUser(user);
+        localStorage.setItem('microfinance_user', JSON.stringify(user));
+        return true;
       }
+    } catch (error: any) {
+      console.log('Backend auth failed, trying demo users:', error.response?.status);
       
-      return true;
+      // Fallback to demo users if backend fails
+      const found = DEMO_USERS.find(
+        (u) => u.username === username && u.password === password
+      );
+
+      if (found) {
+        setUser(found.user);
+        localStorage.setItem('microfinance_user', JSON.stringify(found.user));
+        
+        // Track login in audit log
+        try {
+          await auditLogsApi.trackLogin(found.user.id, found.user.fullName);
+        } catch (err) {
+          console.error('Failed to track login:', err);
+        }
+        
+        return true;
+      }
     }
     return false;
   };
