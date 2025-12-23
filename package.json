@@ -1,7 +1,7 @@
 {
-  "name": "vite_react_shadcn_ts",
+  "name": "microfinance-app",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "concurrently --kill-others-on-fail -n \"API,WEB\" -c \"bgBlue.bold,bgGreen.bold\" \"npm run server\" \"npm run client\"",
@@ -15,9 +15,17 @@
     "db:down": "docker-compose down",
     "db:reset": "docker-compose down -v && docker-compose up -d",
     "clean": "rm -rf node_modules/.vite && rm -rf dist",
-    "test": "node tests/unit/backend/emi-calculator.test.js && node tests/unit/backend/validation.test.js && node tests/integration/api/comprehensive-api-tests.js && node tests/e2e/complete-workflows.test.js",
-    "test:unit": "node tests/unit/backend/emi-calculator.test.js && node tests/unit/backend/validation.test.js",
-    "test:api": "node tests/integration/api/comprehensive-api-tests.js",
+    
+    "test": "npm run test:backend && npm run test:e2e",
+    "test:all": "npm run test:backend && npm run test:frontend && npm run test:e2e",
+    
+    "test:backend": "npm run test:backend:unit && npm run test:backend:api",
+    "test:backend:unit": "node tests/backend/unit/emi-calculator.test.js && node tests/backend/unit/validation.test.js",
+    "test:backend:api": "node tests/backend/integration/comprehensive-api-tests.js",
+    
+    "test:frontend": "echo 'Frontend tests not yet configured'",
+    "test:frontend:unit": "echo 'Frontend unit tests not yet configured'",
+    
     "test:e2e": "node tests/e2e/complete-workflows.test.js"
   },
   "dependencies": {

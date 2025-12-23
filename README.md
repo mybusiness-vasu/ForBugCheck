@@ -148,7 +148,7 @@ A comprehensive microfinance loan management system built with modern web techno
 git clone <YOUR_GIT_URL>
 
 # Navigate to project directory
-cd Lending-V2-main
+cd microfinance-app
 
 # Install dependencies
 npm install
@@ -169,6 +169,98 @@ npm run build
 npm run preview
 ```
 
+## 📁 Project Structure
+
+```
+microfinance-app/
+│
+├── src/                          # 🎨 FRONTEND (React/TypeScript)
+│   ├── components/               # Reusable UI components
+│   │   ├── common/               # Shared components (DataTable, PageHeader)
+│   │   ├── dashboard/            # Dashboard-specific components
+│   │   ├── layout/               # Layout components (Sidebar, Header)
+│   │   └── ui/                   # shadcn/ui components
+│   ├── contexts/                 # React Context providers
+│   │   ├── AuthContext.tsx       # Authentication state
+│   │   └── DataContext.tsx       # Application data state
+│   ├── hooks/                    # Custom React hooks
+│   ├── lib/                      # Utilities and API client
+│   │   ├── api.ts                # Axios API configuration
+│   │   └── utils.ts              # Helper functions
+│   ├── pages/                    # Page components
+│   └── types/                    # TypeScript type definitions
+│
+├── server/                       # 🔧 BACKEND (Express.js)
+│   ├── index.js                  # Server entry point
+│   ├── routes.js                 # API route definitions
+│   ├── db.js                     # Database connection
+│   ├── middleware.js             # Express middleware
+│   └── utils/                    # Backend utilities
+│       ├── responses.js          # Standardized API responses
+│       └── validation.js         # Input validation
+│
+├── tests/                        # 🧪 TESTS
+│   ├── backend/                  # Backend tests
+│   │   ├── unit/                 # Unit tests (no server needed)
+│   │   │   ├── emi-calculator.test.js
+│   │   │   └── validation.test.js
+│   │   └── integration/          # API tests (needs server)
+│   │       └── comprehensive-api-tests.js
+│   ├── frontend/                 # Frontend tests
+│   │   ├── unit/                 # Component tests
+│   │   └── integration/          # Page flow tests
+│   └── e2e/                      # End-to-end tests
+│       └── complete-workflows.test.js
+│
+├── migrations/                   # Database migrations
+├── public/                       # Static assets
+│
+├── init.sql                      # Database initialization
+├── docker-compose.yml            # Docker configuration
+├── Dockerfile                    # Container build
+├── package.json                  # Dependencies & scripts
+├── vite.config.ts               # Vite configuration
+└── tailwind.config.ts           # Tailwind CSS configuration
+```
+
+## 🧪 Testing
+
+### Test Commands
+
+```sh
+# Run all tests
+npm test
+
+# Backend tests only (no UI changes? run this)
+npm run test:backend
+
+# Backend unit tests (fast, no server needed)
+npm run test:backend:unit
+
+# Backend API tests (needs running server)
+npm run test:backend:api
+
+# Frontend tests
+npm run test:frontend
+
+# E2E tests (full workflow)
+npm run test:e2e
+```
+
+### PowerShell Test Runner
+
+```powershell
+# Run all tests
+.\run-tests.ps1
+
+# Run specific test category
+.\run-tests.ps1 backend    # Backend only
+.\run-tests.ps1 unit       # Unit tests (fast)
+.\run-tests.ps1 api        # API tests
+.\run-tests.ps1 e2e        # E2E tests
+```
+
+See [tests/README.md](tests/README.md) for detailed testing documentation.
 
 ## 🐳 Docker Deployment
 
