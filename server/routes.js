@@ -75,9 +75,9 @@ router.post('/borrowers', async (req, res) => {
       }
     }
     
-    // Get next borrower code
-    const codeResult = await pool.query('SELECT COUNT(*) as count FROM borrowers');
-    const code = `BOR${String(parseInt(codeResult.rows[0].count) + 1).padStart(3, '0')}`;
+    // Get next borrower code using MAX id to avoid duplicates
+    const codeResult = await pool.query('SELECT COALESCE(MAX(id), 0) + 1 as next_id FROM borrowers');
+    const code = `BOR${String(codeResult.rows[0].next_id).padStart(3, '0')}`;
     
     const result = await pool.query(
       `INSERT INTO borrowers (code, full_name, display_name, father_name, borrower_type, gender, phone, landline,
@@ -503,9 +503,9 @@ router.post('/staff', async (req, res) => {
       ].filter(e => !req.body[e.field.replace(/([A-Z])/g, '_$1').toLowerCase()])));
     }
     
-    // Generate employee_code manually (no trigger in DB)
-    const codeResult = await pool.query('SELECT COUNT(*) as count FROM staff');
-    const employeeCode = `EMP${String(parseInt(codeResult.rows[0].count) + 1).padStart(3, '0')}`;
+    // Generate employee_code using MAX id to avoid duplicates
+    const codeResult = await pool.query('SELECT COALESCE(MAX(id), 0) + 1 as next_id FROM staff');
+    const employeeCode = `EMP${String(codeResult.rows[0].next_id).padStart(3, '0')}`;
     
     const result = await pool.query(
       `INSERT INTO staff (employee_code, full_name, role, phone, landline, email, city, address, joining_date, status)

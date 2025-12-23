@@ -14,7 +14,11 @@
     "db:up": "docker-compose up -d",
     "db:down": "docker-compose down",
     "db:reset": "docker-compose down -v && docker-compose up -d",
-    "clean": "rm -rf node_modules/.vite && rm -rf dist"
+    "clean": "rm -rf node_modules/.vite && rm -rf dist",
+    "test": "node tests/unit/backend/emi-calculator.test.js && node tests/unit/backend/validation.test.js && node tests/integration/api/comprehensive-api-tests.js && node tests/e2e/complete-workflows.test.js",
+    "test:unit": "node tests/unit/backend/emi-calculator.test.js && node tests/unit/backend/validation.test.js",
+    "test:api": "node tests/integration/api/comprehensive-api-tests.js",
+    "test:e2e": "node tests/e2e/complete-workflows.test.js"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
