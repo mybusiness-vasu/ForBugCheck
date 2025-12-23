@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { Borrower, LoanType, Loan, Collection, Staff, DashboardStats, RepaymentMethod } from '@/types';
-import { borrowersApi, loanTypesApi, loansApi, collectionsApi, staffApi, repaymentMethodsApi } from '@/lib/api';
+import { borrowersApi, loanTypesApi, loansApi, collectionsApi, staffApi, repaymentMethodsApi, statsApi } from '@/lib/api';
 import { toast } from 'sonner';
 
 interface DataContextType {
@@ -28,6 +28,8 @@ interface DataContextType {
   deleteRepaymentMethod: (id: string) => Promise<void>;
   getStats: () => DashboardStats;
   calculateEMI: (principal: number, rate: number, tenure: number, frequency: 'daily' | 'weekly' | 'monthly') => number;
+  loading: boolean;
+  refreshData: () => Promise<void>;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -42,42 +44,46 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [dataLoaded, setDataLoaded] = useState(false);
 
+  const refreshData = async () => {
+    try {
+      setLoading(true);
+      
+      // Load all data
+      const [borrowersRes, loansRes, collectionsRes, loanTypesRes, staffRes, repaymentMethodsRes] = await Promise.all([
+        borrowersApi.getAll(),
+        loansApi.getAll(),
+        collectionsApi.getAll(),
+        loanTypesApi.getAll(),
+        staffApi.getAll(),
+        repaymentMethodsApi.getAll(),
+      ]);
+
+      // Backend now returns standardized responses with {success, message, data}
+      setBorrowers(borrowersRes.data.data || borrowersRes.data);
+      setLoans(loansRes.data.data || loansRes.data);
+      setCollections(collectionsRes.data.data || collectionsRes.data);
+      setLoanTypes(loanTypesRes.data.data || loanTypesRes.data);
+      setStaff(staffRes.data.data || staffRes.data);
+      setRepaymentMethods(repaymentMethodsRes.data.data || repaymentMethodsRes.data);
+    } catch (error: any) {
+      console.error('Error loading data:', error);
+      
+      // Handle standardized error responses
+      const errorMessage = error.response?.data?.error?.message || 
+                          error.response?.data?.message || 
+                          'Failed to load data from database';
+      toast.error(errorMessage);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    // Prevent duplicate loads in React StrictMode
     if (dataLoaded) return;
 
     const loadData = async () => {
-      try {
-        // Load only essential data initially (Dashboard needs)
-        const [borrowersRes, loansRes, collectionsRes] = await Promise.all([
-          borrowersApi.getAll(),
-          loansApi.getAll(),
-          collectionsApi.getAll(),
-        ]);
-
-        setBorrowers(borrowersRes.data);
-        setLoans(loansRes.data);
-        setCollections(collectionsRes.data);
-        setDataLoaded(true);
-
-        // Lazy load remaining data in background
-        Promise.all([
-          loanTypesApi.getAll(),
-          staffApi.getAll(),
-          repaymentMethodsApi.getAll(),
-        ]).then(([loanTypesRes, staffRes, repaymentMethodsRes]) => {
-          setLoanTypes(loanTypesRes.data);
-          setStaff(staffRes.data);
-          setRepaymentMethods(repaymentMethodsRes.data);
-        }).catch(error => {
-          console.error('Error loading secondary data:', error);
-        });
-      } catch (error) {
-        console.error('Error loading data:', error);
-        toast.error('Failed to load data from database. Please ensure PostgreSQL is running.');
-      } finally {
-        setLoading(false);
-      }
+      await refreshData();
+      setDataLoaded(true);
     };
 
     loadData();
@@ -98,31 +104,34 @@ export function DataProvider({ children }: { children: ReactNode }) {
     if (periodicRate === 0) return principal / totalPeriods;
 
     const emi = (principal * periodicRate * Math.pow(1 + periodicRate, totalPeriods)) /
-      (Math.pow(1 + periodicRate, totalPeriods) - 1);
+                (Math.pow(1 + periodicRate, totalPeriods) - 1);
 
     return Math.round(emi * 100) / 100;
   };
 
-  const addBorrower = async (borrower: Omit<Borrower, 'id' | 'code' | 'createdAt'>) => {
+  // Borrowers
+  const addBorrower = async (borrowerData: Omit<Borrower, 'id' | 'code' | 'createdAt'>) => {
     try {
-      const response = await borrowersApi.create(borrower);
-      setBorrowers([...borrowers, response.data]);
+      const response = await borrowersApi.create(borrowerData);
+      const newBorrower = response.data.data || response.data;
+      setBorrowers([newBorrower, ...borrowers]);
       toast.success('Borrower added successfully');
-    } catch (error) {
-      console.error('Error adding borrower:', error);
-      toast.error('Failed to add borrower');
+    } catch (error: any) {
+      const errorMsg = error.response?.data?.error?.message || 'Failed to add borrower';
+      toast.error(errorMsg);
       throw error;
     }
   };
 
-  const updateBorrower = async (id: string, updates: Partial<Borrower>) => {
+  const updateBorrower = async (id: string, borrowerData: Partial<Borrower>) => {
     try {
-      const response = await borrowersApi.update(id, updates);
-      setBorrowers(borrowers.map((b) => (b.id === id ? response.data : b)));
+      const response = await borrowersApi.update(id, borrowerData);
+      const updatedBorrower = response.data.data || response.data;
+      setBorrowers(borrowers.map(b => b.id === id ? updatedBorrower : b));
       toast.success('Borrower updated successfully');
-    } catch (error) {
-      console.error('Error updating borrower:', error);
-      toast.error('Failed to update borrower');
+    } catch (error: any) {
+      const errorMsg = error.response?.data?.error?.message || 'Failed to update borrower';
+      toast.error(errorMsg);
       throw error;
     }
   };
@@ -130,36 +139,38 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const deleteBorrower = async (id: string) => {
     try {
       await borrowersApi.delete(id);
-      setBorrowers(borrowers.filter((b) => b.id !== id));
+      setBorrowers(borrowers.filter(b => b.id !== id));
       toast.success('Borrower deleted successfully');
     } catch (error: any) {
-      console.error('Error deleting borrower:', error);
-      const message = error.response?.data?.error || 'Failed to delete borrower';
-      toast.error(message);
-      throw new Error(message);
-    }
-  };
-
-  const addLoanType = async (loanType: Omit<LoanType, 'id' | 'createdAt'>) => {
-    try {
-      const response = await loanTypesApi.create(loanType);
-      setLoanTypes([...loanTypes, response.data]);
-      toast.success('Loan type added successfully');
-    } catch (error) {
-      console.error('Error adding loan type:', error);
-      toast.error('Failed to add loan type');
+      const errorMsg = error.response?.data?.error?.message || 'Failed to delete borrower';
+      toast.error(errorMsg);
       throw error;
     }
   };
 
-  const updateLoanType = async (id: string, updates: Partial<LoanType>) => {
+  // Loan Types
+  const addLoanType = async (loanTypeData: Omit<LoanType, 'id' | 'createdAt'>) => {
     try {
-      const response = await loanTypesApi.update(id, updates);
-      setLoanTypes(loanTypes.map((lt) => (lt.id === id ? response.data : lt)));
+      const response = await loanTypesApi.create(loanTypeData);
+      const newLoanType = response.data.data || response.data;
+      setLoanTypes([newLoanType, ...loanTypes]);
+      toast.success('Loan type added successfully');
+    } catch (error: any) {
+      const errorMsg = error.response?.data?.error?.message || 'Failed to add loan type';
+      toast.error(errorMsg);
+      throw error;
+    }
+  };
+
+  const updateLoanType = async (id: string, loanTypeData: Partial<LoanType>) => {
+    try {
+      const response = await loanTypesApi.update(id, loanTypeData);
+      const updatedLoanType = response.data.data || response.data;
+      setLoanTypes(loanTypes.map(lt => lt.id === id ? updatedLoanType : lt));
       toast.success('Loan type updated successfully');
-    } catch (error) {
-      console.error('Error updating loan type:', error);
-      toast.error('Failed to update loan type');
+    } catch (error: any) {
+      const errorMsg = error.response?.data?.error?.message || 'Failed to update loan type';
+      toast.error(errorMsg);
       throw error;
     }
   };
@@ -167,44 +178,39 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const deleteLoanType = async (id: string) => {
     try {
       await loanTypesApi.delete(id);
-      setLoanTypes(loanTypes.filter((lt) => lt.id !== id));
+      setLoanTypes(loanTypes.filter(lt => lt.id !== id));
       toast.success('Loan type deleted successfully');
-    } catch (error) {
-      console.error('Error deleting loan type:', error);
-      toast.error('Failed to delete loan type');
+    } catch (error: any) {
+      const errorMsg = error.response?.data?.error?.message || 'Failed to delete loan type';
+      toast.error(errorMsg);
       throw error;
     }
   };
 
+  // Loans
   const addLoan = async (loanData: Omit<Loan, 'id' | 'loanNumber' | 'createdAt' | 'emiAmount' | 'totalInterest' | 'totalAmount' | 'remainingBalance' | 'totalPaid'>) => {
     try {
-      const emi = calculateEMI(loanData.principalAmount, loanData.interestRate, loanData.tenure, loanData.repaymentFrequency);
-      const totalAmount = emi * loanData.tenure;
-      const totalInterest = totalAmount - loanData.principalAmount;
-
-      const response = await loansApi.create({
-        ...loanData,
-        emiAmount: emi,
-        totalInterest: Math.round(totalInterest * 100) / 100,
-        totalAmount: Math.round(totalAmount * 100) / 100,
-      });
-      
-      setLoans([...loans, response.data]);
+      // Calculate EMI and totals on backend now
+      const response = await loansApi.create(loanData);
+      const newLoan = response.data.data || response.data;
+      setLoans([newLoan, ...loans]);
       toast.success('Loan created successfully');
-    } catch (error) {
-      console.error('Error adding loan:', error);
-      toast.error('Failed to create loan');
+    } catch (error: any) {
+      const errorMsg = error.response?.data?.error?.message || 'Failed to create loan';
+      toast.error(errorMsg);
       throw error;
     }
   };
 
-  const updateLoan = async (id: string, updates: Partial<Loan>) => {
+  const updateLoan = async (id: string, loanData: Partial<Loan>) => {
     try {
-      const response = await loansApi.update(id, updates);
-      setLoans(loans.map((l) => (l.id === id ? response.data : l)));
-    } catch (error) {
-      console.error('Error updating loan:', error);
-      toast.error('Failed to update loan');
+      const response = await loansApi.update(id, loanData);
+      const updatedLoan = response.data.data || response.data;
+      setLoans(loans.map(l => l.id === id ? updatedLoan : l));
+      toast.success('Loan updated successfully');
+    } catch (error: any) {
+      const errorMsg = error.response?.data?.error?.message || 'Failed to update loan';
+      toast.error(errorMsg);
       throw error;
     }
   };
@@ -213,42 +219,46 @@ export function DataProvider({ children }: { children: ReactNode }) {
     await updateLoan(id, { status: 'closed' });
   };
 
+  // Collections
   const addCollection = async (collectionData: Omit<Collection, 'id' | 'collectionNumber' | 'createdAt'>) => {
     try {
       const response = await collectionsApi.create(collectionData);
-      setCollections([...collections, response.data]);
+      const newCollection = response.data.data || response.data;
+      setCollections([newCollection, ...collections]);
       
-      const loansRes = await loansApi.getAll();
-      setLoans(loansRes.data);
-      
+      // Refresh loans to get updated balance (trigger handles this)
+      await refreshData();
       toast.success('Collection recorded successfully');
-    } catch (error) {
-      console.error('Error adding collection:', error);
-      toast.error('Failed to record collection');
+    } catch (error: any) {
+      const errorMsg = error.response?.data?.error?.message || 'Failed to record collection';
+      toast.error(errorMsg);
       throw error;
     }
   };
 
+  // Staff
   const addStaff = async (staffData: Omit<Staff, 'id' | 'employeeCode'>) => {
     try {
       const response = await staffApi.create(staffData);
-      setStaff([...staff, response.data]);
+      const newStaff = response.data.data || response.data;
+      setStaff([newStaff, ...staff]);
       toast.success('Staff member added successfully');
-    } catch (error) {
-      console.error('Error adding staff:', error);
-      toast.error('Failed to add staff member');
+    } catch (error: any) {
+      const errorMsg = error.response?.data?.error?.message || 'Failed to add staff';
+      toast.error(errorMsg);
       throw error;
     }
   };
 
-  const updateStaff = async (id: string, updates: Partial<Staff>) => {
+  const updateStaff = async (id: string, staffData: Partial<Staff>) => {
     try {
-      const response = await staffApi.update(id, updates);
-      setStaff(staff.map((s) => (s.id === id ? response.data : s)));
-      toast.success('Staff member updated successfully');
-    } catch (error) {
-      console.error('Error updating staff:', error);
-      toast.error('Failed to update staff member');
+      const response = await staffApi.update(id, staffData);
+      const updatedStaff = response.data.data || response.data;
+      setStaff(staff.map(s => s.id === id ? updatedStaff : s));
+      toast.success('Staff updated successfully');
+    } catch (error: any) {
+      const errorMsg = error.response?.data?.error?.message || 'Failed to update staff';
+      toast.error(errorMsg);
       throw error;
     }
   };
@@ -256,35 +266,38 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const deleteStaff = async (id: string) => {
     try {
       await staffApi.delete(id);
-      setStaff(staff.filter((s) => s.id !== id));
-      toast.success('Staff member deleted successfully');
-    } catch (error) {
-      console.error('Error deleting staff:', error);
-      toast.error('Failed to delete staff member');
+      setStaff(staff.filter(s => s.id !== id));
+      toast.success('Staff deleted successfully');
+    } catch (error: any) {
+      const errorMsg = error.response?.data?.error?.message || 'Failed to delete staff';
+      toast.error(errorMsg);
       throw error;
     }
   };
 
+  // Repayment Methods
   const addRepaymentMethod = async (methodData: Omit<RepaymentMethod, 'id' | 'createdAt' | 'createdBy'>) => {
     try {
       const response = await repaymentMethodsApi.create(methodData);
-      setRepaymentMethods([...repaymentMethods, response.data]);
+      const newMethod = response.data.data || response.data;
+      setRepaymentMethods([newMethod, ...repaymentMethods]);
       toast.success('Repayment method added successfully');
-    } catch (error) {
-      console.error('Error adding repayment method:', error);
-      toast.error('Failed to add repayment method');
+    } catch (error: any) {
+      const errorMsg = error.response?.data?.error?.message || 'Failed to add repayment method';
+      toast.error(errorMsg);
       throw error;
     }
   };
 
-  const updateRepaymentMethod = async (id: string, updates: Partial<RepaymentMethod>) => {
+  const updateRepaymentMethod = async (id: string, methodData: Partial<RepaymentMethod>) => {
     try {
-      const response = await repaymentMethodsApi.update(id, updates);
-      setRepaymentMethods(repaymentMethods.map((m) => (m.id === id ? response.data : m)));
+      const response = await repaymentMethodsApi.update(id, methodData);
+      const updatedMethod = response.data.data || response.data;
+      setRepaymentMethods(repaymentMethods.map(rm => rm.id === id ? updatedMethod : rm));
       toast.success('Repayment method updated successfully');
-    } catch (error) {
-      console.error('Error updating repayment method:', error);
-      toast.error('Failed to update repayment method');
+    } catch (error: any) {
+      const errorMsg = error.response?.data?.error?.message || 'Failed to update repayment method';
+      toast.error(errorMsg);
       throw error;
     }
   };
@@ -292,15 +305,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const deleteRepaymentMethod = async (id: string) => {
     try {
       await repaymentMethodsApi.delete(id);
-      setRepaymentMethods(repaymentMethods.filter((m) => m.id !== id));
+      setRepaymentMethods(repaymentMethods.filter(rm => rm.id !== id));
       toast.success('Repayment method deleted successfully');
-    } catch (error) {
-      console.error('Error deleting repayment method:', error);
-      toast.error('Failed to delete repayment method');
+    } catch (error: any) {
+      const errorMsg = error.response?.data?.error?.message || 'Failed to delete repayment method';
+      toast.error(errorMsg);
       throw error;
     }
   };
 
+  // Stats - Computed from in-memory data for performance
   const getStats = (): DashboardStats => {
     const activeLoans = loans.filter((l) => l.status === 'active');
     const overdueLoans = loans.filter((l) => l.status === 'overdue');
@@ -344,49 +358,36 @@ export function DataProvider({ children }: { children: ReactNode }) {
     };
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading data from database...</p>
-        </div>
-      </div>
-    );
-  }
+  const value: DataContextType = {
+    borrowers,
+    addBorrower,
+    updateBorrower,
+    deleteBorrower,
+    loanTypes,
+    addLoanType,
+    updateLoanType,
+    deleteLoanType,
+    loans,
+    addLoan,
+    updateLoan,
+    closeLoan,
+    collections,
+    addCollection,
+    staff,
+    addStaff,
+    updateStaff,
+    deleteStaff,
+    repaymentMethods,
+    addRepaymentMethod,
+    updateRepaymentMethod,
+    deleteRepaymentMethod,
+    getStats,
+    calculateEMI,
+    loading,
+    refreshData,
+  };
 
-  return (
-    <DataContext.Provider
-      value={{
-        borrowers,
-        addBorrower,
-        updateBorrower,
-        deleteBorrower,
-        loanTypes,
-        addLoanType,
-        updateLoanType,
-        deleteLoanType,
-        loans,
-        addLoan,
-        updateLoan,
-        closeLoan,
-        collections,
-        addCollection,
-        staff,
-        addStaff,
-        updateStaff,
-        deleteStaff,
-        repaymentMethods,
-        addRepaymentMethod,
-        updateRepaymentMethod,
-        deleteRepaymentMethod,
-        getStats,
-        calculateEMI,
-      }}
-    >
-      {children}
-    </DataContext.Provider>
-  );
+  return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }
 
 export function useData() {

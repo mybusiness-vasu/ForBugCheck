@@ -42,6 +42,7 @@ export default function NewLoan() {
   });
 
   const selectedBorrower = borrowers.find((b) => b.id === formData.borrowerId);
+  const selectedLoanType = loanTypes.find((lt) => lt.id === formData.loanTypeId);
   
   // Filter out borrowers who are marked as deceased, missing, or other
   const activeBorrowers = borrowers.filter((b) => !b.foreClosureStatus);
@@ -120,6 +121,9 @@ export default function NewLoan() {
       interestRate: calculations.interestRate,
       tenure: Number(formData.tenure),
       repaymentFrequency: calculations.repaymentFrequency,
+      emiAmount: calculations.emiAmount,
+      totalInterest: calculations.totalInterest,
+      totalAmount: calculations.totalAmount,
       processingFee: calculations.processingFee,
       netDisbursed: calculations.netDisbursed,
       disbursementDate,

@@ -128,7 +128,7 @@ export default function Borrowers() {
     setIsDialogOpen(true);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!formData.fullName || !formData.phone || !formData.govtId) {
@@ -169,7 +169,7 @@ export default function Borrowers() {
       const isBeingReactivated = previousStatus && !newStatus; // Status changed from deceased/missing/other back to active
       
       // Update borrower first
-      updateBorrower(editingBorrower.id, formData);
+      await updateBorrower(editingBorrower.id, formData);
       
       // If marked as deceased or missing, automatically foreclose all active loans
       if (isBeingMarkedDeceased || isBeingMarkedMissing) {
@@ -192,12 +192,7 @@ export default function Borrowers() {
             });
           });
           
-          toast({
-            title: 'Borrower Updated',
-            description: `Borrower marked as ${statusText}. ${activeLoans.length} active loan(s) automatically foreclosed.`,
-          });
-        } else {
-          toast({ title: 'Success', description: 'Borrower updated successfully' });
+          // Toast handled by DataContext updateBorrower
         }
       } else if (isBeingReactivated) {
         // If borrower is being reactivated, reopen their unrecoverable loans
@@ -216,36 +211,26 @@ export default function Borrowers() {
             });
           });
           
-          toast({
-            title: 'Borrower Reactivated',
-            description: `Borrower reactivated. ${unrecoverableLoans.length} unrecoverable loan(s) automatically reopened.`,
-          });
-        } else {
-          toast({ title: 'Success', description: 'Borrower updated successfully' });
+          // Toast handled by DataContext updateBorrower
         }
-      } else {
-        toast({ title: 'Success', description: 'Borrower updated successfully' });
       }
+      // Toast handled by DataContext updateBorrower
     } else {
-      addBorrower({ ...formData, createdBy: '1' });
-      toast({ title: 'Success', description: 'Borrower added successfully' });
+      await addBorrower({ ...formData, createdBy: '1' });
+      // Toast handled by DataContext addBorrower
     }
 
     setIsDialogOpen(false);
     resetForm();
   };
 
-  const handleDelete = (borrower: Borrower) => {
+  const handleDelete = async (borrower: Borrower) => {
     if (confirm(`Are you sure you want to delete ${borrower.fullName}?`)) {
       try {
-        deleteBorrower(borrower.id);
-        toast({ title: 'Deleted', description: 'Borrower removed successfully' });
+        await deleteBorrower(borrower.id);
+        // Toast handled by DataContext deleteBorrower
       } catch (error) {
-        toast({ 
-          title: 'Cannot Delete', 
-          description: error instanceof Error ? error.message : 'Unable to delete borrower with active loans',
-          variant: 'destructive'
-        });
+        // Error toast already handled by DataContext
       }
     }
   };

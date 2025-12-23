@@ -125,9 +125,9 @@ CREATE INDEX idx_staff_employee_code ON staff(employee_code);
 
 -- Borrowers
 INSERT INTO borrowers (code, full_name, display_name, gender, phone, email, govt_id, pan, address, city, state, pin_code, created_by, created_at) VALUES
-('BOR001', 'Prakash Sharma', 'Prakash', 'male', '9876543214', 'prakash@email.com', '1234-5678-9012', '33BMQPR2946K1ZF', '155, Nehru Nagar, Main Road', 'Madurai', 'Tamil Nadu', '625850', '1', '2025-12-15'),
-('BOR002', 'Hanisha Enterprises', 'Hanisha', 'other', '9876543215', NULL, '9876-5432-1098', '33BRJPK9386C1ZK', 'No.24, Vaniyambadi Taluk, Chinnavarikam Village', 'Vellore', 'Tamil Nadu', '600007', '1', '2025-07-04'),
-('BOR003', 'Sri Sai Traders', 'Sri Sai', 'other', '9876543220', NULL, '5555-6666-7777', '33BMQPR2946K1ZF', '46, NEEK Main Road, Sholavandhan', 'Madurai', 'Tamil Nadu', '625214', '1', '2025-09-10');
+('BOR001', 'Prakash Sharma', 'Prakash', 'male', '9876543214', 'prakash@email.com', '1234-5678-9012', 'BMQPR2946K', '155, Nehru Nagar, Main Road', 'Madurai', 'Tamil Nadu', '625850', '1', '2025-12-15'),
+('BOR002', 'Hanisha Enterprises', 'Hanisha', 'other', '9876543215', NULL, '9876-5432-1098', 'BRJPK9386C', 'No.24, Vaniyambadi Taluk, Chinnavarikam Village', 'Vellore', 'Tamil Nadu', '600007', '1', '2025-07-04'),
+('BOR003', 'Sri Sai Traders', 'Sri Sai', 'other', '9876543220', NULL, '5555-6666-7777', 'BMQPS1234T', '46, NEEK Main Road, Sholavandhan', 'Madurai', 'Tamil Nadu', '625214', '1', '2025-09-10');
 
 -- Loan Types
 INSERT INTO loan_types (name, description, interest_rate, min_amount, max_amount, min_tenure, max_tenure, repayment_frequency, processing_fee, created_at) VALUES
@@ -160,3 +160,38 @@ INSERT INTO collections (collection_number, loan_id, loan_number, borrower_id, b
 ('COL00001', 1, 'LN00001', 1, 'Prakash Sharma', '9876543214', '2025-12-17', '2025-12-17', 1, 840.00, 840.00, 0.00, 'cash', NULL, NULL, '2025-12-17'),
 ('COL00002', 2, 'LN00002', 2, 'Hanisha Enterprises', '9876543215', '2025-12-19', '2025-12-19', 2, 18334.00, 18334.00, 0.00, 'cheque', 'CHQ123456', '2025-12-21', '2025-12-19'),
 ('COL00003', 1, 'LN00001', 1, 'Prakash Sharma', '9876543214', '2025-12-18', '2025-12-18', 2, 840.00, 840.00, 0.00, 'bank_transfer', 'TXN987654321', '2025-12-22', '2025-12-18');
+
+-- Create auto-increment functions for loan_number and collection_number
+
+-- Generate loan number function
+CREATE OR REPLACE FUNCTION generate_loan_number()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.loan_number IS NULL OR NEW.loan_number = '' THEN
+        NEW.loan_number := 'LN' || LPAD((SELECT COALESCE(MAX(CAST(SUBSTRING(loan_number FROM 3) AS INTEGER)), 0) + 1 FROM loans)::TEXT, 5, '0');
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Create trigger for loans
+CREATE TRIGGER trg_loan_number
+BEFORE INSERT ON loans
+FOR EACH ROW EXECUTE FUNCTION generate_loan_number();
+
+-- Generate collection number function
+CREATE OR REPLACE FUNCTION generate_collection_number()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.collection_number IS NULL OR NEW.collection_number = '' THEN
+        NEW.collection_number := 'COL' || LPAD((SELECT COALESCE(MAX(CAST(SUBSTRING(collection_number FROM 4) AS INTEGER)), 0) + 1 FROM collections)::TEXT, 5, '0');
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Create trigger for collections
+CREATE TRIGGER trg_collection_number
+BEFORE INSERT ON collections
+FOR EACH ROW EXECUTE FUNCTION generate_collection_number();
+

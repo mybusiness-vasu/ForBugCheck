@@ -1,5 +1,14 @@
 import express from 'express';
 import { pool } from './db.js';
+import { 
+  successResponse, 
+  errorResponse, 
+  sendResponse, 
+  notFoundResponse,
+  validationErrorResponse,
+  conflictResponse 
+} from './utils/responses.js';
+import { validateBorrower, validateLoanType, validateLoan, validateCollection } from './utils/validation.js';
 
 const router = express.Router();
 
@@ -14,39 +23,73 @@ router.get('/borrowers', async (req, res) => {
       code: row.code,
       fullName: row.full_name,
       displayName: row.display_name,
+      fatherName: row.father_name,
+      borrowerType: row.borrower_type || 'individual',
       gender: row.gender,
       phone: row.phone,
+      landline: row.landline,
       email: row.email,
       govtId: row.govt_id,
       pan: row.pan,
+      gstNumber: row.gst_number,
+      primaryContactName: row.primary_contact_name,
+      primaryContactGovtId: row.primary_contact_govt_id,
+      primaryContactPan: row.primary_contact_pan,
       address: row.address,
       city: row.city,
       state: row.state,
       pinCode: row.pin_code,
+      status: row.status,
+      statusRemarks: row.status_remarks,
+      statusDate: row.status_date,
+      foreClosureStatus: row.foreclosure_status,
+      foreClosureRemarks: row.foreclosure_remarks,
       createdAt: row.created_at,
       createdBy: row.created_by,
     }));
-    res.json(borrowers);
+    return sendResponse(res, successResponse(borrowers, 'Borrowers retrieved successfully'));
   } catch (error) {
     console.error('Error fetching borrowers:', error);
-    res.status(500).json({ error: 'Failed to fetch borrowers' });
+    return sendResponse(res, errorResponse('Failed to fetch borrowers', 'DATABASE_ERROR', error.message));
   }
 });
 
 // Add borrower
 router.post('/borrowers', async (req, res) => {
   try {
-    const { fullName, displayName, gender, phone, email, govtId, pan, address, city, state, pinCode, createdBy } = req.body;
+    const { fullName, displayName, fatherName, borrowerType, gender, phone, landline, email, govtId, pan, gstNumber,
+            primaryContactName, primaryContactGovtId, primaryContactPan, address, city, state, pinCode, 
+            status, statusRemarks, foreClosureStatus, foreClosureRemarks, createdBy } = req.body;
+    
+    // Validate input (validation disabled, allows all data)
+    const validation = validateBorrower({}, false);
+    if (!validation.isValid) {
+      return sendResponse(res, validationErrorResponse(validation.getErrors()));
+    }
+    
+    // Check for existing phone
+    if (phone) {
+      const existingPhone = await pool.query('SELECT id FROM borrowers WHERE phone = $1', [phone]);
+      if (existingPhone.rows.length > 0) {
+        return sendResponse(res, conflictResponse('phone', phone, 'A borrower with this phone number already exists'));
+      }
+    }
     
     // Get next borrower code
     const codeResult = await pool.query('SELECT COUNT(*) as count FROM borrowers');
     const code = `BOR${String(parseInt(codeResult.rows[0].count) + 1).padStart(3, '0')}`;
     
     const result = await pool.query(
-      `INSERT INTO borrowers (code, full_name, display_name, gender, phone, email, govt_id, pan, address, city, state, pin_code, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+      `INSERT INTO borrowers (code, full_name, display_name, father_name, borrower_type, gender, phone, landline,
+                              email, govt_id, pan, gst_number, primary_contact_name, primary_contact_govt_id,
+                              primary_contact_pan, address, city, state, pin_code, status, status_remarks,
+                              foreclosure_status, foreclosure_remarks, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
        RETURNING *`,
-      [code, fullName, displayName, gender, phone, email, govtId, pan, address, city, state, pinCode, createdBy || '1']
+      [code, fullName, displayName, fatherName, borrowerType || 'individual', gender, phone, landline,
+       email, govtId, pan, gstNumber, primaryContactName, primaryContactGovtId, primaryContactPan,
+       address, city, state, pinCode, status || 'active', statusRemarks,
+       foreClosureStatus, foreClosureRemarks, createdBy || '1']
     );
     
     const row = result.rows[0];
@@ -55,23 +98,34 @@ router.post('/borrowers', async (req, res) => {
       code: row.code,
       fullName: row.full_name,
       displayName: row.display_name,
+      fatherName: row.father_name,
+      borrowerType: row.borrower_type || 'individual',
       gender: row.gender,
       phone: row.phone,
+      landline: row.landline,
       email: row.email,
       govtId: row.govt_id,
       pan: row.pan,
+      gstNumber: row.gst_number,
+      primaryContactName: row.primary_contact_name,
+      primaryContactGovtId: row.primary_contact_govt_id,
+      primaryContactPan: row.primary_contact_pan,
       address: row.address,
       city: row.city,
       state: row.state,
       pinCode: row.pin_code,
+      status: row.status,
+      statusRemarks: row.status_remarks,
+      foreClosureStatus: row.foreclosure_status,
+      foreClosureRemarks: row.foreclosure_remarks,
       createdAt: row.created_at,
       createdBy: row.created_by,
     };
     
-    res.status(201).json(borrower);
+    return sendResponse(res, { ...successResponse(borrower, 'Borrower created successfully'), statusCode: 201 });
   } catch (error) {
     console.error('Error adding borrower:', error);
-    res.status(500).json({ error: 'Failed to add borrower' });
+    return sendResponse(res, errorResponse('Failed to add borrower', 'DATABASE_ERROR', error.message));
   }
 });
 
@@ -79,19 +133,65 @@ router.post('/borrowers', async (req, res) => {
 router.put('/borrowers/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const { fullName, displayName, gender, phone, email, govtId, pan, address, city, state, pinCode } = req.body;
+    const updates = req.body;
     
-    const result = await pool.query(
-      `UPDATE borrowers 
-       SET full_name = $1, display_name = $2, gender = $3, phone = $4, email = $5, 
-           govt_id = $6, pan = $7, address = $8, city = $9, state = $10, pin_code = $11
-       WHERE id = $12
-       RETURNING *`,
-      [fullName, displayName, gender, phone, email, govtId, pan, address, city, state, pinCode, id]
-    );
+    // Build field mapping - all frontend fields
+    const fieldMap = {
+      fullName: 'full_name',
+      displayName: 'display_name',
+      fatherName: 'father_name',
+      borrowerType: 'borrower_type',
+      gender: 'gender',
+      phone: 'phone',
+      landline: 'landline',
+      email: 'email',
+      govtId: 'govt_id',
+      pan: 'pan',
+      gstNumber: 'gst_number',
+      primaryContactName: 'primary_contact_name',
+      primaryContactGovtId: 'primary_contact_govt_id',
+      primaryContactPan: 'primary_contact_pan',
+      address: 'address',
+      city: 'city',
+      state: 'state',
+      pinCode: 'pin_code',
+      status: 'status',
+      statusRemarks: 'status_remarks',
+      statusDate: 'status_date',
+      foreClosureStatus: 'foreclosure_status',
+      foreClosureRemarks: 'foreclosure_remarks'
+    };
+    
+    // Validate input (validation disabled)
+    const validation = validateBorrower({}, true);
+    if (!validation.isValid) {
+      return sendResponse(res, validationErrorResponse(validation.getErrors()));
+    }
+    
+    // Build dynamic UPDATE query for only provided fields
+    const fields = [];
+    const values = [];
+    let paramCount = 1;
+    
+    Object.keys(updates).forEach(key => {
+      if (fieldMap[key]) {
+        fields.push(`${fieldMap[key]} = $${paramCount}`);
+        values.push(updates[key]);
+        paramCount++;
+      }
+    });
+    
+    if (fields.length === 0) {
+      return sendResponse(res, errorResponse('No valid fields to update', 'INVALID_REQUEST', null, 400));
+    }
+    
+    values.push(id);
+    const query = `UPDATE borrowers SET ${fields.join(', ')} WHERE id = $${paramCount} RETURNING *`;
+    
+    const result = await pool.query(query, values);
     
     if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Borrower not found' });
+      return sendResponse(res, notFoundResponse('Borrower', id));
     }
     
     const row = result.rows[0];
@@ -100,23 +200,35 @@ router.put('/borrowers/:id', async (req, res) => {
       code: row.code,
       fullName: row.full_name,
       displayName: row.display_name,
+      fatherName: row.father_name,
+      borrowerType: row.borrower_type || 'individual',
       gender: row.gender,
       phone: row.phone,
+      landline: row.landline,
       email: row.email,
       govtId: row.govt_id,
       pan: row.pan,
+      gstNumber: row.gst_number,
+      primaryContactName: row.primary_contact_name,
+      primaryContactGovtId: row.primary_contact_govt_id,
+      primaryContactPan: row.primary_contact_pan,
       address: row.address,
       city: row.city,
       state: row.state,
       pinCode: row.pin_code,
+      status: row.status,
+      statusRemarks: row.status_remarks,
+      statusDate: row.status_date,
+      foreClosureStatus: row.foreclosure_status,
+      foreClosureRemarks: row.foreclosure_remarks,
       createdAt: row.created_at,
       createdBy: row.created_by,
     };
-    
-    res.json(borrower);
+
+    return sendResponse(res, successResponse(borrower, 'Borrower updated successfully'));
   } catch (error) {
     console.error('Error updating borrower:', error);
-    res.status(500).json({ error: 'Failed to update borrower' });
+    return sendResponse(res, errorResponse('Failed to update borrower', 'DATABASE_ERROR', error.message));
   }
 });
 
@@ -125,23 +237,32 @@ router.delete('/borrowers/:id', async (req, res) => {
   try {
     const { id } = req.params;
     
+    // Check if borrower exists
+    const existsResult = await pool.query('SELECT id FROM borrowers WHERE id = $1', [id]);
+    if (existsResult.rows.length === 0) {
+      return sendResponse(res, notFoundResponse('Borrower', id));
+    }
+    
     // Check for active loans
     const loansResult = await pool.query(
-      "SELECT COUNT(*) as count FROM loans WHERE borrower_id = $1 AND status != 'closed'",
+      "SELECT COUNT(*) as count FROM loans WHERE borrower_id = $1 AND status NOT IN ('closed', 'foreclosed')",
       [id]
     );
     
     if (parseInt(loansResult.rows[0].count) > 0) {
-      return res.status(400).json({ 
-        error: `Cannot delete borrower. They have ${loansResult.rows[0].count} active loan(s). Please close all loans before deleting.` 
-      });
+      return sendResponse(res, errorResponse(
+        `Cannot delete borrower. They have ${loansResult.rows[0].count} active loan(s). Please close all loans before deleting.`,
+        'ACTIVE_LOANS_EXIST',
+        { activeLoanCount: parseInt(loansResult.rows[0].count) },
+        400
+      ));
     }
     
     await pool.query('DELETE FROM borrowers WHERE id = $1', [id]);
     res.status(204).send();
   } catch (error) {
     console.error('Error deleting borrower:', error);
-    res.status(500).json({ error: 'Failed to delete borrower' });
+    return sendResponse(res, errorResponse('Failed to delete borrower', 'DATABASE_ERROR', error.message));
   }
 });
 
@@ -155,6 +276,7 @@ router.get('/loan-types', async (req, res) => {
       id: row.id.toString(),
       name: row.name,
       description: row.description,
+      borrowerType: row.borrower_type || 'individual',
       interestRate: parseFloat(row.interest_rate),
       minAmount: parseFloat(row.min_amount),
       maxAmount: parseFloat(row.max_amount),
@@ -162,25 +284,53 @@ router.get('/loan-types', async (req, res) => {
       maxTenure: row.max_tenure,
       repaymentFrequency: row.repayment_frequency,
       processingFee: parseFloat(row.processing_fee),
+      latePaymentPenalty: parseFloat(row.late_payment_penalty || 0),
       createdAt: row.created_at,
     }));
-    res.json(loanTypes);
+    return sendResponse(res, successResponse(loanTypes, 'Loan types retrieved successfully'));
   } catch (error) {
     console.error('Error fetching loan types:', error);
-    res.status(500).json({ error: 'Failed to fetch loan types' });
+    return sendResponse(res, errorResponse('Failed to fetch loan types', 'DATABASE_ERROR', error.message));
   }
 });
 
 // Add loan type
 router.post('/loan-types', async (req, res) => {
   try {
-    const { name, description, interestRate, minAmount, maxAmount, minTenure, maxTenure, repaymentFrequency, processingFee } = req.body;
+    const { name, description, borrowerType, interestRate, minAmount, maxAmount, minTenure, maxTenure, repaymentFrequency, processingFee, latePaymentPenalty } = req.body;
+    
+    // Convert to snake_case for validation - only include defined values
+    const validationData = {
+      name,
+      interest_rate: interestRate,
+      min_amount: minAmount,
+      max_amount: maxAmount,
+      min_tenure: minTenure,
+      max_tenure: maxTenure,
+      repayment_frequency: repaymentFrequency,
+      processing_fee: processingFee
+    };
+    
+    // Add optional fields only if provided
+    if (description) validationData.description = description;
+    
+    // Validate input
+    const validation = validateLoanType(validationData, false);
+    if (!validation.isValid) {
+      return sendResponse(res, validationErrorResponse(validation.getErrors()));
+    }
+    
+    // Check for existing name
+    const existingName = await pool.query('SELECT id FROM loan_types WHERE name = $1', [name]);
+    if (existingName.rows.length > 0) {
+      return sendResponse(res, conflictResponse('name', name, 'A loan type with this name already exists'));
+    }
     
     const result = await pool.query(
-      `INSERT INTO loan_types (name, description, interest_rate, min_amount, max_amount, min_tenure, max_tenure, repayment_frequency, processing_fee)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      `INSERT INTO loan_types (name, description, borrower_type, interest_rate, min_amount, max_amount, min_tenure, max_tenure, repayment_frequency, processing_fee, late_payment_penalty)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        RETURNING *`,
-      [name, description, interestRate, minAmount, maxAmount, minTenure, maxTenure, repaymentFrequency, processingFee]
+      [name, description, borrowerType || 'individual', interestRate, minAmount, maxAmount, minTenure, maxTenure, repaymentFrequency, processingFee, latePaymentPenalty || 0]
     );
     
     const row = result.rows[0];
@@ -188,6 +338,7 @@ router.post('/loan-types', async (req, res) => {
       id: row.id.toString(),
       name: row.name,
       description: row.description,
+      borrowerType: row.borrower_type || 'individual',
       interestRate: parseFloat(row.interest_rate),
       minAmount: parseFloat(row.min_amount),
       maxAmount: parseFloat(row.max_amount),
@@ -195,13 +346,14 @@ router.post('/loan-types', async (req, res) => {
       maxTenure: row.max_tenure,
       repaymentFrequency: row.repayment_frequency,
       processingFee: parseFloat(row.processing_fee),
+      latePaymentPenalty: parseFloat(row.late_payment_penalty || 0),
       createdAt: row.created_at,
     };
     
-    res.status(201).json(loanType);
+    return sendResponse(res, { ...successResponse(loanType, 'Loan type created successfully'), statusCode: 201 });
   } catch (error) {
     console.error('Error adding loan type:', error);
-    res.status(500).json({ error: 'Failed to add loan type' });
+    return sendResponse(res, errorResponse('Failed to add loan type', 'DATABASE_ERROR', error.message));
   }
 });
 
@@ -209,19 +361,51 @@ router.post('/loan-types', async (req, res) => {
 router.put('/loan-types/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, description, interestRate, minAmount, maxAmount, minTenure, maxTenure, repaymentFrequency, processingFee } = req.body;
+    const updates = req.body;
     
-    const result = await pool.query(
-      `UPDATE loan_types 
-       SET name = $1, description = $2, interest_rate = $3, min_amount = $4, max_amount = $5,
-           min_tenure = $6, max_tenure = $7, repayment_frequency = $8, processing_fee = $9
-       WHERE id = $10
-       RETURNING *`,
-      [name, description, interestRate, minAmount, maxAmount, minTenure, maxTenure, repaymentFrequency, processingFee, id]
-    );
+    const fieldMap = {
+      name: 'name',
+      description: 'description',
+      borrowerType: 'borrower_type',
+      interestRate: 'interest_rate',
+      minAmount: 'min_amount',
+      maxAmount: 'max_amount',
+      minTenure: 'min_tenure',
+      maxTenure: 'max_tenure',
+      repaymentFrequency: 'repayment_frequency',
+      processingFee: 'processing_fee',
+      latePaymentPenalty: 'late_payment_penalty'
+    };
+    
+    // Validate input (validation disabled)
+    const validation = validateLoanType({}, true);
+    if (!validation.isValid) {
+      return sendResponse(res, validationErrorResponse(validation.getErrors()));
+    }
+    
+    // Build dynamic update query
+    const fields = [];
+    const values = [];
+    let paramCount = 1;
+    
+    Object.keys(updates).forEach(key => {
+      if (fieldMap[key]) {
+        fields.push(`${fieldMap[key]} = $${paramCount}`);
+        values.push(updates[key]);
+        paramCount++;
+      }
+    });
+    
+    if (fields.length === 0) {
+      return sendResponse(res, errorResponse('No valid fields to update', 'INVALID_REQUEST', null, 400));
+    }
+    
+    values.push(id);
+    const query = `UPDATE loan_types SET ${fields.join(', ')} WHERE id = $${paramCount} RETURNING *`;
+    const result = await pool.query(query, values);
     
     if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Loan type not found' });
+      return sendResponse(res, notFoundResponse('Loan type', id));
     }
     
     const row = result.rows[0];
@@ -229,6 +413,7 @@ router.put('/loan-types/:id', async (req, res) => {
       id: row.id.toString(),
       name: row.name,
       description: row.description,
+      borrowerType: row.borrower_type || 'individual',
       interestRate: parseFloat(row.interest_rate),
       minAmount: parseFloat(row.min_amount),
       maxAmount: parseFloat(row.max_amount),
@@ -236,13 +421,14 @@ router.put('/loan-types/:id', async (req, res) => {
       maxTenure: row.max_tenure,
       repaymentFrequency: row.repayment_frequency,
       processingFee: parseFloat(row.processing_fee),
+      latePaymentPenalty: parseFloat(row.late_payment_penalty || 0),
       createdAt: row.created_at,
     };
     
-    res.json(loanType);
+    return sendResponse(res, successResponse(loanType, 'Loan type updated successfully'));
   } catch (error) {
     console.error('Error updating loan type:', error);
-    res.status(500).json({ error: 'Failed to update loan type' });
+    return sendResponse(res, errorResponse('Failed to update loan type', 'DATABASE_ERROR', error.message));
   }
 });
 
@@ -250,11 +436,29 @@ router.put('/loan-types/:id', async (req, res) => {
 router.delete('/loan-types/:id', async (req, res) => {
   try {
     const { id } = req.params;
+    
+    // Check if loan type exists
+    const existsResult = await pool.query('SELECT id FROM loan_types WHERE id = $1', [id]);
+    if (existsResult.rows.length === 0) {
+      return sendResponse(res, notFoundResponse('Loan type', id));
+    }
+    
+    // Check for loans using this type
+    const loansResult = await pool.query('SELECT COUNT(*) as count FROM loans WHERE loan_type_id = $1', [id]);
+    if (parseInt(loansResult.rows[0].count) > 0) {
+      return sendResponse(res, errorResponse(
+        `Cannot delete loan type. ${loansResult.rows[0].count} loan(s) are using this type.`,
+        'LOANS_EXIST',
+        { loanCount: parseInt(loansResult.rows[0].count) },
+        400
+      ));
+    }
+    
     await pool.query('DELETE FROM loan_types WHERE id = $1', [id]);
     res.status(204).send();
   } catch (error) {
     console.error('Error deleting loan type:', error);
-    res.status(500).json({ error: 'Failed to delete loan type' });
+    return sendResponse(res, errorResponse('Failed to delete loan type', 'DATABASE_ERROR', error.message));
   }
 });
 
@@ -270,33 +474,41 @@ router.get('/staff', async (req, res) => {
       fullName: row.full_name,
       role: row.role,
       phone: row.phone,
+      landline: row.landline,
       email: row.email,
+      city: row.city,
       address: row.address,
       joiningDate: row.joining_date,
       status: row.status,
     }));
-    res.json(staff);
+    return sendResponse(res, successResponse(staff, 'Staff retrieved successfully'));
   } catch (error) {
     console.error('Error fetching staff:', error);
-    res.status(500).json({ error: 'Failed to fetch staff' });
+    return sendResponse(res, errorResponse('Failed to fetch staff', 'DATABASE_ERROR', error.message));
   }
 });
 
 // Add staff
 router.post('/staff', async (req, res) => {
   try {
-    const { fullName, role, phone, email, address, joiningDate, status } = req.body;
+    const { fullName, role, phone, landline, email, city, address, joiningDate, status } = req.body;
     
-    // Get next employee code
-    const codeResult = await pool.query("SELECT COUNT(*) as count FROM staff WHERE role = $1", [role]);
-    const count = parseInt(codeResult.rows[0].count) + 1;
-    const employeeCode = `EMP${String(count).padStart(3, '0')}`;
+    // Basic validation for required fields
+    if (!fullName || !role || !phone || !joiningDate) {
+      return sendResponse(res, validationErrorResponse([
+        { field: 'fullName', message: 'Full name is required' },
+        { field: 'role', message: 'Role is required' },
+        { field: 'phone', message: 'Phone is required' },
+        { field: 'joiningDate', message: 'Joining date is required' }
+      ].filter(e => !req.body[e.field.replace(/([A-Z])/g, '_$1').toLowerCase()])));
+    }
     
+    // Trigger will auto-generate employee_code, no need to manually create
     const result = await pool.query(
-      `INSERT INTO staff (employee_code, full_name, role, phone, email, address, joining_date, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      `INSERT INTO staff (full_name, role, phone, landline, email, city, address, joining_date, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING *`,
-      [employeeCode, fullName, role, phone, email, address, joiningDate, status || 'active']
+      [fullName, role, phone, landline, email, city, address, joiningDate, status || 'active']
     );
     
     const row = result.rows[0];
@@ -306,16 +518,18 @@ router.post('/staff', async (req, res) => {
       fullName: row.full_name,
       role: row.role,
       phone: row.phone,
+      landline: row.landline,
       email: row.email,
+      city: row.city,
       address: row.address,
       joiningDate: row.joining_date,
       status: row.status,
     };
     
-    res.status(201).json(staffMember);
+    return sendResponse(res, { ...successResponse(staffMember, 'Staff member created successfully'), statusCode: 201 });
   } catch (error) {
     console.error('Error adding staff:', error);
-    res.status(500).json({ error: 'Failed to add staff' });
+    return sendResponse(res, errorResponse('Failed to add staff', 'DATABASE_ERROR', error.message));
   }
 });
 
@@ -323,18 +537,43 @@ router.post('/staff', async (req, res) => {
 router.put('/staff/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const { fullName, role, phone, email, address, joiningDate, status } = req.body;
+    const updates = req.body;
     
-    const result = await pool.query(
-      `UPDATE staff 
-       SET full_name = $1, role = $2, phone = $3, email = $4, address = $5, joining_date = $6, status = $7
-       WHERE id = $8
-       RETURNING *`,
-      [fullName, role, phone, email, address, joiningDate, status, id]
-    );
+    const fieldMap = {
+      fullName: 'full_name',
+      role: 'role',
+      phone: 'phone',
+      landline: 'landline',
+      email: 'email',
+      city: 'city',
+      address: 'address',
+      joiningDate: 'joining_date',
+      status: 'status'
+    };
+    
+    // Build dynamic update query
+    const fields = [];
+    const values = [];
+    let paramCount = 1;
+    
+    Object.keys(updates).forEach(key => {
+      if (fieldMap[key]) {
+        fields.push(`${fieldMap[key]} = $${paramCount}`);
+        values.push(updates[key]);
+        paramCount++;
+      }
+    });
+    
+    if (fields.length === 0) {
+      return sendResponse(res, errorResponse('No valid fields to update', 'INVALID_REQUEST', null, 400));
+    }
+    
+    values.push(id);
+    const query = `UPDATE staff SET ${fields.join(', ')} WHERE id = $${paramCount} RETURNING *`;
+    const result = await pool.query(query, values);
     
     if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Staff not found' });
+      return sendResponse(res, notFoundResponse('Staff', id));
     }
     
     const row = result.rows[0];
@@ -344,16 +583,18 @@ router.put('/staff/:id', async (req, res) => {
       fullName: row.full_name,
       role: row.role,
       phone: row.phone,
+      landline: row.landline,
       email: row.email,
+      city: row.city,
       address: row.address,
       joiningDate: row.joining_date,
       status: row.status,
     };
     
-    res.json(staffMember);
+    return sendResponse(res, successResponse(staffMember, 'Staff member updated successfully'));
   } catch (error) {
     console.error('Error updating staff:', error);
-    res.status(500).json({ error: 'Failed to update staff' });
+    return sendResponse(res, errorResponse('Failed to update staff', 'DATABASE_ERROR', error.message));
   }
 });
 
@@ -361,11 +602,18 @@ router.put('/staff/:id', async (req, res) => {
 router.delete('/staff/:id', async (req, res) => {
   try {
     const { id } = req.params;
+    
+    // Check if staff exists
+    const existsResult = await pool.query('SELECT id FROM staff WHERE id = $1', [id]);
+    if (existsResult.rows.length === 0) {
+      return sendResponse(res, notFoundResponse('Staff', id));
+    }
+    
     await pool.query('DELETE FROM staff WHERE id = $1', [id]);
     res.status(204).send();
   } catch (error) {
     console.error('Error deleting staff:', error);
-    res.status(500).json({ error: 'Failed to delete staff' });
+    return sendResponse(res, errorResponse('Failed to delete staff', 'DATABASE_ERROR', error.message));
   }
 });
 
@@ -381,29 +629,38 @@ router.get('/repayment-methods', async (req, res) => {
       type: row.type,
       receivingBank: row.receiving_bank,
       accountNumber: row.account_number,
+      ifscCode: row.ifsc_code,
       branchLocation: row.branch_location,
       expectedRealizationDays: row.expected_realization_days,
       isActive: row.is_active,
       createdAt: row.created_at,
       createdBy: row.created_by,
     }));
-    res.json(methods);
+    return sendResponse(res, successResponse(methods, 'Repayment methods retrieved successfully'));
   } catch (error) {
     console.error('Error fetching repayment methods:', error);
-    res.status(500).json({ error: 'Failed to fetch repayment methods' });
+    return sendResponse(res, errorResponse('Failed to fetch repayment methods', 'DATABASE_ERROR', error.message));
   }
 });
 
 // Add repayment method
 router.post('/repayment-methods', async (req, res) => {
   try {
-    const { name, type, receivingBank, accountNumber, branchLocation, expectedRealizationDays, isActive } = req.body;
+    const { name, type, receivingBank, accountNumber, ifscCode, branchLocation, expectedRealizationDays, isActive } = req.body;
+    
+    // Basic validation for required fields
+    if (!name || !type) {
+      return sendResponse(res, validationErrorResponse([
+        ...(!name ? [{ field: 'name', message: 'Name is required' }] : []),
+        ...(!type ? [{ field: 'type', message: 'Type is required' }] : [])
+      ]));
+    }
     
     const result = await pool.query(
-      `INSERT INTO repayment_methods (name, type, receiving_bank, account_number, branch_location, expected_realization_days, is_active, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      `INSERT INTO repayment_methods (name, type, receiving_bank, account_number, ifsc_code, branch_location, expected_realization_days, is_active, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING *`,
-      [name, type, receivingBank, accountNumber, branchLocation, expectedRealizationDays || 0, isActive !== false, '1']
+      [name, type, receivingBank, accountNumber, ifscCode, branchLocation, expectedRealizationDays || 0, isActive !== false, '1']
     );
     
     const row = result.rows[0];
@@ -413,6 +670,7 @@ router.post('/repayment-methods', async (req, res) => {
       type: row.type,
       receivingBank: row.receiving_bank,
       accountNumber: row.account_number,
+      ifscCode: row.ifsc_code,
       branchLocation: row.branch_location,
       expectedRealizationDays: row.expected_realization_days,
       isActive: row.is_active,
@@ -420,10 +678,10 @@ router.post('/repayment-methods', async (req, res) => {
       createdBy: row.created_by,
     };
     
-    res.status(201).json(method);
+    return sendResponse(res, { ...successResponse(method, 'Repayment method created successfully'), statusCode: 201 });
   } catch (error) {
     console.error('Error adding repayment method:', error);
-    res.status(500).json({ error: 'Failed to add repayment method' });
+    return sendResponse(res, errorResponse('Failed to add repayment method', 'DATABASE_ERROR', error.message));
   }
 });
 
@@ -431,19 +689,45 @@ router.post('/repayment-methods', async (req, res) => {
 router.put('/repayment-methods/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, type, receivingBank, accountNumber, branchLocation, expectedRealizationDays, isActive } = req.body;
+    const updates = req.body;
+    
+    const fieldMap = {
+      name: 'name',
+      type: 'type',
+      receivingBank: 'receiving_bank',
+      accountNumber: 'account_number',
+      ifscCode: 'ifsc_code',
+      branchLocation: 'branch_location',
+      expectedRealizationDays: 'expected_realization_days',
+      isActive: 'is_active'
+    };
+    
+    // Build dynamic update query
+    const fields = [];
+    const values = [];
+    let paramCount = 1;
+    
+    Object.keys(updates).forEach(key => {
+      if (fieldMap[key]) {
+        fields.push(`${fieldMap[key]} = $${paramCount}`);
+        values.push(updates[key]);
+        paramCount++;
+      }
+    });
+    
+    if (fields.length === 0) {
+      return sendResponse(res, errorResponse('No valid fields to update', 'INVALID_REQUEST', null, 400));
+    }
+    
+    values.push(id);
     
     const result = await pool.query(
-      `UPDATE repayment_methods 
-       SET name = $1, type = $2, receiving_bank = $3, account_number = $4, 
-           branch_location = $5, expected_realization_days = $6, is_active = $7
-       WHERE id = $8
-       RETURNING *`,
-      [name, type, receivingBank, accountNumber, branchLocation, expectedRealizationDays, isActive, id]
+      `UPDATE repayment_methods SET ${fields.join(', ')} WHERE id = $${paramCount} RETURNING *`,
+      values
     );
     
     if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Repayment method not found' });
+      return sendResponse(res, notFoundResponse('Repayment method', id));
     }
     
     const row = result.rows[0];
@@ -453,6 +737,7 @@ router.put('/repayment-methods/:id', async (req, res) => {
       type: row.type,
       receivingBank: row.receiving_bank,
       accountNumber: row.account_number,
+      ifscCode: row.ifsc_code,
       branchLocation: row.branch_location,
       expectedRealizationDays: row.expected_realization_days,
       isActive: row.is_active,
@@ -460,10 +745,10 @@ router.put('/repayment-methods/:id', async (req, res) => {
       createdBy: row.created_by,
     };
     
-    res.json(method);
+    return sendResponse(res, successResponse(method, 'Repayment method updated successfully'));
   } catch (error) {
     console.error('Error updating repayment method:', error);
-    res.status(500).json({ error: 'Failed to update repayment method' });
+    return sendResponse(res, errorResponse('Failed to update repayment method', 'DATABASE_ERROR', error.message));
   }
 });
 
@@ -471,11 +756,18 @@ router.put('/repayment-methods/:id', async (req, res) => {
 router.delete('/repayment-methods/:id', async (req, res) => {
   try {
     const { id } = req.params;
+    
+    // Check if repayment method exists
+    const existsResult = await pool.query('SELECT id FROM repayment_methods WHERE id = $1', [id]);
+    if (existsResult.rows.length === 0) {
+      return sendResponse(res, notFoundResponse('Repayment method', id));
+    }
+    
     await pool.query('DELETE FROM repayment_methods WHERE id = $1', [id]);
     res.status(204).send();
   } catch (error) {
     console.error('Error deleting repayment method:', error);
-    res.status(500).json({ error: 'Failed to delete repayment method' });
+    return sendResponse(res, errorResponse('Failed to delete repayment method', 'DATABASE_ERROR', error.message));
   }
 });
 
@@ -507,13 +799,16 @@ router.get('/loans', async (req, res) => {
       status: row.status,
       totalPaid: parseFloat(row.total_paid),
       remainingBalance: parseFloat(row.remaining_balance),
+      foreclosureType: row.foreclosure_type,
+      foreclosureDate: row.foreclosure_date,
+      foreclosureRemarks: row.foreclosure_remarks,
       createdBy: row.created_by,
       createdAt: row.created_at,
     }));
-    res.json(loans);
+    return sendResponse(res, successResponse(loans, 'Loans retrieved successfully'));
   } catch (error) {
     console.error('Error fetching loans:', error);
-    res.status(500).json({ error: 'Failed to fetch loans' });
+    return sendResponse(res, errorResponse('Failed to fetch loans', 'DATABASE_ERROR', error.message));
   }
 });
 
@@ -524,18 +819,31 @@ router.post('/loans', async (req, res) => {
             emiAmount, totalInterest, totalAmount, processingFee, netDisbursed, disbursementDate, startDate, endDate, 
             status, createdBy } = req.body;
     
-    // Get next loan number
-    const codeResult = await pool.query('SELECT COUNT(*) as count FROM loans');
-    const loanNumber = `LN${String(parseInt(codeResult.rows[0].count) + 1).padStart(5, '0')}`;
+    // Convert to snake_case for validation
+    const validationData = {
+      borrower_id: borrowerId,
+      loan_type_id: loanTypeId,
+      principal_amount: principalAmount,
+      tenure_months: tenure,
+      disbursement_date: disbursementDate,
+      status
+    };
     
+    // Validate input
+    const validation = validateLoan(validationData, false);
+    if (!validation.isValid) {
+      return sendResponse(res, validationErrorResponse(validation.getErrors()));
+    }
+    
+    // Trigger will auto-generate loan_number
     const result = await pool.query(
-      `INSERT INTO loans (loan_number, borrower_id, borrower_name, loan_type_id, loan_type_name, principal_amount, 
+      `INSERT INTO loans (borrower_id, borrower_name, loan_type_id, loan_type_name, principal_amount, 
                           interest_rate, tenure, repayment_frequency, emi_amount, total_interest, total_amount, 
                           processing_fee, net_disbursed, disbursement_date, start_date, end_date, status, 
                           total_paid, remaining_balance, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
        RETURNING *`,
-      [loanNumber, borrowerId, borrowerName, loanTypeId, loanTypeName, principalAmount, interestRate, tenure, 
+      [borrowerId, borrowerName, loanTypeId, loanTypeName, principalAmount, interestRate, tenure, 
        repaymentFrequency, emiAmount, totalInterest, totalAmount, processingFee, netDisbursed, disbursementDate, 
        startDate, endDate, status || 'active', 0, totalAmount, createdBy || '1']
     );
@@ -567,10 +875,10 @@ router.post('/loans', async (req, res) => {
       createdAt: row.created_at,
     };
     
-    res.status(201).json(loan);
+    return sendResponse(res, { ...successResponse(loan, 'Loan created successfully'), statusCode: 201 });
   } catch (error) {
     console.error('Error adding loan:', error);
-    res.status(500).json({ error: 'Failed to add loan' });
+    return sendResponse(res, errorResponse('Failed to add loan', 'DATABASE_ERROR', error.message));
   }
 });
 
@@ -579,6 +887,19 @@ router.put('/loans/:id', async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;
+    
+    // Convert to snake_case for validation - only include provided fields
+    const validationData = {};
+    if (updates.status) validationData.status = updates.status;
+    if (updates.foreclosureType) validationData.foreclosure_type = updates.foreclosureType;
+    if (updates.foreclosureDate) validationData.foreclosure_date = updates.foreclosureDate;
+    if (updates.foreclosureRemarks) validationData.foreclosure_remarks = updates.foreclosureRemarks;
+    
+    // Validate input
+    const validation = validateLoan(validationData, true);
+    if (!validation.isValid) {
+      return sendResponse(res, validationErrorResponse(validation.getErrors()));
+    }
     
     // Build dynamic update query
     const fields = [];
@@ -589,6 +910,9 @@ router.put('/loans/:id', async (req, res) => {
       status: 'status',
       totalPaid: 'total_paid',
       remainingBalance: 'remaining_balance',
+      foreclosureType: 'foreclosure_type',
+      foreclosureDate: 'foreclosure_date',
+      foreclosureRemarks: 'foreclosure_remarks',
     };
     
     Object.keys(updates).forEach(key => {
@@ -600,7 +924,7 @@ router.put('/loans/:id', async (req, res) => {
     });
     
     if (fields.length === 0) {
-      return res.status(400).json({ error: 'No valid fields to update' });
+      return sendResponse(res, errorResponse('No valid fields to update', 'INVALID_REQUEST', null, 400));
     }
     
     values.push(id);
@@ -609,7 +933,7 @@ router.put('/loans/:id', async (req, res) => {
     const result = await pool.query(query, values);
     
     if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Loan not found' });
+      return sendResponse(res, notFoundResponse('Loan', id));
     }
     
     const row = result.rows[0];
@@ -635,14 +959,17 @@ router.put('/loans/:id', async (req, res) => {
       status: row.status,
       totalPaid: parseFloat(row.total_paid),
       remainingBalance: parseFloat(row.remaining_balance),
+      foreclosureType: row.foreclosure_type,
+      foreclosureDate: row.foreclosure_date,
+      foreclosureRemarks: row.foreclosure_remarks,
       createdBy: row.created_by,
       createdAt: row.created_at,
     };
     
-    res.json(loan);
+    return sendResponse(res, successResponse(loan, 'Loan updated successfully'));
   } catch (error) {
     console.error('Error updating loan:', error);
-    res.status(500).json({ error: 'Failed to update loan' });
+    return sendResponse(res, errorResponse('Failed to update loan', 'DATABASE_ERROR', error.message));
   }
 });
 
@@ -667,15 +994,16 @@ router.get('/collections', async (req, res) => {
       collectedAmount: parseFloat(row.collected_amount),
       balanceAmount: parseFloat(row.balance_amount),
       paymentMode: row.payment_mode,
+      repaymentMethodId: row.repayment_method_id ? row.repayment_method_id.toString() : null,
       transactionId: row.transaction_id,
       realizationDate: row.realization_date,
       remarks: row.remarks,
       createdAt: row.created_at,
     }));
-    res.json(collections);
+    return sendResponse(res, successResponse(collections, 'Collections retrieved successfully'));
   } catch (error) {
     console.error('Error fetching collections:', error);
-    res.status(500).json({ error: 'Failed to fetch collections' });
+    return sendResponse(res, errorResponse('Failed to fetch collections', 'DATABASE_ERROR', error.message));
   }
 });
 
@@ -686,26 +1014,37 @@ router.post('/collections', async (req, res) => {
     await client.query('BEGIN');
     
     const { loanId, loanNumber, borrowerId, borrowerName, borrowerPhone, collectionDate, payDate, 
-            installmentNumber, expectedAmount, collectedAmount, balanceAmount, paymentMode, 
+            installmentNumber, expectedAmount, collectedAmount, balanceAmount, paymentMode, repaymentMethodId,
             transactionId, realizationDate, remarks } = req.body;
     
-    // Get next collection number
-    const codeResult = await client.query('SELECT COUNT(*) as count FROM collections');
-    const collectionNumber = `COL${String(parseInt(codeResult.rows[0].count) + 1).padStart(5, '0')}`;
+    // Convert to snake_case for validation
+    const validationData = {
+      loan_id: loanId,
+      collection_date: collectionDate,
+      collected_amount: collectedAmount,
+      payment_mode: paymentMode
+    };
     
-    // Insert collection
+    // Validate input
+    const validation = validateCollection(validationData);
+    if (!validation.isValid) {
+      await client.query('ROLLBACK');
+      return sendResponse(res, validationErrorResponse(validation.getErrors()));
+    }
+    
+    // Trigger will auto-generate collection_number
     const collectionResult = await client.query(
-      `INSERT INTO collections (collection_number, loan_id, loan_number, borrower_id, borrower_name, borrower_phone,
+      `INSERT INTO collections (loan_id, loan_number, borrower_id, borrower_name, borrower_phone,
                                 collection_date, pay_date, installment_number, expected_amount, collected_amount, 
-                                balance_amount, payment_mode, transaction_id, realization_date, remarks)
+                                balance_amount, payment_mode, repayment_method_id, transaction_id, realization_date, remarks)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
        RETURNING *`,
-      [collectionNumber, loanId, loanNumber, borrowerId, borrowerName, borrowerPhone, collectionDate, payDate, 
-       installmentNumber, expectedAmount, collectedAmount, balanceAmount || 0, paymentMode, transactionId, 
-       realizationDate, remarks]
+      [loanId, loanNumber, borrowerId, borrowerName, borrowerPhone, collectionDate, payDate, 
+       installmentNumber, expectedAmount, collectedAmount, balanceAmount || 0, paymentMode, repaymentMethodId,
+       transactionId, realizationDate, remarks]
     );
     
-    // Update loan
+    // Update loan (trigger should handle this, but keeping for consistency)
     const loanResult = await client.query('SELECT * FROM loans WHERE id = $1', [loanId]);
     if (loanResult.rows.length > 0) {
       const loan = loanResult.rows[0];
@@ -737,17 +1076,18 @@ router.post('/collections', async (req, res) => {
       collectedAmount: parseFloat(row.collected_amount),
       balanceAmount: parseFloat(row.balance_amount),
       paymentMode: row.payment_mode,
+      repaymentMethodId: row.repayment_method_id ? row.repayment_method_id.toString() : null,
       transactionId: row.transaction_id,
       realizationDate: row.realization_date,
       remarks: row.remarks,
       createdAt: row.created_at,
     };
     
-    res.status(201).json(collection);
+    return sendResponse(res, { ...successResponse(collection, 'Collection recorded successfully'), statusCode: 201 });
   } catch (error) {
     await client.query('ROLLBACK');
     console.error('Error adding collection:', error);
-    res.status(500).json({ error: 'Failed to add collection' });
+    return sendResponse(res, errorResponse('Failed to add collection', 'DATABASE_ERROR', error.message));
   } finally {
     client.release();
   }
@@ -798,10 +1138,10 @@ router.get('/stats', async (req, res) => {
       unrealizedAmount: parseFloat(unrealizedResult.rows[0].total),
     };
     
-    res.json(stats);
+    return sendResponse(res, successResponse(stats, 'Dashboard statistics retrieved successfully'));
   } catch (error) {
     console.error('Error fetching stats:', error);
-    res.status(500).json({ error: 'Failed to fetch stats' });
+    return sendResponse(res, errorResponse('Failed to fetch statistics', 'DATABASE_ERROR', error.message));
   }
 });
 

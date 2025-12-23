@@ -1,26 +1,28 @@
 version: '3.8'
 
 services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: microfinance-db
+  microfinance-app:
+    build: .
+    container_name: microfinance-all-in-one
     restart: unless-stopped
-    # Prevents port conflicts - fails if another container uses 5432
-    network_mode: bridge
-    environment:
-      POSTGRES_USER: microfinance
-      POSTGRES_PASSWORD: microfinance123
-      POSTGRES_DB: microfinance_db
     ports:
-      - "5432:5432"
+      - "8080:80"
+    environment:
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_NAME: microfinance_db
+      DB_USER: microfinance
+      DB_PASSWORD: microfinance123
+      PORT: 3000
+      NODE_ENV: development
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U microfinance"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
 
 volumes:
   postgres_data:

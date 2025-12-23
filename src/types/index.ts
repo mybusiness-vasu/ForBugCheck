@@ -29,8 +29,9 @@ export interface Borrower {
   city: string;
   state: string;
   pinCode: string;
-  foreClosureStatus?: 'death' | 'missing' | 'other' | 'absconded' | 'defaulted';
-  foreClosureRemarks?: string;
+  status?: 'active' | 'inactive' | 'blocked' | 'defaulter';
+  statusRemarks?: string;
+  statusDate?: Date;
   createdAt: Date;
   createdBy: string;
 }
@@ -73,9 +74,9 @@ export interface Loan {
   status: 'active' | 'closed' | 'overdue' | 'defaulted' | 'unrecoverable';
   totalPaid: number;
   remainingBalance: number;
-  foreClosureType?: 'full_payment' | 'death' | 'missing' | 'other';
-  foreClosureRemarks?: string;
-  foreClosureDate?: Date;
+  foreclosureType?: 'voluntary' | 'involuntary';
+  foreclosureDate?: Date;
+  foreclosureRemarks?: string;
   createdBy: string;
   createdAt: Date;
 }
