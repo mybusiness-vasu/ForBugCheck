@@ -6,12 +6,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Wallet, CreditCard, Building2, Smartphone, Plus, MapPin, Hash, Trash2, Eye } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
 
 export default function RepaymentMethods() {
     const { repaymentMethods, deleteRepaymentMethod } = useData();
     const navigate = useNavigate();
-    const { toast } = useToast();
 
     const getIconForType = (type: string) => {
         switch (type) {

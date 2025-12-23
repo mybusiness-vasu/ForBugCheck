@@ -22,7 +22,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import { Plus, Search, Edit, Trash2, Eye, KeyRound, History } from 'lucide-react';
 import { format } from 'date-fns';
 import { Staff } from '@/types';
@@ -30,7 +30,6 @@ import { AuditHistoryDialog } from '@/components/common/AuditHistoryDialog';
 
 export default function StaffPage() {
   const { staff, addStaff, updateStaff, deleteStaff } = useData();
-  const { toast } = useToast();
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState('staff');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -110,42 +109,26 @@ export default function StaffPage() {
     e.preventDefault();
 
     if (!formData.fullName || !formData.phone || !formData.email || !formData.address || !formData.city) {
-      toast({
-        title: 'Validation Error',
-        description: 'Please fill in all required fields',
-        variant: 'destructive',
-      });
+      toast.error('Please fill in all required fields');
       return;
     }
 
     // Validate phone number is exactly 10 digits
     if (formData.phone.length !== 10 || !/^[0-9]{10}$/.test(formData.phone)) {
-      toast({
-        title: 'Validation Error',
-        description: 'Phone number must be exactly 10 digits',
-        variant: 'destructive',
-      });
+      toast.error('Phone number must be exactly 10 digits');
       return;
     }
 
     // Validate landline if provided (optional field)
     if (formData.landline && (formData.landline.length < 6 || formData.landline.length > 11 || !/^[0-9]+$/.test(formData.landline))) {
-      toast({
-        title: 'Validation Error',
-        description: 'Landline number must be 6-11 digits',
-        variant: 'destructive',
-      });
+      toast.error('Landline number must be 6-11 digits');
       return;
     }
 
     // Only require password for new staff and admin users
     if (!editingStaff && (formData.role === 'staff' || formData.role === 'admin')) {
       if (!formData.password || formData.password.length < 6) {
-        toast({
-          title: 'Validation Error',
-          description: 'Password must be at least 6 characters long',
-          variant: 'destructive',
-        });
+        toast.error('Password must be at least 6 characters long');
         return;
       }
     }
@@ -208,20 +191,13 @@ export default function StaffPage() {
     e.preventDefault();
 
     if (!newPassword || newPassword.length < 6) {
-      toast({
-        title: 'Validation Error',
-        description: 'Password must be at least 6 characters long',
-        variant: 'destructive',
-      });
+      toast.error('Password must be at least 6 characters long');
       return;
     }
 
     // TODO: Implement actual password reset logic with backend API
     // For now, just show success message
-    toast({
-      title: 'Password Reset',
-      description: `Password has been reset successfully for ${resettingStaff?.fullName}`,
-    });
+    toast.success(`Password has been reset successfully for ${resettingStaff?.fullName}`);
 
     setIsResetPasswordDialogOpen(false);
     setResettingStaff(null);

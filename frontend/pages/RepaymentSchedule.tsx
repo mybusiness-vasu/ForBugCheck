@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import {
     Select,
     SelectContent,
@@ -33,7 +33,6 @@ interface ScheduleItem {
 
 export default function RepaymentSchedule() {
     const { borrowers, loans, collections, staff, addCollection, repaymentMethods } = useData();
-    const { toast } = useToast();
     const location = useLocation();
     const [selectedBorrowerId, setSelectedBorrowerId] = useState('');
     const [selectedLoanId, setSelectedLoanId] = useState('');
@@ -187,11 +186,7 @@ export default function RepaymentSchedule() {
         if (!selectedLoan || !selectedInstallment) return;
 
         if (!paymentForm.amount) {
-            toast({
-                title: 'Error',
-                description: 'Please enter payment amount',
-                variant: 'destructive',
-            });
+            toast.error('Please enter payment amount');
             return;
         }
 
@@ -214,10 +209,7 @@ export default function RepaymentSchedule() {
             remarks: paymentForm.remarks,
         });
 
-        toast({
-            title: 'Success',
-            description: 'Payment recorded successfully',
-        });
+        toast.success('Payment recorded successfully');
 
         setIsPaymentDialogOpen(false);
         setSelectedInstallment(null);

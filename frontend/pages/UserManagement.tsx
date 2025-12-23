@@ -43,7 +43,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import { 
   Plus, 
   Search, 
@@ -108,7 +108,6 @@ const initialFormData: FormData = {
 export default function UserManagement() {
   const { user: currentUser } = useAuth();
   const navigate = useNavigate();
-  const { toast } = useToast();
   
   // State
   const [users, setUsers] = useState<User[]>([]);
@@ -136,14 +135,10 @@ export default function UserManagement() {
   // Redirect non-admins
   useEffect(() => {
     if (!isAdmin) {
-      toast({
-        title: 'Access Denied',
-        description: 'Only administrators can access user management',
-        variant: 'destructive',
-      });
+      toast.error('Only administrators can access user management');
       navigate('/');
     }
-  }, [isAdmin, navigate, toast]);
+  }, [isAdmin, navigate]);
   
   // Load users
   const loadUsers = async () => {
@@ -154,11 +149,7 @@ export default function UserManagement() {
         setUsers(response.data.data);
       }
     } catch (error: any) {
-      toast({
-        title: 'Error',
-        description: error.response?.data?.error?.message || 'Failed to load users',
-        variant: 'destructive',
-      });
+      toast.error(error.response?.data?.error?.message || 'Failed to load users');
     } finally {
       setLoading(false);
     }
@@ -247,10 +238,7 @@ export default function UserManagement() {
       });
       
       if (response.data?.success) {
-        toast({
-          title: 'Success',
-          description: 'User created successfully',
-        });
+        toast.success('User created successfully');
         setIsCreateDialogOpen(false);
         setFormData(initialFormData);
         loadUsers();
@@ -258,11 +246,7 @@ export default function UserManagement() {
     } catch (error: any) {
       const message = error.response?.data?.error?.message || 'Failed to create user';
       const details = error.response?.data?.error?.details;
-      toast({
-        title: 'Error',
-        description: details ? `${message}: ${details.join(', ')}` : message,
-        variant: 'destructive',
-      });
+      toast.error(details ? `${message}: ${details.join(', ')}` : message);
     }
   };
   
@@ -292,10 +276,7 @@ export default function UserManagement() {
       const response = await usersApi.update(selectedUser.id, updateData);
       
       if (response.data?.success) {
-        toast({
-          title: 'Success',
-          description: 'User updated successfully',
-        });
+        toast.success('User updated successfully');
         setIsEditDialogOpen(false);
         setSelectedUser(null);
         setFormData(initialFormData);
@@ -304,11 +285,7 @@ export default function UserManagement() {
     } catch (error: any) {
       const message = error.response?.data?.error?.message || 'Failed to update user';
       const details = error.response?.data?.error?.details;
-      toast({
-        title: 'Error',
-        description: details ? `${message}: ${details.join(', ')}` : message,
-        variant: 'destructive',
-      });
+      toast.error(details ? `${message}: ${details.join(', ')}` : message);
     }
   };
   
@@ -320,20 +297,13 @@ export default function UserManagement() {
       const response = await usersApi.delete(selectedUser.id);
       
       if (response.data?.success) {
-        toast({
-          title: 'Success',
-          description: 'User deleted successfully',
-        });
+        toast.success('User deleted successfully');
         setIsDeleteDialogOpen(false);
         setSelectedUser(null);
         loadUsers();
       }
     } catch (error: any) {
-      toast({
-        title: 'Error',
-        description: error.response?.data?.error?.message || 'Failed to delete user',
-        variant: 'destructive',
-      });
+      toast.error(error.response?.data?.error?.message || 'Failed to delete user');
     }
   };
   
@@ -342,11 +312,7 @@ export default function UserManagement() {
     if (!selectedUser || !newPassword) return;
     
     if (newPassword.length < 6) {
-      toast({
-        title: 'Error',
-        description: 'Password must be at least 6 characters',
-        variant: 'destructive',
-      });
+      toast.error('Password must be at least 6 characters');
       return;
     }
     
@@ -354,20 +320,13 @@ export default function UserManagement() {
       const response = await usersApi.resetPassword(selectedUser.id, newPassword);
       
       if (response.data?.success) {
-        toast({
-          title: 'Success',
-          description: 'Password reset successfully',
-        });
+        toast.success('Password reset successfully');
         setIsResetPasswordDialogOpen(false);
         setSelectedUser(null);
         setNewPassword('');
       }
     } catch (error: any) {
-      toast({
-        title: 'Error',
-        description: error.response?.data?.error?.message || 'Failed to reset password',
-        variant: 'destructive',
-      });
+      toast.error(error.response?.data?.error?.message || 'Failed to reset password');
     }
   };
   
@@ -377,18 +336,11 @@ export default function UserManagement() {
       const response = await usersApi.toggleStatus(user.id);
       
       if (response.data?.success) {
-        toast({
-          title: 'Success',
-          description: `User ${response.data.data.status === 'active' ? 'activated' : 'deactivated'} successfully`,
-        });
+        toast.success(`User ${response.data.data.status === 'active' ? 'activated' : 'deactivated'} successfully`);
         loadUsers();
       }
     } catch (error: any) {
-      toast({
-        title: 'Error',
-        description: error.response?.data?.error?.message || 'Failed to toggle user status',
-        variant: 'destructive',
-      });
+      toast.error(error.response?.data?.error?.message || 'Failed to toggle user status');
     }
   };
   

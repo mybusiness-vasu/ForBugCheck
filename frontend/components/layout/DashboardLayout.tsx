@@ -21,7 +21,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import { authApi } from '@/lib/api';
 
 export function DashboardLayout() {
@@ -32,64 +32,40 @@ export function DashboardLayout() {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isChangingPassword, setIsChangingPassword] = useState(false);
-  const { toast } = useToast();
 
   const handleChangePassword = async () => {
     // Validation
     if (!currentPassword || !newPassword || !confirmPassword) {
-      toast({
-        title: 'Error',
-        description: 'Please fill in all fields',
-        variant: 'destructive',
-      });
+      toast.error('Please fill in all fields');
       return;
     }
 
     if (newPassword.length < 6) {
-      toast({
-        title: 'Error',
-        description: 'New password must be at least 6 characters',
-        variant: 'destructive',
-      });
+      toast.error('New password must be at least 6 characters');
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      toast({
-        title: 'Error',
-        description: 'New passwords do not match',
-        variant: 'destructive',
-      });
+      toast.error('New passwords do not match');
       return;
     }
 
     if (currentPassword === newPassword) {
-      toast({
-        title: 'Error',
-        description: 'New password must be different from current password',
-        variant: 'destructive',
-      });
+      toast.error('New password must be different from current password');
       return;
     }
 
     setIsChangingPassword(true);
     try {
       await authApi.changePassword(user?.id || '', currentPassword, newPassword);
-      toast({
-        title: 'Success',
-        description: 'Password changed successfully',
-      });
+      toast.success('Password changed successfully');
       setChangePasswordOpen(false);
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
     } catch (error: any) {
       const message = error.response?.data?.message || 'Failed to change password';
-      toast({
-        title: 'Error',
-        description: message,
-        variant: 'destructive',
-      });
+      toast.error(message);
     } finally {
       setIsChangingPassword(false);
     }
@@ -101,36 +77,38 @@ export function DashboardLayout() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-950 dark:to-amber-900">
-        <div className="flex flex-col items-center gap-6">
-          {/* Gold Coin Logo */}
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-amber-50 via-white to-amber-100">
+        <div className="flex flex-col items-center gap-8">
+          {/* Gold Coin Logo with Premium Animation */}
           <div className="relative">
-            <div className="w-20 h-20 rounded-full flex items-center justify-center animate-pulse">
+            <div className="w-24 h-24 rounded-2xl flex items-center justify-center bg-gradient-to-br from-amber-400 to-amber-600 shadow-[0_8px_32px_-4px_hsl(38_80%_50%/0.4)] animate-pulse">
               <img
                 src="/logo-circular.png"
                 alt="Loading"
-                className="w-20 h-20 object-contain rounded-full drop-shadow-2xl"
+                className="w-20 h-20 object-contain rounded-xl"
               />
             </div>
             {/* Spinning ring around logo */}
-            <div className="absolute inset-0 rounded-full border-4 border-amber-500 border-t-transparent animate-spin" />
+            <div className="absolute -inset-2 rounded-2xl border-4 border-amber-400 border-t-transparent animate-spin" />
+            {/* Glow effect */}
+            <div className="absolute inset-0 rounded-2xl bg-amber-500/30 blur-xl -z-10 animate-pulse" />
           </div>
 
           {/* Loading text */}
-          <div className="text-center">
-            <p className="text-lg font-semibold text-amber-900 dark:text-amber-100 mb-2 flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-amber-600 animate-pulse" />
-              Loading Smart Small Finance
-              <Sparkles className="h-5 w-5 text-amber-600 animate-pulse" />
+          <div className="text-center space-y-2">
+            <p className="text-xl font-bold text-amber-900 flex items-center gap-3">
+              <Sparkles className="h-5 w-5 text-amber-500 animate-pulse" />
+              Smart Small Finance
+              <Sparkles className="h-5 w-5 text-amber-500 animate-pulse" />
             </p>
-            <p className="text-sm text-amber-700 dark:text-amber-300">Please wait...</p>
+            <p className="text-sm text-amber-700 font-medium">Loading your dashboard...</p>
           </div>
 
-          {/* Loading dots */}
+          {/* Premium Loading dots */}
           <div className="flex gap-2">
-            <div className="w-3 h-3 rounded-full bg-amber-500 animate-bounce" style={{ animationDelay: '0ms' }} />
-            <div className="w-3 h-3 rounded-full bg-amber-600 animate-bounce" style={{ animationDelay: '150ms' }} />
-            <div className="w-3 h-3 rounded-full bg-amber-700 animate-bounce" style={{ animationDelay: '300ms' }} />
+            <div className="w-3 h-3 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 animate-bounce shadow-md" style={{ animationDelay: '0ms' }} />
+            <div className="w-3 h-3 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 animate-bounce shadow-md" style={{ animationDelay: '150ms' }} />
+            <div className="w-3 h-3 rounded-full bg-gradient-to-r from-amber-600 to-amber-700 animate-bounce shadow-md" style={{ animationDelay: '300ms' }} />
           </div>
         </div>
       </div>
@@ -142,42 +120,42 @@ export function DashboardLayout() {
   }
 
   return (
-    <div className="min-h-screen flex bg-background">
+    <div className="min-h-screen flex bg-gradient-to-br from-amber-50/30 via-white to-amber-50/20">
       <Sidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} />
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Top Header Bar with User Greeting */}
-        <header className="h-14 border-b bg-card flex items-center justify-end px-6 shrink-0">
+        <header className="h-16 border-b border-amber-200/50 bg-white/80 backdrop-blur-xl flex items-center justify-end px-6 shrink-0 shadow-sm">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="flex items-center gap-3 hover:bg-accent rounded-lg px-3 py-2 transition-colors cursor-pointer outline-none">
-                <div className="w-9 h-9 rounded-full bg-amber-100 dark:bg-amber-900 flex items-center justify-center">
-                  <User className="h-5 w-5 text-amber-700 dark:text-amber-300" />
+              <button className="flex items-center gap-3 hover:bg-amber-50 rounded-xl px-4 py-2.5 transition-all duration-300 cursor-pointer outline-none border border-transparent hover:border-amber-200/50">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-md">
+                  <User className="h-5 w-5 text-white" />
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-medium text-foreground">
+                  <p className="text-sm font-semibold text-foreground">
                     Hello, {user?.fullName || 'User'}
                   </p>
-                  <p className="text-xs text-muted-foreground">
-                    Role: <span className="font-semibold capitalize">{user?.role || 'Unknown'}</span>
+                  <p className="text-xs text-amber-600 font-medium">
+                    <span className="capitalize">{user?.role || 'Unknown'}</span>
                   </p>
                 </div>
-                <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                <ChevronDown className="h-4 w-4 text-amber-500" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuItem onClick={() => setChangePasswordOpen(true)} className="cursor-pointer">
-                <KeyRound className="h-4 w-4 mr-2" />
+            <DropdownMenuContent align="end" className="w-52 rounded-xl border-amber-200/50 shadow-xl">
+              <DropdownMenuItem onClick={() => setChangePasswordOpen(true)} className="cursor-pointer rounded-lg py-2.5 focus:bg-amber-50">
+                <KeyRound className="h-4 w-4 mr-2 text-amber-600" />
                 Change Password
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-600 focus:text-red-600">
+              <DropdownMenuSeparator className="bg-amber-200/50" />
+              <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-600 focus:text-red-600 focus:bg-red-50 rounded-lg py-2.5">
                 <LogOut className="h-4 w-4 mr-2" />
                 Log Off
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </header>
-        <main className="flex-1 overflow-auto">
+        <main className="flex-1 overflow-auto bg-gradient-to-br from-amber-50/20 via-transparent to-amber-50/10">
           <Outlet />
         </main>
       </div>

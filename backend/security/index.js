@@ -4,7 +4,7 @@
  * AUTO-GENERATED FROM config/iam.yaml
  * DO NOT EDIT DIRECTLY - Edit iam.yaml and run: npm run build:iam
  * 
- * Generated: 2025-12-23T21:38:58.278Z
+ * Generated: 2025-12-23T22:34:42.350Z
  */
 
 // Re-export everything from submodules

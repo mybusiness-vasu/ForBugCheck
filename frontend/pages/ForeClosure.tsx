@@ -15,7 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import { ArrowLeft, AlertTriangle } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -24,7 +24,6 @@ export default function ForeClosure() {
   const [searchParams] = useSearchParams();
   const loanId = searchParams.get('loanId');
   const { loans, borrowers, closeLoan, updateBorrower, addCollection, updateLoan } = useData();
-  const { toast } = useToast();
 
   const loan = loans.find((l) => l.id === loanId);
   const borrower = borrowers.find((b) => b.id === loan?.borrowerId);
@@ -62,11 +61,7 @@ export default function ForeClosure() {
     e.preventDefault();
 
     if (!formData.closureType) {
-      toast({
-        title: 'Validation Error',
-        description: 'Please select a closure type',
-        variant: 'destructive',
-      });
+      toast.error('Please select a closure type');
       return;
     }
 
@@ -105,10 +100,7 @@ export default function ForeClosure() {
     // Close the loan
     closeLoan(loan.id);
 
-    toast({
-      title: 'Loan Foreclosed',
-      description: `Loan ${loan.loanNumber} has been foreclosed successfully`,
-    });
+    toast.success(`Loan ${loan.loanNumber} has been foreclosed successfully`);
 
     navigate('/loans');
   };

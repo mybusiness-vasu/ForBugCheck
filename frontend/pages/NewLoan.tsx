@@ -14,14 +14,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import { Calculator, Save, ArrowLeft } from 'lucide-react';
 
 export default function NewLoan() {
   const { borrowers, loanTypes, staff, addLoan, calculateEMI } = useData();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { toast } = useToast();
 
   const [formData, setFormData] = useState({
     borrowerId: '',
@@ -76,11 +75,7 @@ export default function NewLoan() {
     e.preventDefault();
 
     if (!formData.borrowerId || !formData.loanTypeId || !formData.principalAmount || !formData.tenure) {
-      toast({
-        title: 'Validation Error',
-        description: 'Please fill in all required fields',
-        variant: 'destructive',
-      });
+      toast.error('Please fill in all required fields');
       return;
     }
     
@@ -91,11 +86,7 @@ export default function NewLoan() {
         : selectedBorrower.foreClosureStatus === 'missing' 
         ? 'missing or absconded' 
         : 'inactive';
-      toast({
-        title: 'Cannot Create Loan',
-        description: `This borrower is marked as ${statusText}. New loans cannot be issued.`,
-        variant: 'destructive',
-      });
+      toast.error(`This borrower is marked as ${statusText}. New loans cannot be issued.`);
       return;
     }
 

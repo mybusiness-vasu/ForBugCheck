@@ -7,13 +7,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import { Save, ArrowLeft } from 'lucide-react';
 
 export default function NewCollection() {
   const { loans, staff, addCollection, repaymentMethods } = useData();
   const navigate = useNavigate();
-  const { toast } = useToast();
   const [searchParams] = useSearchParams();
   const preselectedLoanId = searchParams.get('loanId');
 
@@ -71,27 +70,19 @@ export default function NewCollection() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.loanId || !formData.collectedAmount) {
-      toast({ title: 'Error', description: 'Please fill required fields', variant: 'destructive' });
+      toast.error('Please fill required fields');
       return;
     }
 
     // Validate repayment method for non-cash payments
     if (formData.paymentMode !== 'cash' && !formData.repaymentMethodId) {
-      toast({
-        title: 'Error',
-        description: 'Please select a repayment method',
-        variant: 'destructive'
-      });
+      toast.error('Please select a repayment method');
       return;
     }
 
     // Validate transaction ID for non-cash payments
     if (formData.paymentMode !== 'cash' && !formData.transactionId) {
-      toast({
-        title: 'Error',
-        description: 'Transaction ID is required for non-cash payments',
-        variant: 'destructive'
-      });
+      toast.error('Transaction ID is required for non-cash payments');
       return;
     }
 

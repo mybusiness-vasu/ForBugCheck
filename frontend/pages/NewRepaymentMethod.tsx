@@ -7,13 +7,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import { Save, ArrowLeft } from 'lucide-react';
 
 export default function NewRepaymentMethod() {
     const { addRepaymentMethod } = useData();
     const navigate = useNavigate();
-    const { toast } = useToast();
 
     const [formData, setFormData] = useState({
         name: '',
@@ -30,11 +29,7 @@ export default function NewRepaymentMethod() {
 
         // Validation
         if (!formData.name || !formData.type) {
-            toast({
-                title: 'Error',
-                description: 'Please fill in all required fields',
-                variant: 'destructive',
-            });
+            toast.error('Please fill in all required fields');
             return;
         }
 
@@ -43,11 +38,7 @@ export default function NewRepaymentMethod() {
             // UPI requires account number and location
             if (formData.type === 'upi') {
                 if (!formData.accountNumber || !formData.branchLocation) {
-                    toast({
-                        title: 'Error',
-                        description: 'Account number and location are required for UPI',
-                        variant: 'destructive',
-                    });
+                    toast.error('Account number and location are required for UPI');
                     return;
                 }
             }
@@ -55,33 +46,21 @@ export default function NewRepaymentMethod() {
             // Bank transfer, cheque, custom require all bank details
             if (['bank_transfer', 'cheque', 'custom'].includes(formData.type)) {
                 if (!formData.receivingBank || !formData.accountNumber || !formData.branchLocation) {
-                    toast({
-                        title: 'Error',
-                        description: 'Bank details are required for this payment type',
-                        variant: 'destructive',
-                    });
+                    toast.error('Bank details are required for this payment type');
                     return;
                 }
             }
 
             // All non-cash require IFSC code
             if (!formData.ifscCode) {
-                toast({
-                    title: 'Error',
-                    description: 'IFSC Code is required for non-cash payment methods',
-                    variant: 'destructive',
-                });
+                toast.error('IFSC Code is required for non-cash payment methods');
                 return;
             }
 
             // Validate IFSC format (11 characters, alphanumeric)
             const ifscPattern = /^[A-Z]{4}0[A-Z0-9]{6}$/;
             if (!ifscPattern.test(formData.ifscCode.toUpperCase())) {
-                toast({
-                    title: 'Error',
-                    description: 'Invalid IFSC Code format (e.g., HDFC0001234)',
-                    variant: 'destructive',
-                });
+                toast.error('Invalid IFSC Code format (e.g., HDFC0001234)');
                 return;
             }
         }

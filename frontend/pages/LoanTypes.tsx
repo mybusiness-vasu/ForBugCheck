@@ -22,7 +22,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import { Plus, Edit, Trash2, History } from 'lucide-react';
 import { format } from 'date-fns';
 import { LoanType } from '@/types';
@@ -30,7 +30,6 @@ import { AuditHistoryDialog } from '@/components/common/AuditHistoryDialog';
 
 export default function LoanTypes() {
   const { loanTypes, addLoanType, updateLoanType, deleteLoanType } = useData();
-  const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingLoanType, setEditingLoanType] = useState<LoanType | null>(null);
   const [historyLoanType, setHistoryLoanType] = useState<LoanType | null>(null);
@@ -94,11 +93,7 @@ export default function LoanTypes() {
     e.preventDefault();
 
     if (!formData.name || !formData.interestRate) {
-      toast({
-        title: 'Validation Error',
-        description: 'Please fill in all required fields',
-        variant: 'destructive',
-      });
+      toast.error('Please fill in all required fields');
       return;
     }
 

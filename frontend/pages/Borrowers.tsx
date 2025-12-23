@@ -23,7 +23,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import { Plus, Search, Edit, Trash2, Eye, AlertTriangle, FileText, History } from 'lucide-react';
 import { format } from 'date-fns';
 import { Borrower } from '@/types';
@@ -31,7 +31,6 @@ import { AuditHistoryDialog } from '@/components/common/AuditHistoryDialog';
 
 export default function Borrowers() {
   const { borrowers, addBorrower, updateBorrower, deleteBorrower, loans, closeLoan, updateLoan } = useData();
-  const { toast } = useToast();
   const [search, setSearch] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
@@ -135,31 +134,19 @@ export default function Borrowers() {
     e.preventDefault();
 
     if (!formData.fullName || !formData.phone || !formData.govtId) {
-      toast({
-        title: 'Validation Error',
-        description: 'Please fill in all required fields',
-        variant: 'destructive',
-      });
+      toast.error('Please fill in all required fields');
       return;
     }
 
     // Validate phone number is exactly 10 digits
     if (formData.phone.length !== 10 || !/^[0-9]{10}$/.test(formData.phone)) {
-      toast({
-        title: 'Validation Error',
-        description: 'Phone number must be exactly 10 digits',
-        variant: 'destructive',
-      });
+      toast.error('Phone number must be exactly 10 digits');
       return;
     }
 
     // Validate landline if provided (optional field)
     if (formData.landline && (formData.landline.length < 6 || formData.landline.length > 11 || !/^[0-9]+$/.test(formData.landline))) {
-      toast({
-        title: 'Validation Error',
-        description: 'Landline number must be 6-11 digits',
-        variant: 'destructive',
-      });
+      toast.error('Landline number must be 6-11 digits');
       return;
     }
 
@@ -202,10 +189,7 @@ export default function Borrowers() {
             });
           }
           
-          toast({
-            title: 'Loans Updated',
-            description: `${activeLoans.length} active loan(s) marked as unrecoverable`,
-          });
+          toast.info(`${activeLoans.length} active loan(s) marked as unrecoverable`);
         }
       } else if (isBeingReactivated) {
         // If borrower is being reactivated, reopen their unrecoverable loans
@@ -224,10 +208,7 @@ export default function Borrowers() {
             });
           }
           
-          toast({
-            title: 'Loans Reactivated',
-            description: `${unrecoverableLoans.length} loan(s) restored to active status`,
-          });
+          toast.info(`${unrecoverableLoans.length} loan(s) restored to active status`);
         }
       }
       // Toast handled by DataContext updateBorrower

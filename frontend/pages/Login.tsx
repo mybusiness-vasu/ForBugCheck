@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
 import { Eye, EyeOff, LogIn, Sparkles, CheckCircle2, XCircle } from 'lucide-react';
 
 export default function Login() {
@@ -16,17 +16,12 @@ export default function Login() {
   const [loginStatus, setLoginStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const { login } = useAuth();
   const navigate = useNavigate();
-  const { toast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!username || !password) {
-      toast({
-        title: 'Error',
-        description: 'Please enter both username and password',
-        variant: 'destructive',
-      });
+      toast.error('Please enter both username and password');
       return;
     }
 
@@ -38,21 +33,14 @@ export default function Login() {
 
     if (success) {
       setLoginStatus('success');
-      toast({
-        title: 'Welcome!',
-        description: 'You have successfully logged in',
-      });
+      toast.success('Welcome! You have successfully logged in');
       // Delay navigation to show success animation
       setTimeout(() => {
         navigate('/dashboard');
       }, 800);
     } else {
       setLoginStatus('error');
-      toast({
-        title: 'Login Failed',
-        description: 'Invalid username or password',
-        variant: 'destructive',
-      });
+      toast.error('Invalid username or password');
       // Reset error state after animation
       setTimeout(() => {
         setLoginStatus('idle');
@@ -66,18 +54,15 @@ export default function Login() {
       <div className="absolute inset-0 bg-gradient-to-br from-amber-600 via-yellow-500 to-amber-700">
         {/* Animated Gold Coins Background - Full Screen */}
         <div
-          className="absolute inset-0 bg-cover bg-center opacity-50"
+          className="absolute inset-0 bg-cover bg-center"
           style={{
             backgroundImage: 'url(/gold-coins-bg.png)',
             animation: 'float 20s ease-in-out infinite',
           }}
         />
 
-        {/* Overlay Pattern */}
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmZmZmYiIGZpbGwtb3BhY2l0eT0iMC4wMyI+PHBhdGggZD0iTTM2IDM0djItSDI0di0yaDEyek0zNiAyNHYySDI0di0yaDEyeiIvPjwvZz48L2c+PC9zdmc+')] opacity-30" />
-
-        {/* Gradient Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-amber-900/50 via-transparent to-amber-900/30" />
+        {/* Subtle Gradient Overlay for text readability */}
+        <div className="absolute inset-0 bg-gradient-to-r from-amber-900/40 via-transparent to-white/80" />
       </div>
 
       {/* Content Container */}
@@ -138,8 +123,8 @@ export default function Login() {
         </div>
 
         {/* Right Panel - Login Form */}
-        <div className="flex-1 flex items-center justify-center p-8 bg-background/95 backdrop-blur-sm">
-          <Card className={`w-full max-w-md border-0 shadow-2xl transition-all duration-500 ${loginStatus === 'success' ? 'scale-105 ring-4 ring-green-500' :
+        <div className="flex-1 flex items-center justify-center p-8">
+          <Card className={`w-full max-w-md border-0 shadow-2xl transition-all duration-500 bg-white/90 backdrop-blur-md ${loginStatus === 'success' ? 'scale-105 ring-4 ring-green-500' :
               loginStatus === 'error' ? 'animate-shake ring-4 ring-red-500' :
                 ''
             }`}>
