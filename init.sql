@@ -195,3 +195,20 @@ CREATE TRIGGER trg_collection_number
 BEFORE INSERT ON collections
 FOR EACH ROW EXECUTE FUNCTION generate_collection_number();
 
+-- Generate staff employee code function
+CREATE OR REPLACE FUNCTION generate_employee_code()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.employee_code IS NULL OR NEW.employee_code = '' THEN
+        NEW.employee_code := 'EMP' || LPAD((SELECT COALESCE(MAX(CAST(SUBSTRING(employee_code FROM 4) AS INTEGER)), 0) + 1 FROM staff)::TEXT, 3, '0');
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Create trigger for staff
+DROP TRIGGER IF EXISTS trg_employee_code ON staff;
+CREATE TRIGGER trg_employee_code
+BEFORE INSERT ON staff
+FOR EACH ROW EXECUTE FUNCTION generate_employee_code();
+

@@ -503,12 +503,15 @@ router.post('/staff', async (req, res) => {
       ].filter(e => !req.body[e.field.replace(/([A-Z])/g, '_$1').toLowerCase()])));
     }
     
-    // Trigger will auto-generate employee_code, no need to manually create
+    // Generate employee_code manually (no trigger in DB)
+    const codeResult = await pool.query('SELECT COUNT(*) as count FROM staff');
+    const employeeCode = `EMP${String(parseInt(codeResult.rows[0].count) + 1).padStart(3, '0')}`;
+    
     const result = await pool.query(
-      `INSERT INTO staff (full_name, role, phone, landline, email, city, address, joining_date, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      `INSERT INTO staff (employee_code, full_name, role, phone, landline, email, city, address, joining_date, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING *`,
-      [fullName, role, phone, landline, email, city, address, joiningDate, status || 'active']
+      [employeeCode, fullName, role, phone, landline, email, city, address, joiningDate, status || 'active']
     );
     
     const row = result.rows[0];
