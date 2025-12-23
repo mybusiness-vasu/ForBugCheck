@@ -33,13 +33,14 @@ export default function RepaymentMethods() {
         }
     };
 
-    const handleDelete = (id: string, name: string) => {
+    const handleDelete = async (id: string, name: string) => {
         if (window.confirm(`Are you sure you want to delete "${name}"?`)) {
-            deleteRepaymentMethod(id);
-            toast({
-                title: 'Success',
-                description: 'Repayment method deleted successfully',
-            });
+            try {
+                await deleteRepaymentMethod(id);
+                // Toast handled by DataContext
+            } catch (error) {
+                // Error toast already handled by DataContext
+            }
         }
     };
 

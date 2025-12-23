@@ -58,7 +58,7 @@ export default function Borrowers() {
     city: '',
     state: '',
     pinCode: '',
-    foreClosureStatus: undefined as 'death' | 'missing' | 'other' | 'absconded' | 'defaulted' | undefined,
+    foreClosureStatus: 'active' as 'active' | 'death' | 'missing' | 'other' | 'absconded' | 'defaulted',
     foreClosureRemarks: '',
   });
 
@@ -89,7 +89,7 @@ export default function Borrowers() {
       city: '',
       state: '',
       pinCode: '',
-      foreClosureStatus: undefined,
+      foreClosureStatus: 'active',
       foreClosureRemarks: '',
     });
     setEditingBorrower(null);
@@ -122,7 +122,7 @@ export default function Borrowers() {
       city: borrower.city,
       state: borrower.state,
       pinCode: borrower.pinCode,
-      foreClosureStatus: borrower.foreClosureStatus || undefined,
+      foreClosureStatus: borrower.foreClosureStatus || 'active',
       foreClosureRemarks: borrower.foreClosureRemarks || '',
     });
     setIsDialogOpen(true);
@@ -162,11 +162,11 @@ export default function Borrowers() {
 
     if (editingBorrower) {
       // Check if borrower status is being changed to deceased or missing
-      const previousStatus = editingBorrower.foreClosureStatus;
+      const previousStatus = editingBorrower.foreClosureStatus || 'active';
       const newStatus = formData.foreClosureStatus;
       const isBeingMarkedDeceased = newStatus === 'death' && previousStatus !== 'death';
       const isBeingMarkedMissing = newStatus === 'missing' && previousStatus !== 'missing';
-      const isBeingReactivated = previousStatus && !newStatus; // Status changed from deceased/missing/other back to active
+      const isBeingReactivated = previousStatus !== 'active' && newStatus === 'active'; // Status changed from deceased/missing/other back to active
       
       // Update borrower first
       await updateBorrower(editingBorrower.id, formData);
@@ -390,11 +390,11 @@ export default function Borrowers() {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="foreClosureStatus">Borrower Status</Label>
+                        <Label htmlFor="foreClosureStatus">Borrower Status *</Label>
                         <Select
-                          value={formData.foreClosureStatus || 'active'}
-                          onValueChange={(value: string) =>
-                            setFormData({ ...formData, foreClosureStatus: value === 'active' ? undefined : value as 'absconded' | 'defaulted' })
+                          value={formData.foreClosureStatus}
+                          onValueChange={(value: 'active' | 'absconded' | 'defaulted') =>
+                            setFormData({ ...formData, foreClosureStatus: value })
                           }
                         >
                           <SelectTrigger>
@@ -406,7 +406,7 @@ export default function Borrowers() {
                             <SelectItem value="defaulted">Defaulted</SelectItem>
                           </SelectContent>
                         </Select>
-                        {formData.foreClosureStatus && (
+                        {formData.foreClosureStatus && formData.foreClosureStatus !== 'active' && (
                           <Alert variant="destructive" className="mt-2">
                             <AlertTriangle className="h-4 w-4" />
                             <AlertDescription className="text-xs">
@@ -635,11 +635,11 @@ export default function Borrowers() {
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="foreClosureStatus">Borrower Status</Label>
+                    <Label htmlFor="foreClosureStatus">Borrower Status *</Label>
                     <Select
-                      value={formData.foreClosureStatus || 'active'}
-                      onValueChange={(value: string) =>
-                        setFormData({ ...formData, foreClosureStatus: value === 'active' ? undefined : value as 'death' | 'missing' | 'other' })
+                      value={formData.foreClosureStatus}
+                      onValueChange={(value: 'active' | 'death' | 'missing' | 'other') =>
+                        setFormData({ ...formData, foreClosureStatus: value })
                       }
                     >
                       <SelectTrigger>
@@ -652,7 +652,7 @@ export default function Borrowers() {
                         <SelectItem value="other">Other</SelectItem>
                       </SelectContent>
                 </Select>
-                {formData.foreClosureStatus && (
+                {formData.foreClosureStatus && formData.foreClosureStatus !== 'active' && (
                   <Alert variant="destructive" className="mt-2">
                     <AlertTriangle className="h-4 w-4" />
                     <AlertDescription className="text-xs">

@@ -44,8 +44,8 @@ export default function NewLoan() {
   const selectedBorrower = borrowers.find((b) => b.id === formData.borrowerId);
   const selectedLoanType = loanTypes.find((lt) => lt.id === formData.loanTypeId);
   
-  // Filter out borrowers who are marked as deceased, missing, or other
-  const activeBorrowers = borrowers.filter((b) => !b.foreClosureStatus);
+  // Filter out borrowers who are marked as deceased, missing, or other (not active)
+  const activeBorrowers = borrowers.filter((b) => !b.foreClosureStatus || b.foreClosureStatus === 'active');
 
   useEffect(() => {
     if (selectedLoanType && formData.principalAmount && formData.tenure) {
@@ -72,7 +72,7 @@ export default function NewLoan() {
     }
   }, [formData.loanTypeId, formData.principalAmount, formData.tenure, selectedLoanType, calculateEMI]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!formData.borrowerId || !formData.loanTypeId || !formData.principalAmount || !formData.tenure) {
@@ -84,8 +84,8 @@ export default function NewLoan() {
       return;
     }
     
-    // Check if borrower is marked as deceased, missing, or other
-    if (selectedBorrower?.foreClosureStatus) {
+    // Check if borrower is marked as deceased, missing, or other (not active)
+    if (selectedBorrower?.foreClosureStatus && selectedBorrower.foreClosureStatus !== 'active') {
       const statusText = selectedBorrower.foreClosureStatus === 'death' 
         ? 'deceased' 
         : selectedBorrower.foreClosureStatus === 'missing' 
@@ -112,29 +112,32 @@ export default function NewLoan() {
       endDate.setMonth(endDate.getMonth() + Number(formData.tenure));
     }
 
-    addLoan({
-      borrowerId: formData.borrowerId,
-      borrowerName: selectedBorrower!.fullName,
-      loanTypeId: formData.loanTypeId,
-      loanTypeName: selectedLoanType!.name,
-      principalAmount: Number(formData.principalAmount),
-      interestRate: calculations.interestRate,
-      tenure: Number(formData.tenure),
-      repaymentFrequency: calculations.repaymentFrequency,
-      emiAmount: calculations.emiAmount,
-      totalInterest: calculations.totalInterest,
-      totalAmount: calculations.totalAmount,
-      processingFee: calculations.processingFee,
-      netDisbursed: calculations.netDisbursed,
-      disbursementDate,
-      startDate,
-      endDate,
-      status: 'active',
-      createdBy: user?.id || '1',
-    });
-
-    toast({ title: 'Success', description: 'Loan created successfully' });
-    navigate('/loans');
+    try {
+      await addLoan({
+        borrowerId: formData.borrowerId,
+        borrowerName: selectedBorrower!.fullName,
+        loanTypeId: formData.loanTypeId,
+        loanTypeName: selectedLoanType!.name,
+        principalAmount: Number(formData.principalAmount),
+        interestRate: calculations.interestRate,
+        tenure: Number(formData.tenure),
+        repaymentFrequency: calculations.repaymentFrequency,
+        emiAmount: calculations.emiAmount,
+        totalInterest: calculations.totalInterest,
+        totalAmount: calculations.totalAmount,
+        processingFee: calculations.processingFee,
+        netDisbursed: calculations.netDisbursed,
+        disbursementDate,
+        startDate,
+        endDate,
+        status: 'active',
+        createdBy: user?.id || '1',
+      });
+      // Toast handled by DataContext
+      navigate('/loans');
+    } catch (error) {
+      // Error toast already handled by DataContext
+    }
   };
 
   return (

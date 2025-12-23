@@ -405,30 +405,6 @@ const BorrowerReports = () => {
                         </span>
                       </td>
                       <td
-                        className="px-4 py-3 text-sm border-r border-border text-center cursor-pointer hover:bg-muted/50"
-                        onClick={() => addFilter('onTimePayments', row.onTimePayments, String(row.onTimePayments), true)}
-                      >
-                        <span className="text-green-600 dark:text-green-400 font-semibold">
-                          {row.onTimePayments}
-                        </span>
-                      </td>
-                      <td
-                        className="px-4 py-3 text-sm border-r border-border text-center cursor-pointer hover:bg-muted/50"
-                        onClick={() => addFilter('delayedPayments', row.delayedPayments, String(row.delayedPayments))}
-                      >
-                        <span className="text-orange-600 dark:text-orange-400 font-semibold">
-                          {row.delayedPayments}
-                        </span>
-                      </td>
-                      <td
-                        className="px-4 py-3 text-sm border-r border-border text-center cursor-pointer hover:bg-muted/50"
-                        onClick={() => addFilter('futureInstallments', row.futureInstallments, String(row.futureInstallments))}
-                      >
-                        <span className="text-blue-600 dark:text-blue-400 font-semibold">
-                          {row.futureInstallments}
-                        </span>
-                      </td>
-                      <td
                         className="px-4 py-3 text-sm border-r border-border cursor-pointer hover:bg-muted/50"
                         onClick={() => addFilter('expectedClosureDate', row.expectedClosureDate, format(new Date(row.expectedClosureDate), 'dd/MM/yyyy'))}
                       >

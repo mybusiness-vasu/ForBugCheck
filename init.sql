@@ -6,15 +6,26 @@ CREATE TABLE borrowers (
     code VARCHAR(20) UNIQUE NOT NULL,
     full_name VARCHAR(255) NOT NULL,
     display_name VARCHAR(100) NOT NULL,
-    gender VARCHAR(20) NOT NULL,
+    father_name VARCHAR(255),
+    borrower_type VARCHAR(20) DEFAULT 'individual',
+    gender VARCHAR(20),
     phone VARCHAR(20) NOT NULL,
+    landline VARCHAR(20),
     email VARCHAR(255),
     govt_id VARCHAR(50),
     pan VARCHAR(20),
+    gst_number VARCHAR(15),
+    primary_contact_name VARCHAR(255),
+    primary_contact_govt_id VARCHAR(50),
+    primary_contact_pan VARCHAR(20),
     address TEXT NOT NULL,
     city VARCHAR(100) NOT NULL,
     state VARCHAR(100) NOT NULL,
     pin_code VARCHAR(10) NOT NULL,
+    status VARCHAR(20) DEFAULT 'active',
+    status_remarks TEXT,
+    foreclosure_status VARCHAR(20) DEFAULT 'active',
+    foreclosure_remarks TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     created_by VARCHAR(50) NOT NULL
 );
@@ -24,6 +35,7 @@ CREATE TABLE loan_types (
     id SERIAL PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
     description TEXT,
+    borrower_type VARCHAR(20) DEFAULT 'individual',
     interest_rate DECIMAL(5,2) NOT NULL,
     min_amount DECIMAL(15,2) NOT NULL,
     max_amount DECIMAL(15,2) NOT NULL,
@@ -31,6 +43,7 @@ CREATE TABLE loan_types (
     max_tenure INTEGER NOT NULL,
     repayment_frequency VARCHAR(20) NOT NULL,
     processing_fee DECIMAL(5,2) NOT NULL,
+    late_payment_penalty DECIMAL(5,2) DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -41,7 +54,9 @@ CREATE TABLE staff (
     full_name VARCHAR(255) NOT NULL,
     role VARCHAR(50) NOT NULL,
     phone VARCHAR(20) NOT NULL,
+    landline VARCHAR(20),
     email VARCHAR(255),
+    city VARCHAR(100),
     address TEXT,
     joining_date DATE NOT NULL,
     status VARCHAR(20) DEFAULT 'active',
@@ -55,6 +70,7 @@ CREATE TABLE repayment_methods (
     type VARCHAR(50) NOT NULL,
     receiving_bank VARCHAR(255),
     account_number VARCHAR(50),
+    ifsc_code VARCHAR(20),
     branch_location VARCHAR(255),
     expected_realization_days INTEGER DEFAULT 0,
     is_active BOOLEAN DEFAULT true,
@@ -85,6 +101,9 @@ CREATE TABLE loans (
     status VARCHAR(20) DEFAULT 'active',
     total_paid DECIMAL(15,2) DEFAULT 0,
     remaining_balance DECIMAL(15,2) NOT NULL,
+    foreclosure_type VARCHAR(50),
+    foreclosure_date DATE,
+    foreclosure_remarks TEXT,
     created_by VARCHAR(50) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -105,6 +124,7 @@ CREATE TABLE collections (
     collected_amount DECIMAL(15,2) NOT NULL,
     balance_amount DECIMAL(15,2) DEFAULT 0,
     payment_mode VARCHAR(50) NOT NULL,
+    repayment_method_id INTEGER REFERENCES repayment_methods(id),
     transaction_id VARCHAR(100),
     realization_date DATE,
     remarks TEXT,
@@ -124,16 +144,16 @@ CREATE INDEX idx_staff_employee_code ON staff(employee_code);
 -- Insert initial demo data
 
 -- Borrowers
-INSERT INTO borrowers (code, full_name, display_name, gender, phone, email, govt_id, pan, address, city, state, pin_code, created_by, created_at) VALUES
-('BOR001', 'Prakash Sharma', 'Prakash', 'male', '9876543214', 'prakash@email.com', '1234-5678-9012', 'BMQPR2946K', '155, Nehru Nagar, Main Road', 'Madurai', 'Tamil Nadu', '625850', '1', '2025-12-15'),
-('BOR002', 'Hanisha Enterprises', 'Hanisha', 'other', '9876543215', NULL, '9876-5432-1098', 'BRJPK9386C', 'No.24, Vaniyambadi Taluk, Chinnavarikam Village', 'Vellore', 'Tamil Nadu', '600007', '1', '2025-07-04'),
-('BOR003', 'Sri Sai Traders', 'Sri Sai', 'other', '9876543220', NULL, '5555-6666-7777', 'BMQPS1234T', '46, NEEK Main Road, Sholavandhan', 'Madurai', 'Tamil Nadu', '625214', '1', '2025-09-10');
+INSERT INTO borrowers (code, full_name, display_name, father_name, borrower_type, gender, phone, email, govt_id, pan, address, city, state, pin_code, foreclosure_status, created_by, created_at) VALUES
+('BOR001', 'Prakash Sharma', 'Prakash', 'Ramesh Sharma', 'individual', 'male', '9876543214', 'prakash@email.com', '1234-5678-9012', 'BMQPR2946K', '155, Nehru Nagar, Main Road', 'Madurai', 'Tamil Nadu', '625850', 'active', '1', '2025-12-15'),
+('BOR002', 'Hanisha Enterprises', 'Hanisha', NULL, 'company', 'other', '9876543215', NULL, '9876-5432-1098', 'BRJPK9386C', 'No.24, Vaniyambadi Taluk, Chinnavarikam Village', 'Vellore', 'Tamil Nadu', '600007', 'active', '1', '2025-07-04'),
+('BOR003', 'Sri Sai Traders', 'Sri Sai', NULL, 'company', 'other', '9876543220', NULL, '5555-6666-7777', 'BMQPS1234T', '46, NEEK Main Road, Sholavandhan', 'Madurai', 'Tamil Nadu', '625214', 'active', '1', '2025-09-10');
 
 -- Loan Types
-INSERT INTO loan_types (name, description, interest_rate, min_amount, max_amount, min_tenure, max_tenure, repayment_frequency, processing_fee, created_at) VALUES
-('Business Loan', 'Short-term working capital for small businesses', 18.00, 10000.00, 500000.00, 3, 24, 'monthly', 2.00, '2025-12-09'),
-('Daily Collection Loan', 'Daily repayment micro loans for vendors', 24.00, 5000.00, 100000.00, 30, 100, 'daily', 1.50, '2025-12-16'),
-('Weekly Loan', 'Weekly repayment loans for regular earners', 20.00, 10000.00, 200000.00, 12, 52, 'weekly', 1.50, '2025-12-16');
+INSERT INTO loan_types (name, description, borrower_type, interest_rate, min_amount, max_amount, min_tenure, max_tenure, repayment_frequency, processing_fee, late_payment_penalty, created_at) VALUES
+('Business Loan', 'Short-term working capital for small businesses', 'individual', 18.00, 10000.00, 500000.00, 3, 24, 'monthly', 2.00, 2.00, '2025-12-09'),
+('Daily Collection Loan', 'Daily repayment micro loans for vendors', 'individual', 24.00, 5000.00, 100000.00, 30, 100, 'daily', 1.50, 1.00, '2025-12-16'),
+('Weekly Loan', 'Weekly repayment loans for regular earners', 'individual', 20.00, 10000.00, 200000.00, 12, 52, 'weekly', 1.50, 1.50, '2025-12-16');
 
 -- Staff
 INSERT INTO staff (employee_code, full_name, role, phone, email, address, joining_date, status) VALUES
@@ -144,11 +164,11 @@ INSERT INTO staff (employee_code, full_name, role, phone, email, address, joinin
 ('EMP005', 'Venkat P', 'staff', '9876543224', 'venkat@microfinance.com', 'Salem', '2024-05-15', 'active');
 
 -- Repayment Methods
-INSERT INTO repayment_methods (name, type, receiving_bank, account_number, branch_location, expected_realization_days, is_active, created_by) VALUES
-('Cash Payment', 'cash', NULL, NULL, NULL, 0, true, '1'),
-('UPI Payment', 'upi', NULL, NULL, NULL, 0, true, '1'),
-('HDFC Bank Transfer', 'bank_transfer', 'HDFC Bank', '50200012345678', 'Chennai Anna Nagar', 1, true, '1'),
-('ICICI Cheque', 'cheque', 'ICICI Bank', '000405001234', 'Madurai Main Branch', 2, true, '1');
+INSERT INTO repayment_methods (name, type, receiving_bank, account_number, ifsc_code, branch_location, expected_realization_days, is_active, created_by) VALUES
+('Cash Payment', 'cash', NULL, NULL, NULL, NULL, 0, true, '1'),
+('UPI Payment', 'upi', NULL, NULL, NULL, NULL, 0, true, '1'),
+('HDFC Bank Transfer', 'bank_transfer', 'HDFC Bank', '50200012345678', 'HDFC0001234', 'Chennai Anna Nagar', 1, true, '1'),
+('ICICI Cheque', 'cheque', 'ICICI Bank', '000405001234', 'ICIC0001234', 'Madurai Main Branch', 2, true, '1');
 
 -- Loans
 INSERT INTO loans (loan_number, borrower_id, borrower_name, loan_type_id, loan_type_name, principal_amount, interest_rate, tenure, repayment_frequency, emi_amount, total_interest, total_amount, processing_fee, net_disbursed, disbursement_date, start_date, end_date, status, total_paid, remaining_balance, created_by, created_at) VALUES
@@ -211,4 +231,21 @@ DROP TRIGGER IF EXISTS trg_employee_code ON staff;
 CREATE TRIGGER trg_employee_code
 BEFORE INSERT ON staff
 FOR EACH ROW EXECUTE FUNCTION generate_employee_code();
+
+-- Generate borrower code function
+CREATE OR REPLACE FUNCTION generate_borrower_code()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.code IS NULL OR NEW.code = '' THEN
+        NEW.code := 'BOR' || LPAD((SELECT COALESCE(MAX(CAST(SUBSTRING(code FROM 4) AS INTEGER)), 0) + 1 FROM borrowers)::TEXT, 3, '0');
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Create trigger for borrowers
+DROP TRIGGER IF EXISTS trg_borrower_code ON borrowers;
+CREATE TRIGGER trg_borrower_code
+BEFORE INSERT ON borrowers
+FOR EACH ROW EXECUTE FUNCTION generate_borrower_code();
 

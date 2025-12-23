@@ -104,7 +104,7 @@ export default function StaffPage() {
     setIsDialogOpen(true);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!formData.fullName || !formData.phone || !formData.email || !formData.address || !formData.city) {
@@ -164,21 +164,35 @@ export default function StaffPage() {
     }
 
     if (editingStaff) {
-      updateStaff(editingStaff.id, staffData);
-      toast({ title: 'Success', description: `${formData.role === 'staff' ? 'Staff' : 'Admin'} updated successfully` });
+      try {
+        await updateStaff(editingStaff.id, staffData);
+        // Toast handled by DataContext
+      } catch (error) {
+        // Error toast already handled by DataContext
+        return;
+      }
     } else {
-      addStaff(staffData);
-      toast({ title: 'Success', description: `${formData.role === 'staff' ? 'Staff' : 'Admin'} added successfully. User must change password on first login.` });
+      try {
+        await addStaff(staffData);
+        // Toast handled by DataContext
+      } catch (error) {
+        // Error toast already handled by DataContext
+        return;
+      }
     }
 
     setIsDialogOpen(false);
     resetForm();
   };
 
-  const handleDelete = (staffMember: Staff) => {
+  const handleDelete = async (staffMember: Staff) => {
     if (confirm(`Are you sure you want to delete ${staffMember.fullName}?`)) {
-      deleteStaff(staffMember.id);
-      toast({ title: 'Deleted', description: `${staffMember.role === 'staff' ? 'Staff' : 'Admin'} removed successfully` });
+      try {
+        await deleteStaff(staffMember.id);
+        // Toast handled by DataContext
+      } catch (error) {
+        // Error toast already handled by DataContext
+      }
     }
   };
 

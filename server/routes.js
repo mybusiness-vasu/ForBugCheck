@@ -67,6 +67,21 @@ router.post('/borrowers', async (req, res) => {
       return sendResponse(res, validationErrorResponse(validation.getErrors()));
     }
     
+    // Borrower status is mandatory - default to 'active' if not provided
+    const borrowerStatus = status || 'active';
+    
+    // Gender is mandatory - default to 'other' for company borrowers or if not provided
+    const borrowerGender = gender || (borrowerType === 'company' ? 'other' : 'male');
+    
+    // Display name defaults to full name if not provided
+    const borrowerDisplayName = displayName || fullName || '';
+    
+    // Other optional field defaults
+    const borrowerAddress = address || '';
+    const borrowerCity = city || '';
+    const borrowerState = state || '';
+    const borrowerPinCode = pinCode || '';
+    
     // Check for existing phone
     if (phone) {
       const existingPhone = await pool.query('SELECT id FROM borrowers WHERE phone = $1', [phone]);
@@ -90,9 +105,9 @@ router.post('/borrowers', async (req, res) => {
                               foreclosure_status, foreclosure_remarks, created_by)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
        RETURNING *`,
-      [code, fullName, displayName, fatherName, borrowerType || 'individual', gender, phone, landline,
+      [code, fullName, borrowerDisplayName, fatherName, borrowerType || 'individual', borrowerGender, phone, landline,
        email, govtId, pan, gstNumber, primaryContactName, primaryContactGovtId, primaryContactPan,
-       address, city, state, pinCode, status || 'active', statusRemarks,
+       borrowerAddress, borrowerCity, borrowerState, borrowerPinCode, borrowerStatus, statusRemarks,
        foreClosureStatus, foreClosureRemarks, createdBy || '1']
     );
     

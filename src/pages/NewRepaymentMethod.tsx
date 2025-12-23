@@ -25,7 +25,7 @@ export default function NewRepaymentMethod() {
         expectedRealizationDays: '1',
     });
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
         // Validation
@@ -86,23 +86,22 @@ export default function NewRepaymentMethod() {
             }
         }
 
-        addRepaymentMethod({
-            name: formData.name,
-            type: formData.type,
-            receivingBank: formData.receivingBank || undefined,
-            accountNumber: formData.accountNumber || undefined,
-            ifscCode: formData.ifscCode ? formData.ifscCode.toUpperCase() : undefined,
-            branchLocation: formData.branchLocation || undefined,
-            expectedRealizationDays: parseInt(formData.expectedRealizationDays),
-            isActive: true,
-        });
-
-        toast({
-            title: 'Success',
-            description: 'Repayment method added successfully',
-        });
-
-        navigate('/repayment-methods');
+        try {
+            await addRepaymentMethod({
+                name: formData.name,
+                type: formData.type,
+                receivingBank: formData.receivingBank || undefined,
+                accountNumber: formData.accountNumber || undefined,
+                ifscCode: formData.ifscCode ? formData.ifscCode.toUpperCase() : undefined,
+                branchLocation: formData.branchLocation || undefined,
+                expectedRealizationDays: parseInt(formData.expectedRealizationDays),
+                isActive: true,
+            });
+            // Toast handled by DataContext
+            navigate('/repayment-methods');
+        } catch (error) {
+            // Error toast already handled by DataContext
+        }
     };
 
     const requiresBankDetails = ['bank_transfer', 'cheque', 'custom'].includes(formData.type);

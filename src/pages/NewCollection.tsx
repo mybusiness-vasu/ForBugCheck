@@ -68,7 +68,7 @@ export default function NewCollection() {
     }));
   }, [formData.paymentMode, formData.repaymentMethodId, formData.collectionDate, repaymentMethods]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.loanId || !formData.collectedAmount) {
       toast({ title: 'Error', description: 'Please fill required fields', variant: 'destructive' });
@@ -98,27 +98,30 @@ export default function NewCollection() {
     const loan = loans.find((l) => l.id === formData.loanId)!;
     const collected = Number(formData.collectedAmount);
 
-    addCollection({
-      loanId: loan.id,
-      loanNumber: loan.loanNumber,
-      borrowerId: loan.borrowerId,
-      borrowerName: loan.borrowerName,
-      borrowerPhone: '9876543214',
-      collectionDate: new Date(formData.collectionDate),
-      payDate: new Date(formData.collectionDate),
-      installmentNumber: Math.ceil((loan.totalPaid + collected) / loan.emiAmount),
-      expectedAmount: loan.emiAmount,
-      collectedAmount: collected,
-      balanceAmount: loan.emiAmount - collected,
-      paymentMode: formData.paymentMode,
-      transactionId: formData.paymentMode !== 'cash' ? formData.transactionId : undefined,
-      realizationDate: formData.paymentMode !== 'cash' ? new Date(formData.realizationDate) : undefined,
-      repaymentMethodId: formData.paymentMode !== 'cash' ? formData.repaymentMethodId : undefined,
-      remarks: formData.remarks,
-    });
-
-    toast({ title: 'Success', description: 'Collection recorded successfully' });
-    navigate('/collections');
+    try {
+      await addCollection({
+        loanId: loan.id,
+        loanNumber: loan.loanNumber,
+        borrowerId: loan.borrowerId,
+        borrowerName: loan.borrowerName,
+        borrowerPhone: '9876543214',
+        collectionDate: new Date(formData.collectionDate),
+        payDate: new Date(formData.collectionDate),
+        installmentNumber: Math.ceil((loan.totalPaid + collected) / loan.emiAmount),
+        expectedAmount: loan.emiAmount,
+        collectedAmount: collected,
+        balanceAmount: loan.emiAmount - collected,
+        paymentMode: formData.paymentMode,
+        transactionId: formData.paymentMode !== 'cash' ? formData.transactionId : undefined,
+        realizationDate: formData.paymentMode !== 'cash' ? new Date(formData.realizationDate) : undefined,
+        repaymentMethodId: formData.paymentMode !== 'cash' ? formData.repaymentMethodId : undefined,
+        remarks: formData.remarks,
+      });
+      // Toast handled by DataContext
+      navigate('/collections');
+    } catch (error) {
+      // Error toast already handled by DataContext
+    }
   };
 
   return (

@@ -87,7 +87,7 @@ export default function LoanTypes() {
     setIsDialogOpen(true);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!formData.name || !formData.interestRate) {
@@ -113,21 +113,35 @@ export default function LoanTypes() {
     };
 
     if (editingLoanType) {
-      updateLoanType(editingLoanType.id, data);
-      toast({ title: 'Success', description: 'Loan type updated successfully' });
+      try {
+        await updateLoanType(editingLoanType.id, data);
+        // Toast handled by DataContext
+      } catch (error) {
+        // Error toast already handled by DataContext
+        return;
+      }
     } else {
-      addLoanType(data);
-      toast({ title: 'Success', description: 'Loan type added successfully' });
+      try {
+        await addLoanType(data);
+        // Toast handled by DataContext
+      } catch (error) {
+        // Error toast already handled by DataContext
+        return;
+      }
     }
 
     setIsDialogOpen(false);
     resetForm();
   };
 
-  const handleDelete = (loanType: LoanType) => {
+  const handleDelete = async (loanType: LoanType) => {
     if (confirm(`Are you sure you want to delete "${loanType.name}"?`)) {
-      deleteLoanType(loanType.id);
-      toast({ title: 'Deleted', description: 'Loan type removed successfully' });
+      try {
+        await deleteLoanType(loanType.id);
+        // Toast handled by DataContext
+      } catch (error) {
+        // Error toast already handled by DataContext
+      }
     }
   };
 

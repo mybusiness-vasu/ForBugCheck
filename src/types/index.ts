@@ -29,9 +29,11 @@ export interface Borrower {
   city: string;
   state: string;
   pinCode: string;
-  status?: 'active' | 'inactive' | 'blocked' | 'defaulter';
+  status?: 'active' | 'inactive';
   statusRemarks?: string;
   statusDate?: Date;
+  foreClosureStatus?: 'active' | 'death' | 'missing' | 'other' | 'absconded' | 'defaulted';
+  foreClosureRemarks?: string;
   createdAt: Date;
   createdBy: string;
 }
