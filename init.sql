@@ -161,12 +161,17 @@ INSERT INTO loan_types (name, description, borrower_type, interest_rate, min_amo
 ('Weekly Loan', 'Weekly repayment loans for regular earners', 'individual', 20.00, 10000.00, 200000.00, 12, 52, 'weekly', 1.50, 1.50, '2025-12-16');
 
 -- Staff (includes city and landline columns)
-INSERT INTO staff (employee_code, full_name, role, phone, landline, email, city, address, joining_date, status) VALUES
-('EMP001', 'Ravi Kumar', 'staff', '9876543211', NULL, 'ravi@microfinance.com', 'Chennai', '123 Main Street, T Nagar', '2024-01-15', 'active'),
-('EMP002', 'Priya Devi', 'staff', '9876543221', '04422334455', 'priya@microfinance.com', 'Chennai', '45 Anna Nagar East', '2024-02-20', 'active'),
-('EMP003', 'Kumar S', 'staff', '9876543222', NULL, 'kumar@microfinance.com', 'Madurai', '67 Meenakshi Street', '2024-03-10', 'active'),
-('EMP004', 'Lakshmi R', 'staff', '9876543223', '04224556677', 'lakshmi@microfinance.com', 'Coimbatore', '89 RS Puram Main Road', '2024-04-01', 'active'),
-('EMP005', 'Venkat P', 'staff', '9876543224', NULL, 'venkat@microfinance.com', 'Salem', '12 Five Roads Junction', '2024-05-15', 'active');
+-- First insert the admin user with username and password
+INSERT INTO staff (employee_code, full_name, role, phone, landline, email, city, address, joining_date, status, username, password_hash) VALUES
+('EMP000', 'System Administrator', 'admin', '9876543210', NULL, 'admin@microfinance.com', 'Chennai', 'Head Office', '2024-01-01', 'active', 'admin', 'admin123');
+
+-- Then insert regular staff members
+INSERT INTO staff (employee_code, full_name, role, phone, landline, email, city, address, joining_date, status, username, password_hash) VALUES
+('EMP001', 'Ravi Kumar', 'staff', '9876543211', NULL, 'ravi@microfinance.com', 'Chennai', '123 Main Street, T Nagar', '2024-01-15', 'active', 'ravikumar', 'staff123'),
+('EMP002', 'Priya Devi', 'staff', '9876543221', '04422334455', 'priya@microfinance.com', 'Chennai', '45 Anna Nagar East', '2024-02-20', 'active', 'priyadevi', 'staff123'),
+('EMP003', 'Kumar S', 'staff', '9876543222', NULL, 'kumar@microfinance.com', 'Madurai', '67 Meenakshi Street', '2024-03-10', 'active', 'kumars', 'staff123'),
+('EMP004', 'Lakshmi R', 'staff', '9876543223', '04224556677', 'lakshmi@microfinance.com', 'Coimbatore', '89 RS Puram Main Road', '2024-04-01', 'active', 'lakshmiri', 'staff123'),
+('EMP005', 'Venkat P', 'staff', '9876543224', NULL, 'venkat@microfinance.com', 'Salem', '12 Five Roads Junction', '2024-05-15', 'active', 'venkatp', 'staff123');
 
 -- Repayment Methods
 INSERT INTO repayment_methods (name, type, receiving_bank, account_number, ifsc_code, branch_location, expected_realization_days, is_active, created_by) VALUES
@@ -292,7 +297,5 @@ COMMENT ON COLUMN audit_logs.old_values IS 'Previous state of the entity (for UP
 COMMENT ON COLUMN audit_logs.new_values IS 'New state of the entity (for CREATE/UPDATE)';
 COMMENT ON COLUMN audit_logs.changes IS 'Summary of changed fields with old and new values';
 
--- Update existing staff with login credentials
-UPDATE staff SET username = 'admin', password_hash = 'admin123', role = 'admin' WHERE employee_code = 'EMP001';
-UPDATE staff SET username = 'staff1', password_hash = 'staff123' WHERE employee_code = 'EMP002';
+-- Set username for any staff that don't have one yet
 UPDATE staff SET username = LOWER(REPLACE(full_name, ' ', '')), password_hash = 'staff123' WHERE username IS NULL;
