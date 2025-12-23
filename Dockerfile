@@ -21,6 +21,10 @@ RUN npm ci --legacy-peer-deps --strict-ssl=false
 # Copy all application files
 COPY . .
 
+# Build IAM configuration (YAML -> JS)
+# Edit config/iam.yaml BEFORE building to customize per-customer
+RUN npm run build:iam
+
 # Build the frontend with API URL baked in
 ARG VITE_API_URL=/api
 ENV VITE_API_URL=${VITE_API_URL}

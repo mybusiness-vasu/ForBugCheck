@@ -1,0 +1,1157 @@
+# =============================================================================
+# CANONICAL IAM CONFIGURATION
+# =============================================================================
+# This file is the SINGLE SOURCE OF TRUTH for all access control.
+# Edit this file BEFORE building the Docker image.
+# All permissions, roles, users, UI visibility, and backend rules are defined here.
+# =============================================================================
+
+version: "1.0"
+application: "microfinance"
+build_date: "2025-12-24"
+
+# =============================================================================
+# PERMISSIONS
+# =============================================================================
+# Every permission is atomic: one concrete action.
+# Format: <domain>.<resource>.<action>
+# Each permission MUST define:
+#   - description: human-readable explanation
+#   - risk_level: critical | high | medium | low
+#   - backend: list of API operations enabled
+#   - ui: list of UI elements enabled
+# =============================================================================
+
+permissions:
+
+  # ---------------------------------------------------------------------------
+  # ADMIN DOMAIN
+  # ---------------------------------------------------------------------------
+  admin.system.configure:
+    description: "Configure system-wide settings"
+    risk_level: critical
+    backend:
+      - endpoint: "PUT /api/settings"
+        action: "update_system_settings"
+      - endpoint: "GET /api/settings"
+        action: "read_system_settings"
+    ui:
+      - route: "/settings"
+        element: "settings_page"
+      - component: "SystemSettingsForm"
+        visibility: true
+
+  # ---------------------------------------------------------------------------
+  # USER DOMAIN
+  # ---------------------------------------------------------------------------
+  user.account.create:
+    description: "Create new user accounts"
+    risk_level: high
+    backend:
+      - endpoint: "POST /api/staff"
+        action: "create_user"
+    ui:
+      - route: "/staff/new"
+        element: "new_staff_page"
+      - component: "NewStaffButton"
+        visibility: true
+      - component: "StaffCreateForm"
+        visibility: true
+
+  user.account.read:
+    description: "View all user accounts"
+    risk_level: low
+    backend:
+      - endpoint: "GET /api/staff"
+        action: "list_users"
+      - endpoint: "GET /api/staff/:id"
+        action: "read_user"
+    ui:
+      - route: "/staff"
+        element: "staff_list_page"
+      - component: "StaffTable"
+        visibility: true
+      - component: "StaffNavLink"
+        visibility: true
+
+  user.account.read_self:
+    description: "View own user profile"
+    risk_level: low
+    backend:
+      - endpoint: "GET /api/staff/me"
+        action: "read_own_profile"
+      - endpoint: "GET /api/staff/:id"
+        action: "read_user"
+        condition: "user.id === params.id"
+    ui:
+      - route: "/profile"
+        element: "profile_page"
+      - component: "ProfileCard"
+        visibility: true
+
+  user.account.update:
+    description: "Update any user account"
+    risk_level: high
+    backend:
+      - endpoint: "PUT /api/staff/:id"
+        action: "update_user"
+      - endpoint: "PATCH /api/staff/:id"
+        action: "partial_update_user"
+    ui:
+      - component: "EditStaffButton"
+        visibility: true
+      - component: "StaffEditForm"
+        visibility: true
+
+  user.account.update_self:
+    description: "Update own user profile"
+    risk_level: low
+    backend:
+      - endpoint: "PUT /api/staff/:id"
+        action: "update_user"
+        condition: "user.id === params.id"
+      - endpoint: "PATCH /api/staff/:id"
+        action: "partial_update_user"
+        condition: "user.id === params.id"
+    ui:
+      - component: "EditOwnProfileButton"
+        visibility: true
+      - component: "ProfileEditForm"
+        visibility: true
+
+  user.account.deactivate:
+    description: "Deactivate user accounts"
+    risk_level: high
+    backend:
+      - endpoint: "POST /api/staff/:id/deactivate"
+        action: "deactivate_user"
+      - endpoint: "PATCH /api/staff/:id"
+        action: "set_user_inactive"
+    ui:
+      - component: "DeactivateUserButton"
+        visibility: true
+
+  user.account.delete:
+    description: "Permanently delete user accounts"
+    risk_level: critical
+    backend:
+      - endpoint: "DELETE /api/staff/:id"
+        action: "delete_user"
+    ui:
+      - component: "DeleteStaffButton"
+        visibility: true
+      - component: "DeleteConfirmDialog"
+        visibility: true
+
+  user.password.reset:
+    description: "Reset any user's password"
+    risk_level: high
+    backend:
+      - endpoint: "POST /api/staff/:id/reset-password"
+        action: "reset_user_password"
+    ui:
+      - component: "ResetPasswordButton"
+        visibility: true
+
+  user.password.change_self:
+    description: "Change own password"
+    risk_level: medium
+    backend:
+      - endpoint: "POST /api/staff/me/change-password"
+        action: "change_own_password"
+      - endpoint: "POST /api/staff/:id/change-password"
+        action: "change_password"
+        condition: "user.id === params.id"
+    ui:
+      - component: "ChangePasswordButton"
+        visibility: true
+      - component: "ChangePasswordForm"
+        visibility: true
+
+  user.password.force_change:
+    description: "Force user to change password on next login"
+    risk_level: medium
+    backend:
+      - endpoint: "POST /api/staff/:id/force-password-change"
+        action: "force_password_change"
+    ui:
+      - component: "ForcePasswordChangeButton"
+        visibility: true
+
+  user.auth.lock:
+    description: "Lock user accounts"
+    risk_level: high
+    backend:
+      - endpoint: "POST /api/staff/:id/lock"
+        action: "lock_user_account"
+    ui:
+      - component: "LockAccountButton"
+        visibility: true
+
+  user.auth.unlock:
+    description: "Unlock user accounts"
+    risk_level: high
+    backend:
+      - endpoint: "POST /api/staff/:id/unlock"
+        action: "unlock_user_account"
+    ui:
+      - component: "UnlockAccountButton"
+        visibility: true
+
+  user.role.assign:
+    description: "Assign roles to users"
+    risk_level: critical
+    backend:
+      - endpoint: "PUT /api/staff/:id/role"
+        action: "assign_role"
+      - endpoint: "POST /api/staff/:id/roles"
+        action: "add_role"
+    ui:
+      - component: "RoleAssignDropdown"
+        visibility: true
+      - component: "ChangeRoleButton"
+        visibility: true
+
+  user.role.revoke:
+    description: "Revoke roles from users"
+    risk_level: critical
+    backend:
+      - endpoint: "DELETE /api/staff/:id/roles/:role"
+        action: "revoke_role"
+    ui:
+      - component: "RevokeRoleButton"
+        visibility: true
+
+  user.permission.view:
+    description: "View permission assignments"
+    risk_level: low
+    backend:
+      - endpoint: "GET /api/staff/:id/permissions"
+        action: "list_user_permissions"
+      - endpoint: "GET /api/roles/:role/permissions"
+        action: "list_role_permissions"
+    ui:
+      - component: "PermissionsViewer"
+        visibility: true
+
+  # ---------------------------------------------------------------------------
+  # BORROWER DOMAIN
+  # ---------------------------------------------------------------------------
+  borrower.profile.create:
+    description: "Create new borrower profiles"
+    risk_level: medium
+    backend:
+      - endpoint: "POST /api/borrowers"
+        action: "create_borrower"
+    ui:
+      - route: "/borrowers/new"
+        element: "new_borrower_page"
+      - component: "NewBorrowerButton"
+        visibility: true
+      - component: "BorrowerCreateForm"
+        visibility: true
+
+  borrower.profile.read:
+    description: "View borrower profiles"
+    risk_level: low
+    backend:
+      - endpoint: "GET /api/borrowers"
+        action: "list_borrowers"
+      - endpoint: "GET /api/borrowers/:id"
+        action: "read_borrower"
+    ui:
+      - route: "/borrowers"
+        element: "borrowers_list_page"
+      - route: "/borrowers/:id"
+        element: "borrower_detail_page"
+      - component: "BorrowersNavLink"
+        visibility: true
+      - component: "BorrowerTable"
+        visibility: true
+      - component: "BorrowerCard"
+        visibility: true
+
+  borrower.profile.update:
+    description: "Update borrower profiles"
+    risk_level: medium
+    backend:
+      - endpoint: "PUT /api/borrowers/:id"
+        action: "update_borrower"
+      - endpoint: "PATCH /api/borrowers/:id"
+        action: "partial_update_borrower"
+    ui:
+      - route: "/borrowers/:id/edit"
+        element: "edit_borrower_page"
+      - component: "EditBorrowerButton"
+        visibility: true
+      - component: "BorrowerEditForm"
+        visibility: true
+
+  borrower.profile.delete:
+    description: "Delete borrower profiles"
+    risk_level: high
+    backend:
+      - endpoint: "DELETE /api/borrowers/:id"
+        action: "delete_borrower"
+    ui:
+      - component: "DeleteBorrowerButton"
+        visibility: true
+
+  borrower.status.update:
+    description: "Change borrower status"
+    risk_level: medium
+    backend:
+      - endpoint: "PUT /api/borrowers/:id/status"
+        action: "update_borrower_status"
+      - endpoint: "POST /api/borrowers/:id/activate"
+        action: "activate_borrower"
+      - endpoint: "POST /api/borrowers/:id/deactivate"
+        action: "deactivate_borrower"
+    ui:
+      - component: "BorrowerStatusDropdown"
+        visibility: true
+      - component: "ActivateBorrowerButton"
+        visibility: true
+      - component: "DeactivateBorrowerButton"
+        visibility: true
+
+  # ---------------------------------------------------------------------------
+  # LOAN DOMAIN
+  # ---------------------------------------------------------------------------
+  loan.application.create:
+    description: "Create new loan applications"
+    risk_level: medium
+    backend:
+      - endpoint: "POST /api/loans"
+        action: "create_loan"
+    ui:
+      - route: "/loans/new"
+        element: "new_loan_page"
+      - component: "NewLoanButton"
+        visibility: true
+      - component: "LoanCreateForm"
+        visibility: true
+
+  loan.application.read:
+    description: "View loan applications"
+    risk_level: low
+    backend:
+      - endpoint: "GET /api/loans"
+        action: "list_loans"
+      - endpoint: "GET /api/loans/:id"
+        action: "read_loan"
+    ui:
+      - route: "/loans"
+        element: "loans_list_page"
+      - route: "/loans/:id"
+        element: "loan_detail_page"
+      - component: "LoansNavLink"
+        visibility: true
+      - component: "LoanTable"
+        visibility: true
+      - component: "LoanCard"
+        visibility: true
+
+  loan.application.update:
+    description: "Update loan applications"
+    risk_level: medium
+    backend:
+      - endpoint: "PUT /api/loans/:id"
+        action: "update_loan"
+      - endpoint: "PATCH /api/loans/:id"
+        action: "partial_update_loan"
+    ui:
+      - route: "/loans/:id/edit"
+        element: "edit_loan_page"
+      - component: "EditLoanButton"
+        visibility: true
+      - component: "LoanEditForm"
+        visibility: true
+
+  loan.application.approve:
+    description: "Approve loan applications"
+    risk_level: high
+    backend:
+      - endpoint: "POST /api/loans/:id/approve"
+        action: "approve_loan"
+    ui:
+      - component: "ApproveLoanButton"
+        visibility: true
+      - component: "ApprovalDialog"
+        visibility: true
+
+  loan.application.reject:
+    description: "Reject loan applications"
+    risk_level: medium
+    backend:
+      - endpoint: "POST /api/loans/:id/reject"
+        action: "reject_loan"
+    ui:
+      - component: "RejectLoanButton"
+        visibility: true
+      - component: "RejectionDialog"
+        visibility: true
+
+  loan.disbursement.process:
+    description: "Process loan disbursements"
+    risk_level: high
+    backend:
+      - endpoint: "POST /api/loans/:id/disburse"
+        action: "disburse_loan"
+    ui:
+      - component: "DisburseLoanButton"
+        visibility: true
+      - component: "DisbursementForm"
+        visibility: true
+
+  loan.foreclosure.initiate:
+    description: "Initiate loan foreclosure"
+    risk_level: medium
+    backend:
+      - endpoint: "POST /api/loans/:id/foreclosure/initiate"
+        action: "initiate_foreclosure"
+    ui:
+      - component: "InitiateForeclosureButton"
+        visibility: true
+
+  loan.foreclosure.complete:
+    description: "Complete loan foreclosure"
+    risk_level: high
+    backend:
+      - endpoint: "POST /api/loans/:id/foreclosure/complete"
+        action: "complete_foreclosure"
+      - endpoint: "POST /api/foreclosure"
+        action: "process_foreclosure"
+    ui:
+      - route: "/foreclosure"
+        element: "foreclosure_page"
+      - component: "CompleteForeclosureButton"
+        visibility: true
+      - component: "ForeclosureForm"
+        visibility: true
+
+  loan.schedule.view:
+    description: "View repayment schedules"
+    risk_level: low
+    backend:
+      - endpoint: "GET /api/loans/:id/schedule"
+        action: "read_loan_schedule"
+      - endpoint: "GET /api/repayment-schedule"
+        action: "list_schedules"
+      - endpoint: "GET /api/repayment-schedule/:id"
+        action: "read_schedule"
+    ui:
+      - route: "/repayment-schedule"
+        element: "repayment_schedule_page"
+      - component: "RepaymentScheduleTable"
+        visibility: true
+      - component: "ScheduleViewer"
+        visibility: true
+
+  loan.schedule.generate:
+    description: "Generate repayment schedules"
+    risk_level: medium
+    backend:
+      - endpoint: "POST /api/loans/:id/schedule/generate"
+        action: "generate_schedule"
+      - endpoint: "POST /api/repayment-schedule/generate"
+        action: "create_schedule"
+    ui:
+      - component: "GenerateScheduleButton"
+        visibility: true
+
+  # ---------------------------------------------------------------------------
+  # COLLECTION DOMAIN
+  # ---------------------------------------------------------------------------
+  collection.payment.create:
+    description: "Record new payments"
+    risk_level: medium
+    backend:
+      - endpoint: "POST /api/collections"
+        action: "create_collection"
+    ui:
+      - route: "/collections/new"
+        element: "new_collection_page"
+      - component: "NewCollectionButton"
+        visibility: true
+      - component: "CollectionCreateForm"
+        visibility: true
+
+  collection.payment.read:
+    description: "View payment records"
+    risk_level: low
+    backend:
+      - endpoint: "GET /api/collections"
+        action: "list_collections"
+      - endpoint: "GET /api/collections/:id"
+        action: "read_collection"
+    ui:
+      - route: "/collections"
+        element: "collections_list_page"
+      - route: "/collections/:id"
+        element: "collection_detail_page"
+      - component: "CollectionsNavLink"
+        visibility: true
+      - component: "CollectionTable"
+        visibility: true
+      - component: "PaymentHistory"
+        visibility: true
+
+  collection.payment.update:
+    description: "Update payment records"
+    risk_level: high
+    backend:
+      - endpoint: "PUT /api/collections/:id"
+        action: "update_collection"
+      - endpoint: "PATCH /api/collections/:id"
+        action: "partial_update_collection"
+    ui:
+      - component: "EditCollectionButton"
+        visibility: true
+      - component: "CollectionEditForm"
+        visibility: true
+
+  collection.payment.void:
+    description: "Void payment records"
+    risk_level: critical
+    backend:
+      - endpoint: "POST /api/collections/:id/void"
+        action: "void_collection"
+      - endpoint: "DELETE /api/collections/:id"
+        action: "delete_collection"
+    ui:
+      - component: "VoidPaymentButton"
+        visibility: true
+      - component: "VoidConfirmDialog"
+        visibility: true
+
+  collection.realization.update:
+    description: "Update payment realization status"
+    risk_level: medium
+    backend:
+      - endpoint: "PUT /api/collections/:id/realization"
+        action: "update_realization"
+      - endpoint: "POST /api/collections/:id/realize"
+        action: "realize_payment"
+    ui:
+      - component: "RealizationStatusDropdown"
+        visibility: true
+      - component: "UpdateRealizationButton"
+        visibility: true
+
+  # ---------------------------------------------------------------------------
+  # CONFIG DOMAIN
+  # ---------------------------------------------------------------------------
+  config.loantype.create:
+    description: "Create loan types"
+    risk_level: medium
+    backend:
+      - endpoint: "POST /api/loan-types"
+        action: "create_loan_type"
+    ui:
+      - route: "/loan-types/new"
+        element: "new_loan_type_page"
+      - component: "NewLoanTypeButton"
+        visibility: true
+      - component: "LoanTypeCreateForm"
+        visibility: true
+
+  config.loantype.read:
+    description: "View loan types"
+    risk_level: low
+    backend:
+      - endpoint: "GET /api/loan-types"
+        action: "list_loan_types"
+      - endpoint: "GET /api/loan-types/:id"
+        action: "read_loan_type"
+    ui:
+      - route: "/loan-types"
+        element: "loan_types_page"
+      - component: "LoanTypesNavLink"
+        visibility: true
+      - component: "LoanTypeTable"
+        visibility: true
+      - component: "LoanTypeSelector"
+        visibility: true
+
+  config.loantype.update:
+    description: "Update loan types"
+    risk_level: medium
+    backend:
+      - endpoint: "PUT /api/loan-types/:id"
+        action: "update_loan_type"
+      - endpoint: "PATCH /api/loan-types/:id"
+        action: "partial_update_loan_type"
+    ui:
+      - component: "EditLoanTypeButton"
+        visibility: true
+      - component: "LoanTypeEditForm"
+        visibility: true
+
+  config.loantype.delete:
+    description: "Delete loan types"
+    risk_level: high
+    backend:
+      - endpoint: "DELETE /api/loan-types/:id"
+        action: "delete_loan_type"
+    ui:
+      - component: "DeleteLoanTypeButton"
+        visibility: true
+
+  config.repaymentmethod.create:
+    description: "Create repayment methods"
+    risk_level: medium
+    backend:
+      - endpoint: "POST /api/repayment-methods"
+        action: "create_repayment_method"
+    ui:
+      - route: "/repayment-methods/new"
+        element: "new_repayment_method_page"
+      - component: "NewRepaymentMethodButton"
+        visibility: true
+      - component: "RepaymentMethodCreateForm"
+        visibility: true
+
+  config.repaymentmethod.read:
+    description: "View repayment methods"
+    risk_level: low
+    backend:
+      - endpoint: "GET /api/repayment-methods"
+        action: "list_repayment_methods"
+      - endpoint: "GET /api/repayment-methods/:id"
+        action: "read_repayment_method"
+    ui:
+      - route: "/repayment-methods"
+        element: "repayment_methods_page"
+      - route: "/repayment-methods/:id"
+        element: "repayment_method_detail_page"
+      - component: "RepaymentMethodsNavLink"
+        visibility: true
+      - component: "RepaymentMethodTable"
+        visibility: true
+      - component: "RepaymentMethodSelector"
+        visibility: true
+
+  config.repaymentmethod.update:
+    description: "Update repayment methods"
+    risk_level: medium
+    backend:
+      - endpoint: "PUT /api/repayment-methods/:id"
+        action: "update_repayment_method"
+      - endpoint: "PATCH /api/repayment-methods/:id"
+        action: "partial_update_repayment_method"
+    ui:
+      - component: "EditRepaymentMethodButton"
+        visibility: true
+      - component: "RepaymentMethodEditForm"
+        visibility: true
+
+  config.repaymentmethod.delete:
+    description: "Delete repayment methods"
+    risk_level: high
+    backend:
+      - endpoint: "DELETE /api/repayment-methods/:id"
+        action: "delete_repayment_method"
+    ui:
+      - component: "DeleteRepaymentMethodButton"
+        visibility: true
+
+  # ---------------------------------------------------------------------------
+  # REPORT DOMAIN
+  # ---------------------------------------------------------------------------
+  report.dashboard.view:
+    description: "View dashboard"
+    risk_level: low
+    backend:
+      - endpoint: "GET /api/dashboard"
+        action: "read_dashboard"
+      - endpoint: "GET /api/dashboard/stats"
+        action: "read_dashboard_stats"
+    ui:
+      - route: "/"
+        element: "dashboard_page"
+      - route: "/dashboard"
+        element: "dashboard_page"
+      - component: "DashboardNavLink"
+        visibility: true
+      - component: "DashboardStats"
+        visibility: true
+      - component: "DashboardCharts"
+        visibility: true
+
+  report.borrower.view:
+    description: "View borrower reports"
+    risk_level: low
+    backend:
+      - endpoint: "GET /api/reports/borrowers"
+        action: "read_borrower_reports"
+    ui:
+      - route: "/reports/borrowers"
+        element: "borrower_reports_page"
+      - component: "BorrowerReportsNavLink"
+        visibility: true
+      - component: "BorrowerReportViewer"
+        visibility: true
+
+  report.loan.view:
+    description: "View loan reports"
+    risk_level: low
+    backend:
+      - endpoint: "GET /api/reports/loans"
+        action: "read_loan_reports"
+    ui:
+      - route: "/reports/loans"
+        element: "loan_reports_page"
+      - component: "LoanReportsNavLink"
+        visibility: true
+      - component: "LoanReportViewer"
+        visibility: true
+
+  report.collection.view:
+    description: "View collection reports"
+    risk_level: low
+    backend:
+      - endpoint: "GET /api/reports/collections"
+        action: "read_collection_reports"
+    ui:
+      - route: "/reports/collections"
+        element: "collection_reports_page"
+      - component: "CollectionReportsNavLink"
+        visibility: true
+      - component: "CollectionReportViewer"
+        visibility: true
+
+  report.custom.create:
+    description: "Create custom reports"
+    risk_level: medium
+    backend:
+      - endpoint: "POST /api/reports/custom"
+        action: "create_custom_report"
+      - endpoint: "GET /api/reports/custom"
+        action: "list_custom_reports"
+    ui:
+      - route: "/reports/custom"
+        element: "custom_reports_page"
+      - component: "CustomReportBuilder"
+        visibility: true
+      - component: "CreateReportButton"
+        visibility: true
+
+  report.export.csv:
+    description: "Export reports as CSV"
+    risk_level: high
+    backend:
+      - endpoint: "GET /api/reports/export/csv"
+        action: "export_csv"
+      - endpoint: "POST /api/reports/export/csv"
+        action: "generate_csv_export"
+    ui:
+      - component: "ExportCSVButton"
+        visibility: true
+
+  report.export.pdf:
+    description: "Export reports as PDF"
+    risk_level: high
+    backend:
+      - endpoint: "GET /api/reports/export/pdf"
+        action: "export_pdf"
+      - endpoint: "POST /api/reports/export/pdf"
+        action: "generate_pdf_export"
+    ui:
+      - component: "ExportPDFButton"
+        visibility: true
+
+  # ---------------------------------------------------------------------------
+  # AUDIT DOMAIN
+  # ---------------------------------------------------------------------------
+  audit.log.view:
+    description: "View audit logs"
+    risk_level: medium
+    backend:
+      - endpoint: "GET /api/audit/logs"
+        action: "list_audit_logs"
+      - endpoint: "GET /api/audit/logs/:id"
+        action: "read_audit_log"
+    ui:
+      - route: "/audit"
+        element: "audit_logs_page"
+      - component: "AuditNavLink"
+        visibility: true
+      - component: "AuditLogTable"
+        visibility: true
+      - component: "AuditLogViewer"
+        visibility: true
+
+  audit.log.export:
+    description: "Export audit logs"
+    risk_level: high
+    backend:
+      - endpoint: "GET /api/audit/logs/export"
+        action: "export_audit_logs"
+      - endpoint: "POST /api/audit/logs/export"
+        action: "generate_audit_export"
+    ui:
+      - component: "ExportAuditButton"
+        visibility: true
+
+  audit.stats.view:
+    description: "View audit statistics"
+    risk_level: low
+    backend:
+      - endpoint: "GET /api/audit/stats"
+        action: "read_audit_stats"
+    ui:
+      - component: "AuditStatsCard"
+        visibility: true
+      - component: "AuditDashboard"
+        visibility: true
+
+  audit.activity.view:
+    description: "View recent activity"
+    risk_level: low
+    backend:
+      - endpoint: "GET /api/audit/activity"
+        action: "read_recent_activity"
+      - endpoint: "GET /api/activity"
+        action: "list_activity"
+    ui:
+      - component: "ActivityFeed"
+        visibility: true
+      - component: "RecentActivityWidget"
+        visibility: true
+
+# =============================================================================
+# ROLES
+# =============================================================================
+# Roles are collections of atomic permissions.
+# To add a new role: create a new entry with a list of permission codes.
+# To restrict a role: remove permissions from the list.
+# To expand a role: add permissions to the list.
+# =============================================================================
+
+roles:
+
+  # ---------------------------------------------------------------------------
+  # ADMIN ROLE - Full system access
+  # ---------------------------------------------------------------------------
+  admin:
+    description: "Full system administrator with complete access"
+    permissions:
+      # Admin
+      - admin.system.configure
+      # User management - full
+      - user.account.create
+      - user.account.read
+      - user.account.read_self
+      - user.account.update
+      - user.account.update_self
+      - user.account.deactivate
+      - user.account.delete
+      - user.password.reset
+      - user.password.change_self
+      - user.password.force_change
+      - user.auth.lock
+      - user.auth.unlock
+      - user.role.assign
+      - user.role.revoke
+      - user.permission.view
+      # Borrower - full
+      - borrower.profile.create
+      - borrower.profile.read
+      - borrower.profile.update
+      - borrower.profile.delete
+      - borrower.status.update
+      # Loan - full
+      - loan.application.create
+      - loan.application.read
+      - loan.application.update
+      - loan.application.approve
+      - loan.application.reject
+      - loan.disbursement.process
+      - loan.foreclosure.initiate
+      - loan.foreclosure.complete
+      - loan.schedule.view
+      - loan.schedule.generate
+      # Collection - full
+      - collection.payment.create
+      - collection.payment.read
+      - collection.payment.update
+      - collection.payment.void
+      - collection.realization.update
+      # Config - full
+      - config.loantype.create
+      - config.loantype.read
+      - config.loantype.update
+      - config.loantype.delete
+      - config.repaymentmethod.create
+      - config.repaymentmethod.read
+      - config.repaymentmethod.update
+      - config.repaymentmethod.delete
+      # Reports - full
+      - report.dashboard.view
+      - report.borrower.view
+      - report.loan.view
+      - report.collection.view
+      - report.custom.create
+      - report.export.csv
+      - report.export.pdf
+      # Audit - full
+      - audit.log.view
+      - audit.log.export
+      - audit.stats.view
+      - audit.activity.view
+
+  # ---------------------------------------------------------------------------
+  # STAFF ROLE - Day-to-day operations, limited access
+  # ---------------------------------------------------------------------------
+  staff:
+    description: "Staff member with limited operational access"
+    permissions:
+      # User - self only
+      - user.account.read_self
+      - user.account.update_self
+      - user.password.change_self
+      - user.permission.view
+      # Borrower - create, read, update only
+      - borrower.profile.create
+      - borrower.profile.read
+      - borrower.profile.update
+      # Loan - create, read only
+      - loan.application.create
+      - loan.application.read
+      - loan.schedule.view
+      # Collection - create, read only
+      - collection.payment.create
+      - collection.payment.read
+      # Config - read only
+      - config.loantype.read
+      - config.repaymentmethod.read
+      # Reports - view only
+      - report.dashboard.view
+      - report.borrower.view
+      - report.loan.view
+      - report.collection.view
+      # Audit - activity only
+      - audit.activity.view
+
+  # ---------------------------------------------------------------------------
+  # EXAMPLE: AUDITOR ROLE (uncomment to enable)
+  # ---------------------------------------------------------------------------
+  # auditor:
+  #   description: "Read-only access with full audit capabilities"
+  #   permissions:
+  #     - user.account.read_self
+  #     - user.account.update_self
+  #     - user.password.change_self
+  #     - borrower.profile.read
+  #     - loan.application.read
+  #     - loan.schedule.view
+  #     - collection.payment.read
+  #     - config.loantype.read
+  #     - config.repaymentmethod.read
+  #     - report.dashboard.view
+  #     - report.borrower.view
+  #     - report.loan.view
+  #     - report.collection.view
+  #     - audit.log.view
+  #     - audit.log.export
+  #     - audit.stats.view
+  #     - audit.activity.view
+
+  # ---------------------------------------------------------------------------
+  # EXAMPLE: READONLY ROLE (uncomment to enable)
+  # ---------------------------------------------------------------------------
+  # readonly:
+  #   description: "Read-only access to all data, no modifications"
+  #   permissions:
+  #     - user.account.read_self
+  #     - user.password.change_self
+  #     - borrower.profile.read
+  #     - loan.application.read
+  #     - loan.schedule.view
+  #     - collection.payment.read
+  #     - config.loantype.read
+  #     - config.repaymentmethod.read
+  #     - report.dashboard.view
+  #     - report.borrower.view
+  #     - report.loan.view
+  #     - report.collection.view
+  #     - audit.activity.view
+
+# =============================================================================
+# USERS
+# =============================================================================
+# Pre-configured users for this deployment.
+# Edit this section to add/remove users before building.
+# Passwords should be hashed in production; shown plain here for clarity.
+# =============================================================================
+
+users:
+
+  - username: "admin"
+    email: "admin@company.com"
+    full_name: "System Administrator"
+    role: "admin"
+    active: true
+    password_hash: "$2b$10$HASH_HERE"
+    must_change_password: false
+
+  - username: "staff1"
+    email: "staff1@company.com"
+    full_name: "Staff Member One"
+    role: "staff"
+    active: true
+    password_hash: "$2b$10$HASH_HERE"
+    must_change_password: true
+
+# =============================================================================
+# ENFORCEMENT RULES
+# =============================================================================
+# These rules define how the system enforces access control.
+# =============================================================================
+
+enforcement:
+
+  # Fail-closed: if permission is not found, deny access
+  default_action: "deny"
+  
+  # Log all access denials
+  log_denials: true
+  
+  # Log all high-risk actions
+  log_high_risk: true
+  
+  # Require authentication for all endpoints except these
+  public_endpoints:
+    - "POST /api/auth/login"
+    - "GET /api/health"
+  
+  # Rate limiting for authentication
+  auth_rate_limit:
+    max_attempts: 5
+    window_seconds: 300
+    lockout_seconds: 900
+
+  # Session configuration
+  session:
+    timeout_minutes: 480
+    extend_on_activity: true
+    single_session: false
+
+  # Protection rules
+  protections:
+    # Cannot delete the last admin
+    last_admin_protection: true
+    # Cannot demote yourself
+    self_demotion_protection: true
+    # Cannot delete yourself
+    self_deletion_protection: true
+
+# =============================================================================
+# UI CONFIGURATION
+# =============================================================================
+# UI-specific settings for permission-based rendering.
+# =============================================================================
+
+ui:
+
+  # Hide elements that user cannot access (vs showing disabled)
+  hide_unauthorized: true
+  
+  # Show permission denied message when accessing unauthorized routes
+  show_access_denied: true
+  
+  # Redirect to this route when unauthorized
+  unauthorized_redirect: "/unauthorized"
+  
+  # Redirect to this route after login
+  default_redirect: "/dashboard"
+
+# =============================================================================
+# EXTENSIBILITY EXAMPLES
+# =============================================================================
+# This section demonstrates how to modify this configuration.
+# These are COMMENTS showing patterns - not active configuration.
+# =============================================================================
+
+# EXAMPLE 1: Add a new role
+# -------------------------
+# Add under 'roles:' section:
+#
+# manager:
+#   description: "Branch manager with approval rights"
+#   permissions:
+#     - user.account.read
+#     - user.account.read_self
+#     - user.account.update_self
+#     - user.password.change_self
+#     - borrower.profile.create
+#     - borrower.profile.read
+#     - borrower.profile.update
+#     - borrower.profile.delete
+#     - borrower.status.update
+#     - loan.application.create
+#     - loan.application.read
+#     - loan.application.update
+#     - loan.application.approve
+#     - loan.application.reject
+#     - loan.disbursement.process
+#     - loan.foreclosure.initiate
+#     - loan.foreclosure.complete
+#     - loan.schedule.view
+#     - loan.schedule.generate
+#     - collection.payment.create
+#     - collection.payment.read
+#     - collection.payment.update
+#     - collection.payment.void
+#     - collection.realization.update
+#     - config.loantype.read
+#     - config.repaymentmethod.read
+#     - report.dashboard.view
+#     - report.borrower.view
+#     - report.loan.view
+#     - report.collection.view
+#     - report.custom.create
+#     - report.export.csv
+#     - report.export.pdf
+#     - audit.log.view
+#     - audit.stats.view
+#     - audit.activity.view
+
+# EXAMPLE 2: Restrict staff role
+# ------------------------------
+# Remove permissions from staff role by deleting lines:
+#
+# Before:
+#   - borrower.profile.create
+#   - borrower.profile.update
+#
+# After:
+#   (lines removed - staff can only read borrowers)
+
+# EXAMPLE 3: Add a new permission
+# -------------------------------
+# Add under 'permissions:' section:
+#
+# loan.application.cancel:
+#   description: "Cancel loan applications"
+#   risk_level: high
+#   backend:
+#     - endpoint: "POST /api/loans/:id/cancel"
+#       action: "cancel_loan"
+#   ui:
+#     - component: "CancelLoanButton"
+#       visibility: true
+#
+# Then add to desired roles:
+#   - loan.application.cancel
+
+# EXAMPLE 4: Remove a feature entirely
+# ------------------------------------
+# Delete the permission definition AND remove from all roles.
+# UI will automatically hide the feature.
+# Backend will automatically deny access.
+
+# =============================================================================
+# END OF CONFIGURATION
+# =============================================================================
