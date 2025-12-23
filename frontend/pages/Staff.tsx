@@ -233,7 +233,7 @@ export default function StaffPage() {
       <PageHeader title="Users" description="Manage your team members">
         <Button onClick={openNewDialog}>
           <Plus className="h-4 w-4 mr-2" />
-          Add {activeTab === 'staff' ? 'Staff' : 'Admin'}
+          Add User
         </Button>
       </PageHeader>
 
@@ -406,10 +406,10 @@ export default function StaffPage() {
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editingStaff ? 'Edit' : 'Add New'} {formData.role === 'staff' ? 'Staff' : 'Admin User'}
+              {editingStaff ? 'Edit User' : 'Add New User'}
             </DialogTitle>
             <DialogDescription>
-              {editingStaff ? 'Update' : 'Enter the'} {formData.role === 'staff' ? 'staff member' : 'admin user'} details
+              {editingStaff ? 'Update user details' : 'Enter the user details and select role'}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit}>
@@ -465,6 +465,23 @@ export default function StaffPage() {
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   placeholder="Email address"
                 />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="role">Role *</Label>
+                <Select
+                  value={formData.role}
+                  onValueChange={(value: 'staff' | 'admin') =>
+                    setFormData({ ...formData, role: value })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select role" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="staff">Staff</SelectItem>
+                    <SelectItem value="admin">Admin</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               {(formData.role === 'staff' || formData.role === 'admin') && (
                 <div className="space-y-2">

@@ -10,8 +10,12 @@ import {
 } from './utils/responses.js';
 import { validateBorrower, validateLoanType, validateLoan, validateCollection } from './utils/validation.js';
 import { logAudit, AuditActions, EntityTypes, exportAuditLogs, getAuditLogs } from './utils/audit.js';
+import userRoutes from './routes/users.js';
 
 const router = express.Router();
+
+// Mount user management routes
+router.use('/users', userRoutes);
 
 // ============================================
 // Health Check Endpoint (for CI/CD)

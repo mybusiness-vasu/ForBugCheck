@@ -16,6 +16,7 @@ import {
   Building2,
   Menu,
   History,
+  Shield,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -220,7 +221,12 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
           ]}
         />
 
-        <NavItem to="/staff" icon={UserCog} label="Users" collapsed={collapsed} />
+        <NavItem to="/staff" icon={UserCog} label="Staff" collapsed={collapsed} />
+        
+        {/* Admin only: User Management */}
+        {user?.role === 'admin' && (
+          <NavItem to="/user-management" icon={Shield} label="User Management" collapsed={collapsed} />
+        )}
         
         <NavGroup
           label="Reports"

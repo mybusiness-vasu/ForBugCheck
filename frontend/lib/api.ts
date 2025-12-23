@@ -126,4 +126,58 @@ export const authApi = {
     api.get('/auth/me'),
 };
 
+// User Management API (RBAC Protected)
+export const usersApi = {
+  // Get all users (admin: all, others: self only)
+  getAll: () => api.get('/users'),
+  
+  // Get user by ID
+  getById: (id: string) => api.get(`/users/${id}`),
+  
+  // Create new user (admin only)
+  create: (data: {
+    username: string;
+    password: string;
+    fullName: string;
+    role: 'admin' | 'manager' | 'staff';
+    phone: string;
+    landline?: string;
+    email?: string;
+    city?: string;
+    address?: string;
+    joiningDate: string;
+  }) => api.post('/users', data),
+  
+  // Update user (admin: all fields, others: limited fields on self)
+  update: (id: string, data: Partial<{
+    username: string;
+    fullName: string;
+    role: 'admin' | 'manager' | 'staff';
+    phone: string;
+    landline?: string;
+    email?: string;
+    city?: string;
+    address?: string;
+    joiningDate: string;
+    status: 'active' | 'inactive';
+  }>) => api.put(`/users/${id}`, data),
+  
+  // Delete user (admin only, cannot delete last admin)
+  delete: (id: string) => api.delete(`/users/${id}`),
+  
+  // Reset password (admin only)
+  resetPassword: (userId: string, newPassword: string) => 
+    api.post(`/users/${userId}/reset-password`, { newPassword }),
+  
+  // Toggle user status (admin only)
+  toggleStatus: (id: string) => api.post(`/users/${id}/toggle-status`),
+  
+  // Get current user's permissions
+  getMyPermissions: () => api.get('/users/me/permissions'),
+  
+  // Change own password (requires current password)
+  changePassword: (currentPassword: string, newPassword: string) => 
+    api.post('/users/change-password', { currentPassword, newPassword }),
+};
+
 export default api;

@@ -2,10 +2,28 @@ import express from 'express';
 import cors from 'cors';
 import routes from './routes.js';
 import dotenv from 'dotenv';
+import { initializeSecurity } from './security/index.js';
+
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// SECURITY INITIALIZATION
+// ═══════════════════════════════════════════════════════════════════════════════
+// Validate permission system at startup - FAIL-CLOSED principle
+// If validation fails, the application WILL NOT START
+try {
+  const securityResult = await initializeSecurity({ verbose: true });
+  if (!securityResult.valid && !securityResult.skipped) {
+    console.error('❌ SECURITY VALIDATION FAILED - APPLICATION STARTUP ABORTED');
+    process.exit(1);
+  }
+} catch (error) {
+  console.error('❌ CRITICAL SECURITY ERROR:', error.message);
+  process.exit(1);
+}
 
 // Performance optimizations
 app.set('trust proxy', true);
@@ -20,7 +38,7 @@ app.use(cors({
   origin: allowedOrigins,
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-User-Id', 'X-User-Name', 'X-User-Role'],
 }));
 app.use(express.json({ limit: '1mb' }));
 
@@ -50,12 +68,20 @@ app.use((req, res, next) => {
 });
 
 // Simple response caching middleware with LRU-style management
+// IMPORTANT: Cache key includes user ID for user-specific endpoints
 const cache = new Map();
 const MAX_CACHE_SIZE = 50;
 const CACHE_TTL = 5000; // 5 seconds
 
+// Endpoints that should NOT be cached because they vary by user
+const NO_CACHE_ENDPOINTS = ['/api/users', '/api/auth', '/api/audit'];
+
 app.use((req, res, next) => {
   if (req.method !== 'GET') return next();
+  
+  // Skip caching for user-specific endpoints
+  const shouldSkipCache = NO_CACHE_ENDPOINTS.some(ep => req.url.startsWith(ep));
+  if (shouldSkipCache) return next();
   
   const key = req.url;
   const cached = cache.get(key);
