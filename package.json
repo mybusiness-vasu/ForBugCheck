@@ -16,17 +16,20 @@
     "db:reset": "docker-compose down -v && docker-compose up -d",
     "clean": "rm -rf node_modules/.vite && rm -rf dist",
     
-    "test": "npm run test:backend && npm run test:e2e",
-    "test:all": "npm run test:backend && npm run test:frontend && npm run test:e2e",
+    "test": "npm run test:unit && npm run test:integration && npm run test:e2e",
+    "test:all": "npm run test:unit && npm run test:integration && npm run test:e2e",
+    "test:ci": "npm run test:all",
     
-    "test:backend": "npm run test:backend:unit && npm run test:backend:api",
-    "test:backend:unit": "node tests/backend/unit/emi-calculator.test.js && node tests/backend/unit/validation.test.js",
+    "test:unit": "node tests/backend/unit/emi-calculator.test.js && node tests/backend/unit/validation.test.js && node tests/backend/unit/audit.test.js",
+    "test:integration": "node tests/backend/integration/schema-validation.test.js && node tests/backend/integration/comprehensive-api-tests.js && node tests/integration/auth.test.js && node tests/integration/audit-trail.test.js",
+    "test:e2e": "node tests/e2e/complete-workflows.test.js",
+    
+    "test:backend": "npm run test:unit && npm run test:backend:api",
+    "test:backend:unit": "npm run test:unit",
     "test:backend:api": "node tests/backend/integration/comprehensive-api-tests.js",
     
     "test:frontend": "echo 'Frontend tests not yet configured'",
-    "test:frontend:unit": "echo 'Frontend unit tests not yet configured'",
-    
-    "test:e2e": "node tests/e2e/complete-workflows.test.js"
+    "test:frontend:unit": "echo 'Frontend unit tests not yet configured'"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

@@ -13,6 +13,34 @@ import { logAudit, AuditActions, EntityTypes, exportAuditLogs, getAuditLogs } fr
 
 const router = express.Router();
 
+// ============================================
+// Health Check Endpoint (for CI/CD)
+// ============================================
+router.get('/health', async (req, res) => {
+  try {
+    // Check database connection
+    const dbResult = await pool.query('SELECT 1 as health');
+    
+    return sendResponse(res, successResponse({
+      status: 'healthy',
+      timestamp: new Date().toISOString(),
+      database: dbResult.rows.length > 0 ? 'connected' : 'disconnected',
+      version: process.env.npm_package_version || '1.0.0'
+    }, 'Service is healthy'));
+  } catch (error) {
+    console.error('Health check failed:', error);
+    return res.status(503).json({
+      success: false,
+      statusCode: 503,
+      error: {
+        code: 'SERVICE_UNAVAILABLE',
+        message: 'Health check failed',
+        details: error.message
+      }
+    });
+  }
+});
+
 // ============ BORROWERS ============
 
 // Get all borrowers
