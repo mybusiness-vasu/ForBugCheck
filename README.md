@@ -174,7 +174,7 @@ npm run preview
 ```
 microfinance-app/
 │
-├── src/                          # 🎨 FRONTEND (React/TypeScript)
+├── frontend/                     # 🎨 FRONTEND (React/TypeScript)
 │   ├── components/               # Reusable UI components
 │   │   ├── common/               # Shared components (DataTable, PageHeader)
 │   │   ├── dashboard/            # Dashboard-specific components
@@ -190,7 +190,7 @@ microfinance-app/
 │   ├── pages/                    # Page components
 │   └── types/                    # TypeScript type definitions
 │
-├── server/                       # 🔧 BACKEND (Express.js)
+├── backend/                      # 🔧 BACKEND (Express.js)
 │   ├── index.js                  # Server entry point
 │   ├── routes.js                 # API route definitions
 │   ├── db.js                     # Database connection

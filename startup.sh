@@ -21,7 +21,7 @@ PGPASSWORD=microfinance123 psql -h localhost -U microfinance -d microfinance_db 
 # Start the Node.js backend server
 echo "🔌 Starting backend API server..."
 cd /app
-node --max-old-space-size=512 server/index.js &
+node --max-old-space-size=512 backend/index.js &
 BACKEND_PID=$!
 
 # Wait for backend to be ready

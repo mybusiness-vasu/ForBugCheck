@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently --kill-others-on-fail -n \"API,WEB\" -c \"bgBlue.bold,bgGreen.bold\" \"npm run server\" \"npm run client\"",
-    "server": "node --max-old-space-size=512 server/index.js",
+    "server": "node --max-old-space-size=512 backend/index.js",
     "client": "vite --host 127.0.0.1",
     "build": "vite build",
     "build:dev": "vite build --mode development",
