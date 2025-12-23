@@ -106,7 +106,7 @@ async function testBorrowerLifecycle() {
   borrowerId = res.data.data.id;
   const borrowerCode = res.data.data.code;
   console.log(`  📌 Borrower: ${borrowerCode} (ID: ${borrowerId})`);
-  assert(borrowerCode?.startsWith('BOR'), 'Auto-generated code starts with BOR');
+  assert(borrowerCode?.startsWith('BR'), 'Auto-generated code starts with BR');
 
   // Step 2: Verify in Listing (soft check - may have caching issues)
   console.log('\n📋 Step 2: Verify in Listing');

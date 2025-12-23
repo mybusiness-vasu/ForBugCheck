@@ -387,7 +387,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const newBorrower: Borrower = {
       ...borrower,
       id: Date.now().toString(),
-      code: `BOR${String(borrowers.length + 1).padStart(3, '0')}`,
+      code: `BR${String(borrowers.length + 1).padStart(4, '0')}`,
       createdAt: new Date(),
     };
     setBorrowers([...borrowers, newBorrower]);

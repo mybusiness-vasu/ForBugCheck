@@ -75,9 +75,13 @@ router.post('/borrowers', async (req, res) => {
       }
     }
     
-    // Get next borrower code using MAX id to avoid duplicates
+    // Get next borrower code using MAX id to avoid duplicates (max 10000 borrowers)
     const codeResult = await pool.query('SELECT COALESCE(MAX(id), 0) + 1 as next_id FROM borrowers');
-    const code = `BOR${String(codeResult.rows[0].next_id).padStart(3, '0')}`;
+    const nextId = codeResult.rows[0].next_id;
+    if (nextId > 10000) {
+      return sendResponse(res, errorResponse('Maximum borrower limit (10000) reached', 'LIMIT_EXCEEDED'));
+    }
+    const code = `BR${String(nextId).padStart(4, '0')}`;
     
     const result = await pool.query(
       `INSERT INTO borrowers (code, full_name, display_name, father_name, borrower_type, gender, phone, landline,

@@ -153,8 +153,8 @@ async function testBorrowersAPI() {
   // BOR-010: Auto-Generated Code Verification
   res = await apiRequest('GET', '/borrowers');
   const borrowers = res.data?.data || [];
-  const hasCode = borrowers.length > 0 && borrowers[0].code?.startsWith('BOR');
-  assert(hasCode, 'BOR-010: Auto-Generated Code (BOR###)');
+  const hasCode = borrowers.length > 0 && borrowers[0].code?.startsWith('BR');
+  assert(hasCode, 'BOR-010: Auto-Generated Code (BR####)');
 
   // BOR-011: All 20 Form Fields Returned
   if (borrowers.length > 0) {
