@@ -14,9 +14,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Plus, Search, Eye, IndianRupee, Calendar, TrendingUp } from 'lucide-react';
+import { Plus, Search, Eye, IndianRupee, Calendar, TrendingUp, History } from 'lucide-react';
 import { format } from 'date-fns';
 import { Loan } from '@/types';
+import { AuditHistoryDialog } from '@/components/common/AuditHistoryDialog';
 
 export default function Loans() {
   const { loans } = useData();
@@ -24,6 +25,8 @@ export default function Loans() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [viewingLoan, setViewingLoan] = useState<Loan | null>(null);
+  const [historyLoan, setHistoryLoan] = useState<Loan | null>(null);
+  const [isHistoryDialogOpen, setIsHistoryDialogOpen] = useState(false);
 
   const filteredLoans = loans.filter((loan) => {
     const matchesSearch =
@@ -115,14 +118,29 @@ export default function Loans() {
             key: 'actions',
             header: 'Actions',
             render: (item) => (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setViewingLoan(item)}
-                className="text-primary"
-              >
-                <Eye className="h-4 w-4" />
-              </Button>
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setViewingLoan(item)}
+                  className="text-primary"
+                  title="View Details"
+                >
+                  <Eye className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setHistoryLoan(item);
+                    setIsHistoryDialogOpen(true);
+                  }}
+                  className="text-orange-600 hover:text-orange-700"
+                  title="Activity History"
+                >
+                  <History className="h-4 w-4" />
+                </Button>
+              </div>
             ),
           },
         ]}
@@ -246,6 +264,15 @@ export default function Loans() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Audit History Dialog */}
+      <AuditHistoryDialog
+        open={isHistoryDialogOpen}
+        onOpenChange={setIsHistoryDialogOpen}
+        entityType="loan"
+        entityId={historyLoan?.id || ''}
+        entityName={historyLoan ? `${historyLoan.loanNumber} - ${historyLoan.borrowerName}` : ''}
+      />
     </div>
   );
 }

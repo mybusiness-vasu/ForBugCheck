@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { Borrower, LoanType, Loan, Collection, Staff, RepaymentMethod, DashboardStats } from '@/types';
+import { Borrower, LoanType, Loan, Collection, Staff, RepaymentMethod, DashboardStats, AuditLog, AuditLogFilters, AuditLogStats } from '@/types';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
@@ -8,6 +8,22 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+});
+
+// Add request interceptor to include user info in headers for audit logging
+api.interceptors.request.use((config) => {
+  const storedUser = localStorage.getItem('microfinance_user');
+  if (storedUser) {
+    try {
+      const user = JSON.parse(storedUser);
+      config.headers['X-User-Id'] = user.id;
+      config.headers['X-User-Name'] = user.fullName;
+      config.headers['X-User-Role'] = user.role || 'Staff';
+    } catch {
+      // Ignore parse errors
+    }
+  }
+  return config;
 });
 
 // Borrowers
@@ -58,6 +74,46 @@ export const repaymentMethodsApi = {
 // Stats
 export const statsApi = {
   get: () => api.get<DashboardStats>('/stats'),
+};
+
+// Audit Logs
+export const auditLogsApi = {
+  getAll: (filters?: AuditLogFilters) => {
+    const params = new URLSearchParams();
+    if (filters) {
+      Object.entries(filters).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') {
+          params.append(key, String(value));
+        }
+      });
+    }
+    return api.get(`/audit-logs?${params.toString()}`);
+  },
+  getEntityHistory: (entityType: string, entityId: string) => 
+    api.get<AuditLog[]>(`/audit-logs/${entityType}/${entityId}`),
+  getStats: (startDate?: string, endDate?: string) => {
+    const params = new URLSearchParams();
+    if (startDate) params.append('startDate', startDate);
+    if (endDate) params.append('endDate', endDate);
+    return api.get<AuditLogStats>(`/audit-logs/summary/stats?${params.toString()}`);
+  },
+  getRecentActivity: (limit = 10) => 
+    api.get(`/audit-logs/recent/activity?limit=${limit}`),
+  exportCsv: (filters?: AuditLogFilters) => {
+    const params = new URLSearchParams();
+    if (filters) {
+      Object.entries(filters).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') {
+          params.append(key, String(value));
+        }
+      });
+    }
+    return `${API_BASE_URL}/audit-logs/export/csv?${params.toString()}`;
+  },
+  trackLogin: (userId: string, userName: string) => 
+    api.post('/audit-logs/auth/login', { userId, userName }),
+  trackLogout: (userId: string, userName: string) => 
+    api.post('/audit-logs/auth/logout', { userId, userName }),
 };
 
 export default api;

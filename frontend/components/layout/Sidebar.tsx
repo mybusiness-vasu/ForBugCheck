@@ -15,6 +15,7 @@ import {
   LogOut,
   Building2,
   Menu,
+  History,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -230,6 +231,8 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
             { to: '/custom-reports', label: 'Custom Reports' },
           ]}
         />
+
+        <NavItem to="/audit-logs" icon={History} label="Audit Logs" collapsed={collapsed} />
       </nav>
 
       {/* User Section */}

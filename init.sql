@@ -249,3 +249,40 @@ CREATE TRIGGER trg_borrower_code
 BEFORE INSERT ON borrowers
 FOR EACH ROW EXECUTE FUNCTION generate_borrower_code();
 
+-- Audit Logs table for tracking all system activities
+CREATE TABLE audit_logs (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER REFERENCES staff(id) ON DELETE SET NULL,
+    user_name VARCHAR(255),
+    user_role VARCHAR(100),
+    action VARCHAR(50) NOT NULL,
+    entity_type VARCHAR(50) NOT NULL,
+    entity_id VARCHAR(50),
+    entity_name VARCHAR(255),
+    old_values JSONB,
+    new_values JSONB,
+    changes JSONB,
+    ip_address VARCHAR(45),
+    user_agent TEXT,
+    request_method VARCHAR(10),
+    request_path VARCHAR(500),
+    notes TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Indexes for efficient querying
+CREATE INDEX idx_audit_logs_user_id ON audit_logs(user_id);
+CREATE INDEX idx_audit_logs_action ON audit_logs(action);
+CREATE INDEX idx_audit_logs_entity_type ON audit_logs(entity_type);
+CREATE INDEX idx_audit_logs_entity_id ON audit_logs(entity_id);
+CREATE INDEX idx_audit_logs_created_at ON audit_logs(created_at DESC);
+CREATE INDEX idx_audit_logs_entity_lookup ON audit_logs(entity_type, entity_id);
+CREATE INDEX idx_audit_logs_user_activity ON audit_logs(user_id, created_at DESC);
+
+-- Comments for documentation
+COMMENT ON TABLE audit_logs IS 'Stores audit trail for all system activities';
+COMMENT ON COLUMN audit_logs.action IS 'CREATE, UPDATE, DELETE, VIEW, LOGIN, LOGOUT, EXPORT, etc.';
+COMMENT ON COLUMN audit_logs.entity_type IS 'borrower, loan, collection, staff, loan_type, repayment_method, report, system';
+COMMENT ON COLUMN audit_logs.old_values IS 'Previous state of the entity (for UPDATE/DELETE)';
+COMMENT ON COLUMN audit_logs.new_values IS 'New state of the entity (for CREATE/UPDATE)';
+COMMENT ON COLUMN audit_logs.changes IS 'Summary of changed fields with old and new values';

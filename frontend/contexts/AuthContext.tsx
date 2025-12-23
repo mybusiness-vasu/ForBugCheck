@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { User } from '@/types';
+import { auditLogsApi } from '@/lib/api';
 
 interface AuthContextType {
   user: User | null;
@@ -69,12 +70,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (found) {
       setUser(found.user);
       localStorage.setItem('microfinance_user', JSON.stringify(found.user));
+      
+      // Track login in audit log
+      try {
+        await auditLogsApi.trackLogin(found.user.id, found.user.fullName);
+      } catch (error) {
+        console.error('Failed to track login:', error);
+      }
+      
       return true;
     }
     return false;
   };
 
   const logout = () => {
+    // Track logout in audit log before clearing user
+    if (user) {
+      auditLogsApi.trackLogout(user.id, user.fullName).catch(error => {
+        console.error('Failed to track logout:', error);
+      });
+    }
+    
     setUser(null);
     localStorage.removeItem('microfinance_user');
   };

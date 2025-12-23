@@ -150,3 +150,43 @@ export interface RepaymentMethod {
   createdBy: string;
 }
 
+export interface AuditLog {
+  id: string;
+  userId: string | null;
+  userName: string | null;
+  userRole: string | null;
+  action: 'CREATE' | 'UPDATE' | 'DELETE' | 'VIEW' | 'LOGIN' | 'LOGOUT' | 'EXPORT' | 'PRINT';
+  entityType: 'borrower' | 'loan' | 'collection' | 'staff' | 'loan_type' | 'repayment_method' | 'report' | 'system';
+  entityId: string | null;
+  entityName: string | null;
+  oldValues: Record<string, any> | null;
+  newValues: Record<string, any> | null;
+  changes: Record<string, { old: any; new: any }> | null;
+  ipAddress: string | null;
+  userAgent: string | null;
+  requestMethod: string | null;
+  requestPath: string | null;
+  notes: string | null;
+  createdAt: Date;
+}
+
+export interface AuditLogFilters {
+  entityType?: string;
+  entityId?: string;
+  action?: string;
+  userId?: string;
+  startDate?: string;
+  endDate?: string;
+  page?: number;
+  limit?: number;
+  sortBy?: string;
+  sortOrder?: 'ASC' | 'DESC';
+}
+
+export interface AuditLogStats {
+  totalLogs: number;
+  byAction: { action: string; count: number }[];
+  byEntityType: { entityType: string; count: number }[];
+  recentActivity: { date: string; count: number }[];
+}
+

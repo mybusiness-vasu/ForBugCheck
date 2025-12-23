@@ -24,6 +24,7 @@ import Reports from "./pages/Reports";
 import CustomReports from "./pages/CustomReports";
 import BorrowerReports from "./pages/BorrowerReports";
 import ReportDetail from "./pages/ReportDetail";
+import AuditLogs from "./pages/AuditLogs";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -57,6 +58,7 @@ const App = () => (
                 <Route path="/custom-reports" element={<CustomReports />} />
                 <Route path="/custom-reports/borrower-reports" element={<BorrowerReports />} />
                 <Route path="/reports/:reportId" element={<ReportDetail />} />
+                <Route path="/audit-logs" element={<AuditLogs />} />
               </Route>
               <Route path="*" element={<NotFound />} />
             </Routes>

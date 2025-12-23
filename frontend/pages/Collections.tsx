@@ -5,14 +5,18 @@ import { DataTable } from '@/components/common/DataTable';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Search } from 'lucide-react';
+import { Plus, Search, History } from 'lucide-react';
 import { format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
+import { AuditHistoryDialog } from '@/components/common/AuditHistoryDialog';
+import { Collection } from '@/types';
 
 export default function Collections() {
   const { collections } = useData();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
+  const [historyCollection, setHistoryCollection] = useState<Collection | null>(null);
+  const [isHistoryDialogOpen, setIsHistoryDialogOpen] = useState(false);
 
   const filteredCollections = collections.filter(
     (c) =>
@@ -83,7 +87,34 @@ export default function Collections() {
               )
             )
           },
+          {
+            key: 'actions',
+            header: 'Actions',
+            render: (item) => (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setHistoryCollection(item);
+                  setIsHistoryDialogOpen(true);
+                }}
+                className="text-orange-600 hover:text-orange-700"
+                title="Activity History"
+              >
+                <History className="h-4 w-4" />
+              </Button>
+            ),
+          },
         ]}
+      />
+
+      {/* Audit History Dialog */}
+      <AuditHistoryDialog
+        open={isHistoryDialogOpen}
+        onOpenChange={setIsHistoryDialogOpen}
+        entityType="collection"
+        entityId={historyCollection?.id || ''}
+        entityName={historyCollection ? `${historyCollection.collectionNumber} - ${historyCollection.borrowerName}` : ''}
       />
     </div>
   );

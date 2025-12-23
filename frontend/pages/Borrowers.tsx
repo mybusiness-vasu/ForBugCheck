@@ -24,9 +24,10 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Search, Edit, Trash2, Eye, AlertTriangle, FileText } from 'lucide-react';
+import { Plus, Search, Edit, Trash2, Eye, AlertTriangle, FileText, History } from 'lucide-react';
 import { format } from 'date-fns';
 import { Borrower } from '@/types';
+import { AuditHistoryDialog } from '@/components/common/AuditHistoryDialog';
 
 export default function Borrowers() {
   const { borrowers, addBorrower, updateBorrower, deleteBorrower, loans, closeLoan, updateLoan } = useData();
@@ -38,6 +39,8 @@ export default function Borrowers() {
   const [editingBorrower, setEditingBorrower] = useState<Borrower | null>(null);
   const [viewingBorrower, setViewingBorrower] = useState<Borrower | null>(null);
   const [viewingBorrowerLoans, setViewingBorrowerLoans] = useState<Borrower | null>(null);
+  const [historyBorrower, setHistoryBorrower] = useState<Borrower | null>(null);
+  const [isHistoryDialogOpen, setIsHistoryDialogOpen] = useState(false);
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -336,6 +339,18 @@ export default function Borrowers() {
                   title="View Loans"
                 >
                   <FileText className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setHistoryBorrower(item);
+                    setIsHistoryDialogOpen(true);
+                  }}
+                  className="text-orange-600 hover:text-orange-700"
+                  title="Activity History"
+                >
+                  <History className="h-4 w-4" />
                 </Button>
                 <Button
                   variant="ghost"
@@ -995,6 +1010,16 @@ export default function Borrowers() {
             </div>
           )}
         </DialogContent>
-      </Dialog>    </div>
+      </Dialog>
+
+      {/* Audit History Dialog */}
+      <AuditHistoryDialog
+        open={isHistoryDialogOpen}
+        onOpenChange={setIsHistoryDialogOpen}
+        entityType="borrower"
+        entityId={historyBorrower?.id || ''}
+        entityName={historyBorrower ? `${historyBorrower.code} - ${historyBorrower.fullName}` : ''}
+      />
+    </div>
   );
 }

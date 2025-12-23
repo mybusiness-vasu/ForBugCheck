@@ -9,6 +9,7 @@ import {
   conflictResponse 
 } from './utils/responses.js';
 import { validateBorrower, validateLoanType, validateLoan, validateCollection } from './utils/validation.js';
+import { logAudit, AuditActions, EntityTypes, exportAuditLogs, getAuditLogs } from './utils/audit.js';
 
 const router = express.Router();
 
@@ -141,6 +142,16 @@ router.post('/borrowers', async (req, res) => {
       createdBy: row.created_by,
     };
     
+    // Audit log
+    await logAudit({
+      req,
+      action: AuditActions.CREATE,
+      entityType: EntityTypes.BORROWER,
+      entityId: row.id,
+      entityName: `${row.code} - ${row.full_name}`,
+      newValues: borrower
+    });
+    
     return sendResponse(res, { ...successResponse(borrower, 'Borrower created successfully'), statusCode: 201 });
   } catch (error) {
     console.error('Error adding borrower:', error);
@@ -153,6 +164,13 @@ router.put('/borrowers/:id', async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;
+    
+    // Fetch old values for audit
+    const oldResult = await pool.query('SELECT * FROM borrowers WHERE id = $1', [id]);
+    if (oldResult.rows.length === 0) {
+      return sendResponse(res, notFoundResponse('Borrower', id));
+    }
+    const oldRow = oldResult.rows[0];
     
     // Build field mapping - all frontend fields
     const fieldMap = {
@@ -244,6 +262,44 @@ router.put('/borrowers/:id', async (req, res) => {
       createdBy: row.created_by,
     };
 
+    // Audit log
+    const oldBorrower = {
+      id: oldRow.id.toString(),
+      code: oldRow.code,
+      fullName: oldRow.full_name,
+      displayName: oldRow.display_name,
+      fatherName: oldRow.father_name,
+      borrowerType: oldRow.borrower_type || 'individual',
+      gender: oldRow.gender,
+      phone: oldRow.phone,
+      landline: oldRow.landline,
+      email: oldRow.email,
+      govtId: oldRow.govt_id,
+      pan: oldRow.pan,
+      gstNumber: oldRow.gst_number,
+      primaryContactName: oldRow.primary_contact_name,
+      primaryContactGovtId: oldRow.primary_contact_govt_id,
+      primaryContactPan: oldRow.primary_contact_pan,
+      address: oldRow.address,
+      city: oldRow.city,
+      state: oldRow.state,
+      pinCode: oldRow.pin_code,
+      status: oldRow.status,
+      statusRemarks: oldRow.status_remarks,
+      statusDate: oldRow.status_date,
+      foreClosureStatus: oldRow.foreclosure_status,
+      foreClosureRemarks: oldRow.foreclosure_remarks,
+    };
+    await logAudit({
+      req,
+      action: AuditActions.UPDATE,
+      entityType: EntityTypes.BORROWER,
+      entityId: row.id,
+      entityName: `${row.code} - ${row.full_name}`,
+      oldValues: oldBorrower,
+      newValues: borrower
+    });
+
     return sendResponse(res, successResponse(borrower, 'Borrower updated successfully'));
   } catch (error) {
     console.error('Error updating borrower:', error);
@@ -256,11 +312,12 @@ router.delete('/borrowers/:id', async (req, res) => {
   try {
     const { id } = req.params;
     
-    // Check if borrower exists
-    const existsResult = await pool.query('SELECT id FROM borrowers WHERE id = $1', [id]);
+    // Check if borrower exists and get data for audit
+    const existsResult = await pool.query('SELECT * FROM borrowers WHERE id = $1', [id]);
     if (existsResult.rows.length === 0) {
       return sendResponse(res, notFoundResponse('Borrower', id));
     }
+    const oldRow = existsResult.rows[0];
     
     // Check for active loans
     const loansResult = await pool.query(
@@ -278,6 +335,23 @@ router.delete('/borrowers/:id', async (req, res) => {
     }
     
     await pool.query('DELETE FROM borrowers WHERE id = $1', [id]);
+    
+    // Audit log
+    await logAudit({
+      req,
+      action: AuditActions.DELETE,
+      entityType: EntityTypes.BORROWER,
+      entityId: parseInt(id),
+      entityName: `${oldRow.code} - ${oldRow.full_name}`,
+      oldValues: {
+        id: oldRow.id,
+        code: oldRow.code,
+        fullName: oldRow.full_name,
+        phone: oldRow.phone,
+        status: oldRow.status
+      }
+    });
+    
     res.status(204).send();
   } catch (error) {
     console.error('Error deleting borrower:', error);
@@ -369,6 +443,16 @@ router.post('/loan-types', async (req, res) => {
       createdAt: row.created_at,
     };
     
+    // Audit log
+    await logAudit({
+      req,
+      action: AuditActions.CREATE,
+      entityType: EntityTypes.LOAN_TYPE,
+      entityId: row.id,
+      entityName: row.name,
+      newValues: loanType
+    });
+    
     return sendResponse(res, { ...successResponse(loanType, 'Loan type created successfully'), statusCode: 201 });
   } catch (error) {
     console.error('Error adding loan type:', error);
@@ -381,6 +465,13 @@ router.put('/loan-types/:id', async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;
+    
+    // Fetch old values for audit
+    const oldResult = await pool.query('SELECT * FROM loan_types WHERE id = $1', [id]);
+    if (oldResult.rows.length === 0) {
+      return sendResponse(res, notFoundResponse('Loan type', id));
+    }
+    const oldRow = oldResult.rows[0];
     
     const fieldMap = {
       name: 'name',
@@ -444,6 +535,31 @@ router.put('/loan-types/:id', async (req, res) => {
       createdAt: row.created_at,
     };
     
+    // Audit log
+    const oldLoanType = {
+      id: oldRow.id.toString(),
+      name: oldRow.name,
+      description: oldRow.description,
+      borrowerType: oldRow.borrower_type || 'individual',
+      interestRate: parseFloat(oldRow.interest_rate),
+      minAmount: parseFloat(oldRow.min_amount),
+      maxAmount: parseFloat(oldRow.max_amount),
+      minTenure: oldRow.min_tenure,
+      maxTenure: oldRow.max_tenure,
+      repaymentFrequency: oldRow.repayment_frequency,
+      processingFee: parseFloat(oldRow.processing_fee),
+      latePaymentPenalty: parseFloat(oldRow.late_payment_penalty || 0),
+    };
+    await logAudit({
+      req,
+      action: AuditActions.UPDATE,
+      entityType: EntityTypes.LOAN_TYPE,
+      entityId: row.id,
+      entityName: row.name,
+      oldValues: oldLoanType,
+      newValues: loanType
+    });
+    
     return sendResponse(res, successResponse(loanType, 'Loan type updated successfully'));
   } catch (error) {
     console.error('Error updating loan type:', error);
@@ -456,11 +572,12 @@ router.delete('/loan-types/:id', async (req, res) => {
   try {
     const { id } = req.params;
     
-    // Check if loan type exists
-    const existsResult = await pool.query('SELECT id FROM loan_types WHERE id = $1', [id]);
+    // Check if loan type exists and get data for audit
+    const existsResult = await pool.query('SELECT * FROM loan_types WHERE id = $1', [id]);
     if (existsResult.rows.length === 0) {
       return sendResponse(res, notFoundResponse('Loan type', id));
     }
+    const oldRow = existsResult.rows[0];
     
     // Check for loans using this type
     const loansResult = await pool.query('SELECT COUNT(*) as count FROM loans WHERE loan_type_id = $1', [id]);
@@ -474,6 +591,23 @@ router.delete('/loan-types/:id', async (req, res) => {
     }
     
     await pool.query('DELETE FROM loan_types WHERE id = $1', [id]);
+    
+    // Audit log
+    await logAudit({
+      req,
+      action: AuditActions.DELETE,
+      entityType: EntityTypes.LOAN_TYPE,
+      entityId: parseInt(id),
+      entityName: oldRow.name,
+      oldValues: {
+        id: oldRow.id,
+        name: oldRow.name,
+        interestRate: parseFloat(oldRow.interest_rate),
+        minAmount: parseFloat(oldRow.min_amount),
+        maxAmount: parseFloat(oldRow.max_amount)
+      }
+    });
+    
     res.status(204).send();
   } catch (error) {
     console.error('Error deleting loan type:', error);
@@ -548,6 +682,16 @@ router.post('/staff', async (req, res) => {
       status: row.status,
     };
     
+    // Audit log
+    await logAudit({
+      req,
+      action: AuditActions.CREATE,
+      entityType: EntityTypes.STAFF,
+      entityId: row.id,
+      entityName: `${row.employee_code} - ${row.full_name}`,
+      newValues: staffMember
+    });
+    
     return sendResponse(res, { ...successResponse(staffMember, 'Staff member created successfully'), statusCode: 201 });
   } catch (error) {
     console.error('Error adding staff:', error);
@@ -560,6 +704,13 @@ router.put('/staff/:id', async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;
+    
+    // Fetch old values for audit
+    const oldResult = await pool.query('SELECT * FROM staff WHERE id = $1', [id]);
+    if (oldResult.rows.length === 0) {
+      return sendResponse(res, notFoundResponse('Staff', id));
+    }
+    const oldRow = oldResult.rows[0];
     
     const fieldMap = {
       fullName: 'full_name',
@@ -613,6 +764,30 @@ router.put('/staff/:id', async (req, res) => {
       status: row.status,
     };
     
+    // Audit log
+    const oldStaff = {
+      id: oldRow.id.toString(),
+      employeeCode: oldRow.employee_code,
+      fullName: oldRow.full_name,
+      role: oldRow.role,
+      phone: oldRow.phone,
+      landline: oldRow.landline,
+      email: oldRow.email,
+      city: oldRow.city,
+      address: oldRow.address,
+      joiningDate: oldRow.joining_date,
+      status: oldRow.status,
+    };
+    await logAudit({
+      req,
+      action: AuditActions.UPDATE,
+      entityType: EntityTypes.STAFF,
+      entityId: row.id,
+      entityName: `${row.employee_code} - ${row.full_name}`,
+      oldValues: oldStaff,
+      newValues: staffMember
+    });
+    
     return sendResponse(res, successResponse(staffMember, 'Staff member updated successfully'));
   } catch (error) {
     console.error('Error updating staff:', error);
@@ -625,13 +800,31 @@ router.delete('/staff/:id', async (req, res) => {
   try {
     const { id } = req.params;
     
-    // Check if staff exists
-    const existsResult = await pool.query('SELECT id FROM staff WHERE id = $1', [id]);
+    // Check if staff exists and get data for audit
+    const existsResult = await pool.query('SELECT * FROM staff WHERE id = $1', [id]);
     if (existsResult.rows.length === 0) {
       return sendResponse(res, notFoundResponse('Staff', id));
     }
+    const oldRow = existsResult.rows[0];
     
     await pool.query('DELETE FROM staff WHERE id = $1', [id]);
+    
+    // Audit log
+    await logAudit({
+      req,
+      action: AuditActions.DELETE,
+      entityType: EntityTypes.STAFF,
+      entityId: parseInt(id),
+      entityName: `${oldRow.employee_code} - ${oldRow.full_name}`,
+      oldValues: {
+        id: oldRow.id,
+        employeeCode: oldRow.employee_code,
+        fullName: oldRow.full_name,
+        role: oldRow.role,
+        status: oldRow.status
+      }
+    });
+    
     res.status(204).send();
   } catch (error) {
     console.error('Error deleting staff:', error);
@@ -700,6 +893,16 @@ router.post('/repayment-methods', async (req, res) => {
       createdBy: row.created_by,
     };
     
+    // Audit log
+    await logAudit({
+      req,
+      action: AuditActions.CREATE,
+      entityType: EntityTypes.REPAYMENT_METHOD,
+      entityId: row.id,
+      entityName: row.name,
+      newValues: method
+    });
+    
     return sendResponse(res, { ...successResponse(method, 'Repayment method created successfully'), statusCode: 201 });
   } catch (error) {
     console.error('Error adding repayment method:', error);
@@ -712,6 +915,13 @@ router.put('/repayment-methods/:id', async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;
+    
+    // Fetch old values for audit
+    const oldResult = await pool.query('SELECT * FROM repayment_methods WHERE id = $1', [id]);
+    if (oldResult.rows.length === 0) {
+      return sendResponse(res, notFoundResponse('Repayment method', id));
+    }
+    const oldRow = oldResult.rows[0];
     
     const fieldMap = {
       name: 'name',
@@ -767,6 +977,28 @@ router.put('/repayment-methods/:id', async (req, res) => {
       createdBy: row.created_by,
     };
     
+    // Audit log
+    const oldMethod = {
+      id: oldRow.id.toString(),
+      name: oldRow.name,
+      type: oldRow.type,
+      receivingBank: oldRow.receiving_bank,
+      accountNumber: oldRow.account_number,
+      ifscCode: oldRow.ifsc_code,
+      branchLocation: oldRow.branch_location,
+      expectedRealizationDays: oldRow.expected_realization_days,
+      isActive: oldRow.is_active,
+    };
+    await logAudit({
+      req,
+      action: AuditActions.UPDATE,
+      entityType: EntityTypes.REPAYMENT_METHOD,
+      entityId: row.id,
+      entityName: row.name,
+      oldValues: oldMethod,
+      newValues: method
+    });
+    
     return sendResponse(res, successResponse(method, 'Repayment method updated successfully'));
   } catch (error) {
     console.error('Error updating repayment method:', error);
@@ -779,13 +1011,30 @@ router.delete('/repayment-methods/:id', async (req, res) => {
   try {
     const { id } = req.params;
     
-    // Check if repayment method exists
-    const existsResult = await pool.query('SELECT id FROM repayment_methods WHERE id = $1', [id]);
+    // Check if repayment method exists and get data for audit
+    const existsResult = await pool.query('SELECT * FROM repayment_methods WHERE id = $1', [id]);
     if (existsResult.rows.length === 0) {
       return sendResponse(res, notFoundResponse('Repayment method', id));
     }
+    const oldRow = existsResult.rows[0];
     
     await pool.query('DELETE FROM repayment_methods WHERE id = $1', [id]);
+    
+    // Audit log
+    await logAudit({
+      req,
+      action: AuditActions.DELETE,
+      entityType: EntityTypes.REPAYMENT_METHOD,
+      entityId: parseInt(id),
+      entityName: oldRow.name,
+      oldValues: {
+        id: oldRow.id,
+        name: oldRow.name,
+        type: oldRow.type,
+        isActive: oldRow.is_active
+      }
+    });
+    
     res.status(204).send();
   } catch (error) {
     console.error('Error deleting repayment method:', error);
@@ -897,6 +1146,16 @@ router.post('/loans', async (req, res) => {
       createdAt: row.created_at,
     };
     
+    // Audit log
+    await logAudit({
+      req,
+      action: AuditActions.CREATE,
+      entityType: EntityTypes.LOAN,
+      entityId: row.id,
+      entityName: `${row.loan_number} - ${row.borrower_name}`,
+      newValues: loan
+    });
+    
     return sendResponse(res, { ...successResponse(loan, 'Loan created successfully'), statusCode: 201 });
   } catch (error) {
     console.error('Error adding loan:', error);
@@ -909,6 +1168,13 @@ router.put('/loans/:id', async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;
+    
+    // Fetch old values for audit
+    const oldResult = await pool.query('SELECT * FROM loans WHERE id = $1', [id]);
+    if (oldResult.rows.length === 0) {
+      return sendResponse(res, notFoundResponse('Loan', id));
+    }
+    const oldRow = oldResult.rows[0];
     
     // Convert to snake_case for validation - only include provided fields
     const validationData = {};
@@ -987,6 +1253,38 @@ router.put('/loans/:id', async (req, res) => {
       createdBy: row.created_by,
       createdAt: row.created_at,
     };
+    
+    // Audit log
+    const oldLoan = {
+      id: oldRow.id.toString(),
+      loanNumber: oldRow.loan_number,
+      borrowerName: oldRow.borrower_name,
+      status: oldRow.status,
+      totalPaid: parseFloat(oldRow.total_paid),
+      remainingBalance: parseFloat(oldRow.remaining_balance),
+      foreclosureType: oldRow.foreclosure_type,
+      foreclosureDate: oldRow.foreclosure_date,
+      foreclosureRemarks: oldRow.foreclosure_remarks,
+    };
+    await logAudit({
+      req,
+      action: AuditActions.UPDATE,
+      entityType: EntityTypes.LOAN,
+      entityId: row.id,
+      entityName: `${row.loan_number} - ${row.borrower_name}`,
+      oldValues: oldLoan,
+      newValues: {
+        id: loan.id,
+        loanNumber: loan.loanNumber,
+        borrowerName: loan.borrowerName,
+        status: loan.status,
+        totalPaid: loan.totalPaid,
+        remainingBalance: loan.remainingBalance,
+        foreclosureType: loan.foreclosureType,
+        foreclosureDate: loan.foreclosureDate,
+        foreclosureRemarks: loan.foreclosureRemarks,
+      }
+    });
     
     return sendResponse(res, successResponse(loan, 'Loan updated successfully'));
   } catch (error) {
@@ -1105,6 +1403,16 @@ router.post('/collections', async (req, res) => {
       createdAt: row.created_at,
     };
     
+    // Audit log
+    await logAudit({
+      req,
+      action: AuditActions.CREATE,
+      entityType: EntityTypes.COLLECTION,
+      entityId: row.id,
+      entityName: `${row.collection_number} - ${row.borrower_name}`,
+      newValues: collection
+    });
+    
     return sendResponse(res, { ...successResponse(collection, 'Collection recorded successfully'), statusCode: 201 });
   } catch (error) {
     await client.query('ROLLBACK');
@@ -1164,6 +1472,337 @@ router.get('/stats', async (req, res) => {
   } catch (error) {
     console.error('Error fetching stats:', error);
     return sendResponse(res, errorResponse('Failed to fetch statistics', 'DATABASE_ERROR', error.message));
+  }
+});
+
+// ============ AUDIT LOGS ============
+
+// Get audit logs with filtering and pagination
+router.get('/audit-logs', async (req, res) => {
+  try {
+    const { 
+      entityType, 
+      entityId, 
+      action, 
+      userId, 
+      startDate, 
+      endDate, 
+      page = 1, 
+      limit = 50,
+      sortBy = 'created_at',
+      sortOrder = 'DESC'
+    } = req.query;
+    
+    const conditions = [];
+    const values = [];
+    let paramIndex = 1;
+    
+    if (entityType) {
+      conditions.push(`entity_type = $${paramIndex++}`);
+      values.push(entityType);
+    }
+    
+    if (entityId) {
+      conditions.push(`entity_id = $${paramIndex++}`);
+      values.push(entityId);
+    }
+    
+    if (action) {
+      conditions.push(`action = $${paramIndex++}`);
+      values.push(action);
+    }
+    
+    if (userId) {
+      conditions.push(`user_id = $${paramIndex++}`);
+      values.push(userId);
+    }
+    
+    if (startDate) {
+      conditions.push(`created_at >= $${paramIndex++}`);
+      values.push(startDate);
+    }
+    
+    if (endDate) {
+      conditions.push(`created_at <= $${paramIndex++}`);
+      values.push(endDate);
+    }
+    
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    
+    // Validate sort parameters
+    const validSortColumns = ['created_at', 'action', 'entity_type', 'user_name'];
+    const validSortOrders = ['ASC', 'DESC'];
+    const safeSortBy = validSortColumns.includes(sortBy) ? sortBy : 'created_at';
+    const safeSortOrder = validSortOrders.includes(sortOrder?.toUpperCase()) ? sortOrder.toUpperCase() : 'DESC';
+    
+    // Get total count
+    const countQuery = `SELECT COUNT(*) FROM audit_logs ${whereClause}`;
+    const countResult = await pool.query(countQuery, values);
+    const total = parseInt(countResult.rows[0].count);
+    
+    // Get paginated results
+    const pageNum = parseInt(page) || 1;
+    const limitNum = Math.min(parseInt(limit) || 50, 100); // Max 100 per page
+    const offset = (pageNum - 1) * limitNum;
+    
+    const dataQuery = `
+      SELECT * FROM audit_logs 
+      ${whereClause}
+      ORDER BY ${safeSortBy} ${safeSortOrder}
+      LIMIT $${paramIndex++} OFFSET $${paramIndex++}
+    `;
+    values.push(limitNum, offset);
+    
+    const dataResult = await pool.query(dataQuery, values);
+    
+    const auditLogs = dataResult.rows.map(row => ({
+      id: row.id.toString(),
+      userId: row.user_id ? row.user_id.toString() : null,
+      userName: row.user_name,
+      action: row.action,
+      entityType: row.entity_type,
+      entityId: row.entity_id ? row.entity_id.toString() : null,
+      entityName: row.entity_name,
+      oldValues: row.old_values,
+      newValues: row.new_values,
+      changes: row.changes,
+      ipAddress: row.ip_address,
+      userAgent: row.user_agent,
+      requestMethod: row.request_method,
+      requestPath: row.request_path,
+      notes: row.notes,
+      createdAt: row.created_at
+    }));
+    
+    return sendResponse(res, successResponse({
+      logs: auditLogs,
+      pagination: {
+        page: pageNum,
+        limit: limitNum,
+        total,
+        totalPages: Math.ceil(total / limitNum)
+      }
+    }, 'Audit logs retrieved successfully'));
+  } catch (error) {
+    console.error('Error fetching audit logs:', error);
+    return sendResponse(res, errorResponse('Failed to fetch audit logs', 'DATABASE_ERROR', error.message));
+  }
+});
+
+// Get audit log summary/statistics (must be before /:entityType/:entityId)
+router.get('/audit-logs/summary/stats', async (req, res) => {
+  try {
+    const { startDate, endDate } = req.query;
+    
+    let dateFilter = '';
+    const values = [];
+    
+    if (startDate && endDate) {
+      dateFilter = 'WHERE created_at >= $1 AND created_at <= $2';
+      values.push(startDate, endDate);
+    } else if (startDate) {
+      dateFilter = 'WHERE created_at >= $1';
+      values.push(startDate);
+    } else if (endDate) {
+      dateFilter = 'WHERE created_at <= $1';
+      values.push(endDate);
+    }
+    
+    // Actions breakdown
+    const actionsQuery = `
+      SELECT action, COUNT(*) as count 
+      FROM audit_logs ${dateFilter}
+      GROUP BY action 
+      ORDER BY count DESC
+    `;
+    const actionsResult = await pool.query(actionsQuery, values);
+    
+    // Entity types breakdown
+    const entitiesQuery = `
+      SELECT entity_type, COUNT(*) as count 
+      FROM audit_logs ${dateFilter}
+      GROUP BY entity_type 
+      ORDER BY count DESC
+    `;
+    const entitiesResult = await pool.query(entitiesQuery, values);
+    
+    // Recent activity (last 7 days)
+    const recentQuery = `
+      SELECT DATE(created_at) as date, COUNT(*) as count 
+      FROM audit_logs 
+      WHERE created_at >= CURRENT_DATE - INTERVAL '7 days'
+      GROUP BY DATE(created_at) 
+      ORDER BY date DESC
+    `;
+    const recentResult = await pool.query(recentQuery);
+    
+    // Total count
+    const totalQuery = `SELECT COUNT(*) as count FROM audit_logs ${dateFilter}`;
+    const totalResult = await pool.query(totalQuery, values);
+    
+    const stats = {
+      totalLogs: parseInt(totalResult.rows[0].count),
+      byAction: actionsResult.rows.map(r => ({ action: r.action, count: parseInt(r.count) })),
+      byEntityType: entitiesResult.rows.map(r => ({ entityType: r.entity_type, count: parseInt(r.count) })),
+      recentActivity: recentResult.rows.map(r => ({ date: r.date, count: parseInt(r.count) }))
+    };
+    
+    return sendResponse(res, successResponse(stats, 'Audit log statistics retrieved successfully'));
+  } catch (error) {
+    console.error('Error fetching audit statistics:', error);
+    return sendResponse(res, errorResponse('Failed to fetch audit statistics', 'DATABASE_ERROR', error.message));
+  }
+});
+
+// Export audit logs to CSV (lawyer-friendly format)
+router.get('/audit-logs/export/csv', async (req, res) => {
+  try {
+    const { entityType, action, userId, startDate, endDate } = req.query;
+    
+    // Build filters
+    const filters = {};
+    if (entityType) filters.entityType = entityType;
+    if (action) filters.action = action;
+    if (userId) filters.userId = userId;
+    if (startDate) filters.startDate = startDate;
+    if (endDate) filters.endDate = endDate;
+    
+    // Use the lawyer-friendly export function from audit.js
+    const csv = await exportAuditLogs(filters);
+    
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="activity_log_${new Date().toISOString().split('T')[0]}.csv"`);
+    return res.send(csv);
+  } catch (error) {
+    console.error('Error exporting audit logs:', error);
+    return sendResponse(res, errorResponse('Failed to export audit logs', 'DATABASE_ERROR', error.message));
+  }
+});
+
+// Get recent activity for dashboard (must be before /:entityType/:entityId)
+router.get('/audit-logs/recent/activity', async (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit) || 10;
+    
+    const query = `
+      SELECT 
+        id, user_id, user_name, action, entity_type, entity_id, entity_name,
+        created_at
+      FROM audit_logs 
+      ORDER BY created_at DESC
+      LIMIT $1
+    `;
+    
+    const result = await pool.query(query, [limit]);
+    
+    return sendResponse(res, successResponse(result.rows.map(row => ({
+      id: row.id,
+      userId: row.user_id,
+      userName: row.user_name,
+      action: row.action,
+      entityType: row.entity_type,
+      entityId: row.entity_id,
+      entityName: row.entity_name,
+      createdAt: row.created_at
+    })), 'Recent activity retrieved successfully'));
+  } catch (error) {
+    console.error('Error fetching recent activity:', error);
+    return sendResponse(res, errorResponse('Failed to fetch recent activity', 'DATABASE_ERROR', error.message));
+  }
+});
+
+// Get audit history for a specific entity
+router.get('/audit-logs/:entityType/:entityId', async (req, res) => {
+  try {
+    const { entityType, entityId } = req.params;
+    
+    const result = await pool.query(
+      `SELECT * FROM audit_logs 
+       WHERE entity_type = $1 AND entity_id = $2
+       ORDER BY created_at DESC`,
+      [entityType, entityId]
+    );
+    
+    const history = result.rows.map(row => ({
+      id: row.id.toString(),
+      userId: row.user_id ? row.user_id.toString() : null,
+      userName: row.user_name,
+      action: row.action,
+      entityType: row.entity_type,
+      entityId: row.entity_id ? row.entity_id.toString() : null,
+      entityName: row.entity_name,
+      oldValues: row.old_values,
+      newValues: row.new_values,
+      changes: row.changes,
+      ipAddress: row.ip_address,
+      requestMethod: row.request_method,
+      requestPath: row.request_path,
+      notes: row.notes,
+      createdAt: row.created_at
+    }));
+    
+    return sendResponse(res, successResponse(history, `Audit history for ${entityType} ${entityId} retrieved successfully`));
+  } catch (error) {
+    console.error('Error fetching entity audit history:', error);
+    return sendResponse(res, errorResponse('Failed to fetch audit history', 'DATABASE_ERROR', error.message));
+  }
+});
+
+// ============================================
+// AUTH AUDIT ENDPOINTS
+// ============================================
+
+// Track login event
+router.post('/audit-logs/auth/login', async (req, res) => {
+  try {
+    const { userId, userName } = req.body;
+    
+    // Parse userId to integer if possible, otherwise use null
+    const parsedUserId = userId ? parseInt(userId, 10) : null;
+    const validUserId = !isNaN(parsedUserId) && parsedUserId > 0 ? parsedUserId : null;
+    
+    await logAudit({
+      req,
+      action: AuditActions.LOGIN,
+      entityType: EntityTypes.STAFF,
+      entityId: userId,
+      entityName: userName,
+      userId: validUserId,
+      userName,
+      notes: 'User logged in'
+    });
+    
+    return sendResponse(res, successResponse(null, 'Login tracked successfully'));
+  } catch (error) {
+    console.error('Error tracking login:', error);
+    return sendResponse(res, errorResponse('Failed to track login', 'DATABASE_ERROR', error.message));
+  }
+});
+
+// Track logout event
+router.post('/audit-logs/auth/logout', async (req, res) => {
+  try {
+    const { userId, userName } = req.body;
+    
+    // Parse userId to integer if possible, otherwise use null
+    const parsedUserId = userId ? parseInt(userId, 10) : null;
+    const validUserId = !isNaN(parsedUserId) && parsedUserId > 0 ? parsedUserId : null;
+    
+    await logAudit({
+      req,
+      action: AuditActions.LOGOUT,
+      entityType: EntityTypes.STAFF,
+      entityId: userId,
+      entityName: userName,
+      userId: validUserId,
+      userName,
+      notes: 'User logged out'
+    });
+    
+    return sendResponse(res, successResponse(null, 'Logout tracked successfully'));
+  } catch (error) {
+    console.error('Error tracking logout:', error);
+    return sendResponse(res, errorResponse('Failed to track logout', 'DATABASE_ERROR', error.message));
   }
 });
 

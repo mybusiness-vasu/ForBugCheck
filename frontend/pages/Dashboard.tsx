@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useData } from '@/contexts/DataContext';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { StatCard } from '@/components/dashboard/StatCard';
 import { DataTable } from '@/components/common/DataTable';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   Users,
   CreditCard,
@@ -15,12 +16,50 @@ import {
   IndianRupee,
   CalendarCheck,
   Clock,
+  History,
 } from 'lucide-react';
 import { format } from 'date-fns';
+import { auditLogsApi } from '@/lib/api';
+import { AuditLog } from '@/types';
+
+interface RecentActivityItem {
+  id: string;
+  userId: string | null;
+  userName: string | null;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  entityName: string | null;
+  createdAt: string;
+}
 
 export default function Dashboard() {
   const { getStats, loans, collections } = useData();
   const stats = getStats();
+  const [recentActivity, setRecentActivity] = useState<RecentActivityItem[]>([]);
+  const [activityLoading, setActivityLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchActivity = async () => {
+      try {
+        const response = await auditLogsApi.getRecentActivity(8);
+        setRecentActivity(response.data.data || []);
+      } catch (error) {
+        console.error('Failed to fetch recent activity:', error);
+      } finally {
+        setActivityLoading(false);
+      }
+    };
+    fetchActivity();
+  }, []);
+
+  const ACTION_COLORS: Record<string, string> = {
+    CREATE: 'bg-green-100 text-green-800',
+    UPDATE: 'bg-blue-100 text-blue-800',
+    DELETE: 'bg-red-100 text-red-800',
+    LOGIN: 'bg-purple-100 text-purple-800',
+    LOGOUT: 'bg-yellow-100 text-yellow-800',
+  };
 
   const formatCurrency = (value: number) => {
     if (value >= 10000000) return `₹${(value / 10000000).toFixed(2)}Cr`;
@@ -172,6 +211,54 @@ export default function Dashboard() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Recent System Activity */}
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle className="text-lg flex items-center gap-2">
+            <History className="h-5 w-5 text-orange-500" />
+            Recent System Activity
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {activityLoading ? (
+            <div className="space-y-3">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <Skeleton className="h-6 w-16" />
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-4 flex-1" />
+                  <Skeleton className="h-4 w-32" />
+                </div>
+              ))}
+            </div>
+          ) : recentActivity.length === 0 ? (
+            <p className="text-muted-foreground text-center py-4">No recent activity</p>
+          ) : (
+            <div className="space-y-3">
+              {recentActivity.map((activity) => (
+                <div key={activity.id} className="flex items-center gap-3 text-sm">
+                  <Badge className={ACTION_COLORS[activity.action] || 'bg-gray-100'}>
+                    {activity.action}
+                  </Badge>
+                  <span className="text-muted-foreground capitalize min-w-[80px]">
+                    {activity.entityType.replace('_', ' ')}
+                  </span>
+                  <span className="font-medium flex-1 truncate" title={activity.entityName || ''}>
+                    {activity.entityName || `#${activity.entityId}`}
+                  </span>
+                  <span className="text-muted-foreground text-xs">
+                    {activity.userName || 'System'}
+                  </span>
+                  <span className="text-muted-foreground text-xs">
+                    {format(new Date(activity.createdAt), 'MMM dd, HH:mm')}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

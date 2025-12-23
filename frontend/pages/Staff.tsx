@@ -23,9 +23,10 @@ import {
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Search, Edit, Trash2, Eye, KeyRound } from 'lucide-react';
+import { Plus, Search, Edit, Trash2, Eye, KeyRound, History } from 'lucide-react';
 import { format } from 'date-fns';
 import { Staff } from '@/types';
+import { AuditHistoryDialog } from '@/components/common/AuditHistoryDialog';
 
 export default function StaffPage() {
   const { staff, addStaff, updateStaff, deleteStaff } = useData();
@@ -38,6 +39,8 @@ export default function StaffPage() {
   const [editingStaff, setEditingStaff] = useState<Staff | null>(null);
   const [viewingStaff, setViewingStaff] = useState<Staff | null>(null);
   const [resettingStaff, setResettingStaff] = useState<Staff | null>(null);
+  const [historyStaff, setHistoryStaff] = useState<Staff | null>(null);
+  const [isHistoryDialogOpen, setIsHistoryDialogOpen] = useState(false);
   const [newPassword, setNewPassword] = useState('');
 
   const [formData, setFormData] = useState({
@@ -301,6 +304,18 @@ export default function StaffPage() {
                     <Button
                       variant="ghost"
                       size="sm"
+                      onClick={() => {
+                        setHistoryStaff(item);
+                        setIsHistoryDialogOpen(true);
+                      }}
+                      className="text-orange-600 hover:text-orange-700"
+                      title="Activity History"
+                    >
+                      <History className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onClick={() => handleDelete(item)}
                       className="text-destructive hover:text-destructive"
                     >
@@ -357,6 +372,18 @@ export default function StaffPage() {
                       title="Reset Password"
                     >
                       <KeyRound className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setHistoryStaff(item);
+                        setIsHistoryDialogOpen(true);
+                      }}
+                      className="text-orange-600 hover:text-orange-700"
+                      title="Activity History"
+                    >
+                      <History className="h-4 w-4" />
                     </Button>
                     <Button
                       variant="ghost"
@@ -615,6 +642,15 @@ export default function StaffPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Audit History Dialog */}
+      <AuditHistoryDialog
+        open={isHistoryDialogOpen}
+        onOpenChange={setIsHistoryDialogOpen}
+        entityType="staff"
+        entityId={historyStaff?.id || ''}
+        entityName={historyStaff ? `${historyStaff.employeeCode} - ${historyStaff.fullName}` : ''}
+      />
     </div>
   );
 }

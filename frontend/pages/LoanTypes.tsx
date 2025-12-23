@@ -23,15 +23,18 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Edit, Trash2 } from 'lucide-react';
+import { Plus, Edit, Trash2, History } from 'lucide-react';
 import { format } from 'date-fns';
 import { LoanType } from '@/types';
+import { AuditHistoryDialog } from '@/components/common/AuditHistoryDialog';
 
 export default function LoanTypes() {
   const { loanTypes, addLoanType, updateLoanType, deleteLoanType } = useData();
   const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingLoanType, setEditingLoanType] = useState<LoanType | null>(null);
+  const [historyLoanType, setHistoryLoanType] = useState<LoanType | null>(null);
+  const [isHistoryDialogOpen, setIsHistoryDialogOpen] = useState(false);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -209,14 +212,28 @@ export default function LoanTypes() {
                   size="sm"
                   onClick={() => openEditDialog(item)}
                   className="text-primary hover:text-primary"
+                  title="Edit"
                 >
                   <Edit className="h-4 w-4" />
                 </Button>
                 <Button
                   variant="ghost"
                   size="sm"
+                  onClick={() => {
+                    setHistoryLoanType(item);
+                    setIsHistoryDialogOpen(true);
+                  }}
+                  className="text-orange-600 hover:text-orange-700"
+                  title="Activity History"
+                >
+                  <History className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => handleDelete(item)}
                   className="text-destructive hover:text-destructive"
+                  title="Delete"
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>
@@ -371,6 +388,15 @@ export default function LoanTypes() {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Audit History Dialog */}
+      <AuditHistoryDialog
+        open={isHistoryDialogOpen}
+        onOpenChange={setIsHistoryDialogOpen}
+        entityType="loan_type"
+        entityId={historyLoanType?.id || ''}
+        entityName={historyLoanType?.name || ''}
+      />
     </div>
   );
 }
