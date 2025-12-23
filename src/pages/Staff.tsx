@@ -5,7 +5,6 @@ import { DataTable } from '@/components/common/DataTable';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog,
@@ -265,7 +264,7 @@ export default function StaffPage() {
               { key: 'email', header: 'Email' },
               { key: 'city', header: 'City' },
               { key: 'joiningDate', header: 'Joined', render: (item) => format(new Date(item.joiningDate), 'dd/MM/yyyy') },
-              { key: 'status', header: 'Status', render: (item) => <Badge variant={item.status === 'active' ? 'default' : 'secondary'}>{item.status}</Badge> },
+              { key: 'status', header: 'Status', render: (item) => <span className={`font-medium capitalize ${item.status === 'active' ? 'text-green-600' : 'text-muted-foreground'}`}>{item.status}</span> },
               {
                 key: 'actions',
                 header: 'Actions',
@@ -325,7 +324,7 @@ export default function StaffPage() {
               { key: 'email', header: 'Email' },
               { key: 'city', header: 'City' },
               { key: 'joiningDate', header: 'Joined', render: (item) => format(new Date(item.joiningDate), 'dd/MM/yyyy') },
-              { key: 'status', header: 'Status', render: (item) => <Badge variant={item.status === 'active' ? 'default' : 'secondary'}>{item.status}</Badge> },
+              { key: 'status', header: 'Status', render: (item) => <span className={`font-medium capitalize ${item.status === 'active' ? 'text-green-600' : 'text-muted-foreground'}`}>{item.status}</span> },
               {
                 key: 'actions',
                 header: 'Actions',
@@ -541,9 +540,7 @@ export default function StaffPage() {
                 </div>
                 <div>
                   <p className="text-muted-foreground">Status</p>
-                  <Badge variant={viewingStaff.status === 'active' ? 'default' : 'secondary'}>
-                    {viewingStaff.status}
-                  </Badge>
+                  <p className={`font-medium capitalize ${viewingStaff.status === 'active' ? 'text-green-600' : 'text-muted-foreground'}`}>{viewingStaff.status}</p>
                 </div>
                 <div>
                   <p className="text-muted-foreground">Mobile Phone</p>

@@ -76,7 +76,7 @@ export interface Loan {
   status: 'active' | 'closed' | 'overdue' | 'defaulted' | 'unrecoverable';
   totalPaid: number;
   remainingBalance: number;
-  foreclosureType?: 'voluntary' | 'involuntary';
+  foreclosureType?: 'voluntary' | 'involuntary' | 'death' | 'missing' | 'absconded' | 'defaulted';
   foreclosureDate?: Date;
   foreclosureRemarks?: string;
   createdBy: string;

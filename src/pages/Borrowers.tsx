@@ -161,38 +161,48 @@ export default function Borrowers() {
     }
 
     if (editingBorrower) {
-      // Check if borrower status is being changed to deceased or missing
+      // Check if borrower status is being changed to a foreclosure status
       const previousStatus = editingBorrower.foreClosureStatus || 'active';
       const newStatus = formData.foreClosureStatus;
-      const isBeingMarkedDeceased = newStatus === 'death' && previousStatus !== 'death';
-      const isBeingMarkedMissing = newStatus === 'missing' && previousStatus !== 'missing';
-      const isBeingReactivated = previousStatus !== 'active' && newStatus === 'active'; // Status changed from deceased/missing/other back to active
+      
+      // Statuses that mark loans as unrecoverable
+      const unrecoverableStatuses = ['death', 'missing', 'absconded', 'defaulted'];
+      const isBeingMarkedUnrecoverable = unrecoverableStatuses.includes(newStatus) && !unrecoverableStatuses.includes(previousStatus);
+      const isBeingReactivated = previousStatus !== 'active' && newStatus === 'active';
       
       // Update borrower first
       await updateBorrower(editingBorrower.id, formData);
       
-      // If marked as deceased or missing, automatically foreclose all active loans
-      if (isBeingMarkedDeceased || isBeingMarkedMissing) {
+      // If marked as deceased, missing, absconded, or defaulted - foreclose all active loans
+      if (isBeingMarkedUnrecoverable) {
         const activeLoans = loans.filter(
           (loan) => loan.borrowerId === editingBorrower.id && loan.status === 'active'
         );
         
         if (activeLoans.length > 0) {
-          const statusText = newStatus === 'death' ? 'Deceased' : 'Missing or Absconded';
-          const foreClosureType = newStatus === 'death' ? 'death' : 'missing';
+          const statusTextMap: Record<string, string> = {
+            'death': 'Deceased',
+            'missing': 'Missing',
+            'absconded': 'Absconded',
+            'defaulted': 'Defaulted'
+          };
+          const statusText = statusTextMap[newStatus] || newStatus;
           const remarksText = formData.foreClosureRemarks || `Borrower marked as ${statusText}`;
           
           // Update each active loan with foreclosure information and close it
-          activeLoans.forEach((loan) => {
-            updateLoan(loan.id, {
-              foreClosureType: foreClosureType as 'death' | 'missing',
-              foreClosureRemarks: remarksText,
-              foreClosureDate: new Date(),
+          for (const loan of activeLoans) {
+            await updateLoan(loan.id, {
+              foreclosureType: newStatus as 'death' | 'missing',
+              foreclosureRemarks: remarksText,
+              foreclosureDate: new Date(),
               status: 'unrecoverable',
             });
-          });
+          }
           
-          // Toast handled by DataContext updateBorrower
+          toast({
+            title: 'Loans Updated',
+            description: `${activeLoans.length} active loan(s) marked as unrecoverable`,
+          });
         }
       } else if (isBeingReactivated) {
         // If borrower is being reactivated, reopen their unrecoverable loans
@@ -202,16 +212,19 @@ export default function Borrowers() {
         
         if (unrecoverableLoans.length > 0) {
           // Update each unrecoverable loan back to active
-          unrecoverableLoans.forEach((loan) => {
-            updateLoan(loan.id, {
-              foreClosureType: undefined,
-              foreClosureRemarks: `Borrower reactivated from ${previousStatus} status`,
-              foreClosureDate: undefined,
+          for (const loan of unrecoverableLoans) {
+            await updateLoan(loan.id, {
+              foreclosureType: undefined,
+              foreclosureRemarks: `Borrower reactivated from ${previousStatus} status`,
+              foreclosureDate: undefined,
               status: 'active',
             });
-          });
+          }
           
-          // Toast handled by DataContext updateBorrower
+          toast({
+            title: 'Loans Reactivated',
+            description: `${unrecoverableLoans.length} loan(s) restored to active status`,
+          });
         }
       }
       // Toast handled by DataContext updateBorrower
@@ -273,9 +286,9 @@ export default function Borrowers() {
             key: 'fullName', 
             header: 'Full Name',
             render: (item) => (
-              <span className={item.foreClosureStatus ? 'text-destructive font-semibold' : ''}>
+              <span className={item.foreClosureStatus && item.foreClosureStatus !== 'active' ? 'text-destructive font-semibold' : ''}>
                 {item.fullName}
-                {item.foreClosureStatus && (
+                {item.foreClosureStatus && item.foreClosureStatus !== 'active' && (
                   <Badge variant="destructive" className="ml-2 text-xs">
                     {item.foreClosureStatus === 'death' && 'Deceased'}
                     {item.foreClosureStatus === 'missing' && 'Missing'}

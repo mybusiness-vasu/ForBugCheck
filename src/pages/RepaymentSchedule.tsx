@@ -474,16 +474,16 @@ export default function RepaymentSchedule() {
                                         key: 'status',
                                         header: 'Status',
                                         render: (item) => {
-                                            const variants = {
-                                                paid: 'default' as const,
-                                                pending: 'secondary' as const,
-                                                overdue: 'destructive' as const,
-                                                upcoming: 'outline' as const,
+                                            const colors: Record<string, string> = {
+                                                paid: 'text-green-600',
+                                                pending: 'text-muted-foreground',
+                                                overdue: 'text-red-600',
+                                                upcoming: 'text-blue-600',
                                             };
                                             return (
-                                                <Badge variant={variants[item.status]}>
+                                                <span className={`font-medium capitalize ${colors[item.status] || ''}`}>
                                                     {item.status}
-                                                </Badge>
+                                                </span>
                                             );
                                         },
                                     },

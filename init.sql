@@ -143,11 +143,11 @@ CREATE INDEX idx_staff_employee_code ON staff(employee_code);
 
 -- Insert initial demo data
 
--- Borrowers
+-- Borrowers (code format: BR0001 - matches backend)
 INSERT INTO borrowers (code, full_name, display_name, father_name, borrower_type, gender, phone, email, govt_id, pan, address, city, state, pin_code, foreclosure_status, created_by, created_at) VALUES
-('BOR001', 'Prakash Sharma', 'Prakash', 'Ramesh Sharma', 'individual', 'male', '9876543214', 'prakash@email.com', '1234-5678-9012', 'BMQPR2946K', '155, Nehru Nagar, Main Road', 'Madurai', 'Tamil Nadu', '625850', 'active', '1', '2025-12-15'),
-('BOR002', 'Hanisha Enterprises', 'Hanisha', NULL, 'company', 'other', '9876543215', NULL, '9876-5432-1098', 'BRJPK9386C', 'No.24, Vaniyambadi Taluk, Chinnavarikam Village', 'Vellore', 'Tamil Nadu', '600007', 'active', '1', '2025-07-04'),
-('BOR003', 'Sri Sai Traders', 'Sri Sai', NULL, 'company', 'other', '9876543220', NULL, '5555-6666-7777', 'BMQPS1234T', '46, NEEK Main Road, Sholavandhan', 'Madurai', 'Tamil Nadu', '625214', 'active', '1', '2025-09-10');
+('BR0001', 'Prakash Sharma', 'Prakash', 'Ramesh Sharma', 'individual', 'male', '9876543214', 'prakash@email.com', '1234-5678-9012', 'BMQPR2946K', '155, Nehru Nagar, Main Road', 'Madurai', 'Tamil Nadu', '625850', 'active', '1', '2025-12-15'),
+('BR0002', 'Hanisha Enterprises', 'Hanisha', NULL, 'company', 'other', '9876543215', NULL, '9876-5432-1098', 'BRJPK9386C', 'No.24, Vaniyambadi Taluk, Chinnavarikam Village', 'Vellore', 'Tamil Nadu', '600007', 'active', '1', '2025-07-04'),
+('BR0003', 'Sri Sai Traders', 'Sri Sai', NULL, 'company', 'other', '9876543220', NULL, '5555-6666-7777', 'BMQPS1234T', '46, NEEK Main Road, Sholavandhan', 'Madurai', 'Tamil Nadu', '625214', 'active', '1', '2025-09-10');
 
 -- Loan Types
 INSERT INTO loan_types (name, description, borrower_type, interest_rate, min_amount, max_amount, min_tenure, max_tenure, repayment_frequency, processing_fee, late_payment_penalty, created_at) VALUES
@@ -155,13 +155,13 @@ INSERT INTO loan_types (name, description, borrower_type, interest_rate, min_amo
 ('Daily Collection Loan', 'Daily repayment micro loans for vendors', 'individual', 24.00, 5000.00, 100000.00, 30, 100, 'daily', 1.50, 1.00, '2025-12-16'),
 ('Weekly Loan', 'Weekly repayment loans for regular earners', 'individual', 20.00, 10000.00, 200000.00, 12, 52, 'weekly', 1.50, 1.50, '2025-12-16');
 
--- Staff
-INSERT INTO staff (employee_code, full_name, role, phone, email, address, joining_date, status) VALUES
-('EMP001', 'Ravi Kumar', 'staff', '9876543211', 'ravi@microfinance.com', 'Chennai', '2024-01-15', 'active'),
-('EMP002', 'Priya Devi', 'staff', '9876543221', 'priya@microfinance.com', 'Chennai', '2024-02-20', 'active'),
-('EMP003', 'Kumar S', 'staff', '9876543222', 'kumar@microfinance.com', 'Madurai', '2024-03-10', 'active'),
-('EMP004', 'Lakshmi R', 'staff', '9876543223', 'lakshmi@microfinance.com', 'Coimbatore', '2024-04-01', 'active'),
-('EMP005', 'Venkat P', 'staff', '9876543224', 'venkat@microfinance.com', 'Salem', '2024-05-15', 'active');
+-- Staff (includes city and landline columns)
+INSERT INTO staff (employee_code, full_name, role, phone, landline, email, city, address, joining_date, status) VALUES
+('EMP001', 'Ravi Kumar', 'staff', '9876543211', NULL, 'ravi@microfinance.com', 'Chennai', '123 Main Street, T Nagar', '2024-01-15', 'active'),
+('EMP002', 'Priya Devi', 'staff', '9876543221', '04422334455', 'priya@microfinance.com', 'Chennai', '45 Anna Nagar East', '2024-02-20', 'active'),
+('EMP003', 'Kumar S', 'staff', '9876543222', NULL, 'kumar@microfinance.com', 'Madurai', '67 Meenakshi Street', '2024-03-10', 'active'),
+('EMP004', 'Lakshmi R', 'staff', '9876543223', '04224556677', 'lakshmi@microfinance.com', 'Coimbatore', '89 RS Puram Main Road', '2024-04-01', 'active'),
+('EMP005', 'Venkat P', 'staff', '9876543224', NULL, 'venkat@microfinance.com', 'Salem', '12 Five Roads Junction', '2024-05-15', 'active');
 
 -- Repayment Methods
 INSERT INTO repayment_methods (name, type, receiving_bank, account_number, ifsc_code, branch_location, expected_realization_days, is_active, created_by) VALUES
@@ -232,12 +232,12 @@ CREATE TRIGGER trg_employee_code
 BEFORE INSERT ON staff
 FOR EACH ROW EXECUTE FUNCTION generate_employee_code();
 
--- Generate borrower code function
+-- Generate borrower code function (format: BR0001 - matches backend)
 CREATE OR REPLACE FUNCTION generate_borrower_code()
 RETURNS TRIGGER AS $$
 BEGIN
     IF NEW.code IS NULL OR NEW.code = '' THEN
-        NEW.code := 'BOR' || LPAD((SELECT COALESCE(MAX(CAST(SUBSTRING(code FROM 4) AS INTEGER)), 0) + 1 FROM borrowers)::TEXT, 3, '0');
+        NEW.code := 'BR' || LPAD((SELECT COALESCE(MAX(CAST(SUBSTRING(code FROM 3) AS INTEGER)), 0) + 1 FROM borrowers)::TEXT, 4, '0');
     END IF;
     RETURN NEW;
 END;

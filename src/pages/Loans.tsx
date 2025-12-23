@@ -33,15 +33,15 @@ export default function Loans() {
     return matchesSearch && matchesStatus;
   });
 
-  const getStatusBadge = (status: string) => {
-    const variants: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
-      active: 'default',
-      closed: 'secondary',
-      overdue: 'destructive',
-      defaulted: 'destructive',
-      unrecoverable: 'destructive',
+  const getStatusText = (status: string) => {
+    const colors: Record<string, string> = {
+      active: 'text-green-600',
+      closed: 'text-muted-foreground',
+      overdue: 'text-orange-600',
+      defaulted: 'text-red-600',
+      unrecoverable: 'text-red-600',
     };
-    return <Badge variant={variants[status] || 'outline'}>{status}</Badge>;
+    return <span className={`font-medium capitalize ${colors[status] || ''}`}>{status}</span>;
   };
 
   return (
@@ -104,12 +104,12 @@ export default function Loans() {
           {
             key: 'repaymentFrequency',
             header: 'Frequency',
-            render: (item) => <Badge variant="outline">{item.repaymentFrequency}</Badge>,
+            render: (item) => <span className="capitalize">{item.repaymentFrequency}</span>,
           },
           {
             key: 'status',
             header: 'Status',
-            render: (item) => getStatusBadge(item.status),
+            render: (item) => getStatusText(item.status),
           },
           {
             key: 'actions',
@@ -134,7 +134,7 @@ export default function Loans() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               Loan Details - {viewingLoan?.loanNumber}
-              {viewingLoan && getStatusBadge(viewingLoan.status)}
+              {viewingLoan && getStatusText(viewingLoan.status)}
             </DialogTitle>
           </DialogHeader>
           {viewingLoan && (
