@@ -12,11 +12,9 @@ import {
   FileText,
   ChevronDown,
   ChevronLeft,
-  LogOut,
   Building2,
   Menu,
   History,
-  Shield,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -157,7 +155,7 @@ const NavGroup = ({ label, icon: Icon, items, collapsed }: NavGroupProps) => {
 };
 
 export function Sidebar({ collapsed, onToggle }: SidebarProps) {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
 
   return (
     <aside
@@ -240,11 +238,6 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
 
         <NavItem to="/staff" icon={UserCog} label="Staff" collapsed={collapsed} />
         
-        {/* Admin only: User Management */}
-        {user?.role === 'admin' && (
-          <NavItem to="/user-management" icon={Shield} label="User Management" collapsed={collapsed} />
-        )}
-        
         <NavGroup
           label="Reports"
           icon={FileText}
@@ -277,17 +270,6 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
               <p className="text-xs text-amber-400/70 capitalize font-medium">{user?.role}</p>
             </div>
           )}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={logout}
-            className={cn(
-              'text-amber-400/70 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all duration-300',
-              collapsed && 'p-2'
-            )}
-          >
-            <LogOut className="h-4 w-4" />
-          </Button>
         </div>
       </div>
     </aside>

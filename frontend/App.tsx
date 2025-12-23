@@ -19,7 +19,6 @@ import RepaymentMethods from "./pages/RepaymentMethods";
 import NewRepaymentMethod from "./pages/NewRepaymentMethod";
 import ViewRepaymentMethod from "./pages/ViewRepaymentMethod";
 import Staff from "./pages/Staff";
-import UserManagement from "./pages/UserManagement";
 import Reports from "./pages/Reports";
 import CustomReports from "./pages/CustomReports";
 import BorrowerReports from "./pages/BorrowerReports";
@@ -53,7 +52,6 @@ const App = () => (
                 <Route path="/repayment-methods/new" element={<NewRepaymentMethod />} />
                 <Route path="/repayment-methods/:id" element={<ViewRepaymentMethod />} />
                 <Route path="/staff" element={<Staff />} />
-                <Route path="/user-management" element={<UserManagement />} />
                 <Route path="/reports" element={<Reports />} />
                 <Route path="/custom-reports" element={<CustomReports />} />
                 <Route path="/custom-reports/borrower-reports" element={<BorrowerReports />} />

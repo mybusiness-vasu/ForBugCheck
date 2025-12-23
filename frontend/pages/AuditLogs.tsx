@@ -17,6 +17,8 @@ import {
   Eye, 
   ChevronLeft, 
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   Calendar,
   User,
   Activity,
@@ -95,6 +97,7 @@ export default function AuditLogs() {
   };
   
   const [filters, setFilters] = useState<AuditLogFilters>(defaultFilters);
+  const [isRecordsExpanded, setIsRecordsExpanded] = useState(true);
   
   const [pagination, setPagination] = useState({
     page: 1,
@@ -436,11 +439,39 @@ export default function AuditLogs() {
       {/* Logs Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Activity Records</CardTitle>
-          <CardDescription>
-            Showing {logs.length} of {pagination.total.toLocaleString()} records
-          </CardDescription>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                Activity Records
+                <Badge variant="secondary" className="ml-2">
+                  {pagination.total.toLocaleString()}
+                </Badge>
+              </CardTitle>
+              <CardDescription>
+                Showing {logs.length} of {pagination.total.toLocaleString()} records
+              </CardDescription>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsRecordsExpanded(!isRecordsExpanded)}
+              className="flex items-center gap-2"
+            >
+              {isRecordsExpanded ? (
+                <>
+                  <ChevronUp className="h-4 w-4" />
+                  Collapse
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="h-4 w-4" />
+                  Expand
+                </>
+              )}
+            </Button>
+          </div>
         </CardHeader>
+        {isRecordsExpanded && (
         <CardContent>
           {loading ? (
             <div className="space-y-3">
@@ -653,6 +684,7 @@ export default function AuditLogs() {
             </>
           )}
         </CardContent>
+        )}
       </Card>
     </div>
   );
