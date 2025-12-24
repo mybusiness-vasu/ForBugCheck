@@ -692,6 +692,7 @@ router.get('/staff', async (req, res) => {
     const staff = result.rows.map(row => ({
       id: row.id.toString(),
       employeeCode: row.employee_code,
+      username: row.username,
       fullName: row.full_name,
       role: row.role,
       phone: row.phone,
@@ -701,6 +702,7 @@ router.get('/staff', async (req, res) => {
       address: row.address,
       joiningDate: row.joining_date,
       status: row.status,
+      mustChangePassword: row.must_change_password,
     }));
     return sendResponse(res, successResponse(staff, 'Staff retrieved successfully'));
   } catch (error) {
@@ -712,30 +714,56 @@ router.get('/staff', async (req, res) => {
 // Add staff
 router.post('/staff', async (req, res) => {
   try {
-    const { fullName, role, phone, landline, email, city, address, joiningDate, status } = req.body;
+    const { fullName, role, phone, landline, email, city, address, joiningDate, status, username, password } = req.body;
     
     // Basic validation for required fields
-    if (!fullName || !role || !phone || !joiningDate) {
-      return sendResponse(res, validationErrorResponse([
-        { field: 'fullName', message: 'Full name is required' },
-        { field: 'role', message: 'Role is required' },
-        { field: 'phone', message: 'Phone is required' },
-        { field: 'joiningDate', message: 'Joining date is required' }
-      ].filter(e => !req.body[e.field.replace(/([A-Z])/g, '_$1').toLowerCase()])));
+    const errors = [];
+    if (!fullName) errors.push({ field: 'fullName', message: 'Full name is required' });
+    if (!role) errors.push({ field: 'role', message: 'Role is required' });
+    if (!phone) errors.push({ field: 'phone', message: 'Phone is required' });
+    if (!joiningDate) errors.push({ field: 'joiningDate', message: 'Joining date is required' });
+    
+    // Password is required for new users
+    if (!password || password.length < 6) {
+      errors.push({ field: 'password', message: 'Password is required (minimum 6 characters)' });
+    }
+    
+    if (errors.length > 0) {
+      return sendResponse(res, validationErrorResponse(errors));
     }
     
     // Generate employee_code using MAX id to avoid duplicates
     const codeResult = await pool.query('SELECT COALESCE(MAX(id), 0) + 1 as next_id FROM staff');
     const employeeCode = `EMP${String(codeResult.rows[0].next_id).padStart(3, '0')}`;
     
-    // Generate username from fullName (lowercase, no spaces)
-    const generatedUsername = fullName.toLowerCase().replace(/\s+/g, '');
+    // Use provided username or generate from fullName (lowercase, no spaces)
+    const finalUsername = username ? username.toLowerCase().trim() : fullName.toLowerCase().replace(/\s+/g, '');
+    
+    // Check if username already exists
+    const existingUser = await pool.query('SELECT id FROM staff WHERE username = $1', [finalUsername]);
+    if (existingUser.rows.length > 0) {
+      return sendResponse(res, errorResponse('Username already exists', 'DUPLICATE_ERROR', null, 409));
+    }
+    
+    // Check if phone already exists
+    const existingPhone = await pool.query('SELECT id FROM staff WHERE phone = $1', [phone]);
+    if (existingPhone.rows.length > 0) {
+      return sendResponse(res, errorResponse('Phone number already exists', 'DUPLICATE_ERROR', null, 409));
+    }
+    
+    // Check if email already exists (if provided)
+    if (email) {
+      const existingEmail = await pool.query('SELECT id FROM staff WHERE email = $1', [email]);
+      if (existingEmail.rows.length > 0) {
+        return sendResponse(res, errorResponse('Email already exists', 'DUPLICATE_ERROR', null, 409));
+      }
+    }
     
     const result = await pool.query(
-      `INSERT INTO staff (employee_code, full_name, role, phone, landline, email, city, address, joining_date, status, username, password_hash)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+      `INSERT INTO staff (employee_code, full_name, role, phone, landline, email, city, address, joining_date, status, username, password_hash, must_change_password)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
        RETURNING *`,
-      [employeeCode, fullName, role, phone, landline, email, city, address, joiningDate, status || 'active', generatedUsername, 'staff123']
+      [employeeCode, fullName, role, phone, landline, email, city, address, joiningDate, status || 'active', finalUsername, password, true]
     );
     
     const row = result.rows[0];
@@ -752,6 +780,7 @@ router.post('/staff', async (req, res) => {
       joiningDate: row.joining_date,
       status: row.status,
       username: row.username,
+      mustChangePassword: row.must_change_password,
     };
     
     // Audit log
@@ -761,10 +790,10 @@ router.post('/staff', async (req, res) => {
       entityType: EntityTypes.STAFF,
       entityId: row.id,
       entityName: `${row.employee_code} - ${row.full_name}`,
-      newValues: staffMember
+      newValues: { ...staffMember, password: '******' }
     });
     
-    return sendResponse(res, { ...successResponse(staffMember, 'Staff member created successfully'), statusCode: 201 });
+    return sendResponse(res, { ...successResponse(staffMember, `Staff member created successfully. Username: ${finalUsername}`), statusCode: 201 });
   } catch (error) {
     console.error('Error adding staff:', error);
     return sendResponse(res, errorResponse('Failed to add staff', 'DATABASE_ERROR', error.message));
