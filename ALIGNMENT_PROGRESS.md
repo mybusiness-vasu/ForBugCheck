@@ -37,7 +37,7 @@ This document tracks the progress of the comprehensive system alignment initiati
 #### Triggers Created:
 1. **Auto-update Timestamps** - 5 triggers for automatic `updated_at` management
 2. **Auto-generate Codes** - Triggers for:
-   - Borrower codes (BOR###)
+   - Borrower IDs (BR####)
    - Loan type codes (LT###)
    - Staff employee codes (EMP###)
    - Loan numbers (LN#####)

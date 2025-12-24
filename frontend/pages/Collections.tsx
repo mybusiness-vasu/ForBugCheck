@@ -10,6 +10,7 @@ import { format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { AuditHistoryDialog } from '@/components/common/AuditHistoryDialog';
 import { Collection } from '@/types';
+import { formatIndianCurrency } from '@/lib/utils';
 
 export default function Collections() {
   const { collections } = useData();
@@ -50,8 +51,8 @@ export default function Collections() {
           { key: 'borrowerName', header: 'Borrower' },
           { key: 'borrowerPhone', header: 'Phone' },
           { key: 'collectionDate', header: 'Collection Date', render: (item) => format(new Date(item.collectionDate), 'dd/MM/yyyy') },
-          { key: 'expectedAmount', header: 'Expected', render: (item) => `₹${item.expectedAmount.toLocaleString()}` },
-          { key: 'collectedAmount', header: 'Collected', render: (item) => `₹${item.collectedAmount.toLocaleString()}` },
+          { key: 'expectedAmount', header: 'Expected', render: (item) => formatIndianCurrency(item.expectedAmount) },
+          { key: 'collectedAmount', header: 'Collected', render: (item) => formatIndianCurrency(item.collectedAmount) },
           {
             key: 'paymentMode',
             header: 'Payment Mode',

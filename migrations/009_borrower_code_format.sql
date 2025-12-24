@@ -1,7 +1,8 @@
--- Migration: Update borrower code format from BOR### to BR#### (max 10000)
--- This migration updates the borrower code format to use "BR" prefix with 4 digits
+-- Migration: Update Borrower ID format from BOR### to BR#### (max 10000)
+-- This migration updates the Borrower ID format to use "BR" prefix with 4 digits
+-- Note: Column is 'code' but displayed as 'Borrower ID' in UI
 
--- Update existing borrower codes from BOR### to BR####
+-- Update existing Borrower IDs from BOR### to BR####
 -- Example: BOR001 -> BR0001, BOR123 -> BR0123
 UPDATE borrowers 
 SET code = 'BR' || LPAD(SUBSTRING(code FROM 4)::TEXT, 4, '0')

@@ -81,7 +81,7 @@ All 21 database columns successfully added:
 
 **Verified:**
 - ✅ All 20 fields accepted and stored
-- ✅ Auto-generated code: BOR004
+- ✅ Auto-generated Borrower ID: BOR004
 - ✅ Default status: "active"
 - ✅ All new fields (fatherName, landline, gstNumber, primaryContact*) properly saved
 - ✅ Response returns all fields in camelCase format
@@ -166,7 +166,7 @@ All camelCase → snake_case conversions working:
 
 ## Test Borrower Created ✅
 **Borrower ID:** 4  
-**Borrower Code:** BOR004  
+**Borrower ID (visible):** BOR004  
 **Name:** Updated Test Borrower  
 **Status:** Active in database and available in UI
 

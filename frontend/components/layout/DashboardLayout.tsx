@@ -122,9 +122,9 @@ export function DashboardLayout() {
   return (
     <div className="min-h-screen flex bg-gradient-to-br from-amber-50/30 via-white to-amber-50/20">
       <Sidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} />
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className={`flex-1 flex flex-col overflow-hidden transition-all duration-400 ${sidebarCollapsed ? 'ml-[72px]' : 'ml-72'}`}>
         {/* Top Header Bar with User Greeting */}
-        <header className="h-16 border-b border-amber-200/50 bg-white/80 backdrop-blur-xl flex items-center justify-end px-6 shrink-0 shadow-sm">
+        <header className="h-16 border-b border-amber-200/50 bg-white/80 backdrop-blur-xl flex items-center justify-end px-6 shrink-0 shadow-sm sticky top-0 z-30">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="flex items-center gap-3 hover:bg-amber-50 rounded-xl px-4 py-2.5 transition-all duration-300 cursor-pointer outline-none border border-transparent hover:border-amber-200/50">

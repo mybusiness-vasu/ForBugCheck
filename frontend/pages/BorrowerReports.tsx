@@ -83,9 +83,9 @@ const BorrowerReports = () => {
       const futureInstallments = Math.max(0, totalInstallments - paidInstallments);
 
       return {
-        borrowerId: loan.borrowerId,
+        visibleBorrowerId: borrower?.code || 'N/A',
         borrowerName: loan.borrowerName,
-        borrowerCode: borrower?.code || 'N/A',
+        internalBorrowerId: loan.borrowerId,
         loanId: loan.loanNumber,
         status: loan.status === 'active' ? 'Open' : 'Closed',
         statusRaw: loan.status,
@@ -111,8 +111,8 @@ const BorrowerReports = () => {
       result = result.filter(
         (item) =>
           item.borrowerName.toLowerCase().includes(search) ||
-          item.borrowerCode.toLowerCase().includes(search) ||
-          item.borrowerId.toLowerCase().includes(search) ||
+          item.visibleBorrowerId.toLowerCase().includes(search) ||
+          item.internalBorrowerId.toLowerCase().includes(search) ||
           item.loanId.toLowerCase().includes(search)
       );
     }
@@ -149,7 +149,7 @@ const BorrowerReports = () => {
     // Convert data to CSV
     const headers = [
       'Borrower Name',
-      'Borrower Code',
+      'Borrower ID',
       'Loan ID',
       'Status',
       'Date of Borrow',
@@ -167,7 +167,7 @@ const BorrowerReports = () => {
       ...filteredData.map((row) =>
         [
           `"${row.borrowerName}"`,
-          row.borrowerCode,
+          row.visibleBorrowerId,
           row.loanId,
           row.status,
           format(new Date(row.dateOfBorrow), 'dd/MM/yyyy'),
@@ -275,7 +275,7 @@ const BorrowerReports = () => {
                     Borrower Name
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-semibold text-foreground border-r border-border whitespace-nowrap">
-                    Borrower Code
+                    Borrower ID
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-semibold text-foreground border-r border-border whitespace-nowrap">
                     Loan ID
@@ -325,7 +325,7 @@ const BorrowerReports = () => {
                       <td className="px-4 py-3 text-sm border-r border-border font-medium">
                         <Link
                           to="/repayment-schedule"
-                          state={{ borrowerId: row.borrowerId }}
+                          state={{ borrowerId: row.internalBorrowerId }}
                           className="text-primary hover:underline"
                         >
                           {row.borrowerName}
@@ -334,10 +334,10 @@ const BorrowerReports = () => {
                       <td className="px-4 py-3 text-sm border-r border-border text-muted-foreground">
                         <Link
                           to="/borrowers"
-                          state={{ searchTerm: row.borrowerCode }}
+                          state={{ searchTerm: row.visibleBorrowerId }}
                           className="text-primary hover:underline"
                         >
-                          {row.borrowerCode}
+                          {row.visibleBorrowerId}
                         </Link>
                       </td>
                       <td className="px-4 py-3 text-sm border-r border-border font-mono">

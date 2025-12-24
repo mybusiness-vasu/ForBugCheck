@@ -306,7 +306,7 @@ ALTER TABLE borrowers ADD CONSTRAINT fk_borrowers_created_by
 -- TRIGGERS
 -- ============================================================
 
--- Trigger: Auto-generate borrower code
+-- Trigger: Auto-generate Borrower ID (displayed as "Borrower ID" in UI, stored in 'code' column)
 CREATE OR REPLACE FUNCTION generate_borrower_code()
 RETURNS TRIGGER AS $$
 BEGIN

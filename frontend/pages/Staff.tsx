@@ -237,7 +237,7 @@ export default function StaffPage() {
             data={filteredStaff}
             keyExtractor={(item) => item.id}
             columns={[
-              { key: 'employeeCode', header: 'Code' },
+              { key: 'employeeCode', header: 'Employee Code' },
               { key: 'fullName', header: 'Name' },
               { key: 'phone', header: 'Phone' },
               { key: 'email', header: 'Email' },
@@ -309,7 +309,7 @@ export default function StaffPage() {
             data={filteredStaff}
             keyExtractor={(item) => item.id}
             columns={[
-              { key: 'employeeCode', header: 'Code' },
+              { key: 'employeeCode', header: 'Employee Code' },
               { key: 'fullName', header: 'Name' },
               { key: 'phone', header: 'Phone' },
               { key: 'email', header: 'Email' },

@@ -23,7 +23,7 @@ interface DataContextType {
   updateStaff: (id: string, staff: Partial<Staff>) => Promise<void>;
   deleteStaff: (id: string) => Promise<void>;
   repaymentMethods: RepaymentMethod[];
-  addRepaymentMethod: (method: Omit<RepaymentMethod, 'id' | 'createdAt' | 'createdBy'>) => Promise<void>;
+  addRepaymentMethod: (method: Omit<RepaymentMethod, 'id' | 'code' | 'createdAt' | 'createdBy'>) => Promise<void>;
   updateRepaymentMethod: (id: string, method: Partial<RepaymentMethod>) => Promise<void>;
   deleteRepaymentMethod: (id: string) => Promise<void>;
   getStats: () => DashboardStats;
@@ -276,7 +276,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   // Repayment Methods
-  const addRepaymentMethod = async (methodData: Omit<RepaymentMethod, 'id' | 'createdAt' | 'createdBy'>) => {
+  const addRepaymentMethod = async (methodData: Omit<RepaymentMethod, 'id' | 'code' | 'createdAt' | 'createdBy'>) => {
     try {
       const response = await repaymentMethodsApi.create(methodData);
       const newMethod = response.data.data || response.data;

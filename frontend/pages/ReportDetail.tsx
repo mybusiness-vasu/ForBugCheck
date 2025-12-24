@@ -20,6 +20,7 @@ import {
     Calendar
 } from 'lucide-react';
 import { format, subDays } from 'date-fns';
+import { formatIndianCurrency } from '@/lib/utils';
 
 export default function ReportDetail() {
     const { reportId } = useParams<{ reportId: string }>();
@@ -141,7 +142,7 @@ export default function ReportDetail() {
                 return [
                     { key: 'loanNumber', header: 'Loan #' },
                     { key: 'borrowerName', header: 'Borrower' },
-                    { key: 'totalAmount', header: 'Amount', render: (item: any) => `₹${item.totalAmount.toLocaleString()}` },
+                    { key: 'totalAmount', header: 'Amount', render: (item: any) => formatIndianCurrency(item.totalAmount) },
                     { key: 'disbursementDate', header: 'Disbursed', render: (item: any) => format(new Date(item.disbursementDate), 'dd/MM/yyyy') },
                     {
                         key: 'status', header: 'Status', render: (item: any) => (
@@ -163,7 +164,7 @@ export default function ReportDetail() {
                     { key: 'collectionDate', header: 'Date', render: (item: any) => format(new Date(item.collectionDate), 'dd/MM/yyyy') },
                     { key: 'borrowerName', header: 'Borrower' },
                     { key: 'loanNumber', header: 'Loan #' },
-                    { key: 'collectedAmount', header: 'Amount', render: (item: any) => `₹${item.collectedAmount.toLocaleString()}` },
+                    { key: 'collectedAmount', header: 'Amount', render: (item: any) => formatIndianCurrency(item.collectedAmount) },
                     { key: 'paymentMode', header: 'Mode', render: (item: any) => item.paymentMode.replace('_', ' ').toUpperCase() },
                 ];
 
@@ -171,8 +172,8 @@ export default function ReportDetail() {
                 return [
                     { key: 'loanNumber', header: 'Loan #' },
                     { key: 'borrowerName', header: 'Borrower' },
-                    { key: 'totalAmount', header: 'Loan Amount', render: (item: any) => `₹${item.totalAmount.toLocaleString()}` },
-                    { key: 'totalCollected', header: 'Collected', render: (item: any) => `₹${item.totalCollected.toLocaleString()}` },
+                    { key: 'totalAmount', header: 'Loan Amount', render: (item: any) => formatIndianCurrency(item.totalAmount) },
+                    { key: 'totalCollected', header: 'Collected', render: (item: any) => formatIndianCurrency(item.totalCollected) },
                     { key: 'collectionRate', header: 'Rate', render: (item: any) => `${item.collectionRate}%` },
                 ];
 
@@ -180,9 +181,9 @@ export default function ReportDetail() {
                 return [
                     { key: 'loanNumber', header: 'Loan #' },
                     { key: 'borrowerName', header: 'Borrower' },
-                    { key: 'totalAmount', header: 'Loan Amount', render: (item: any) => `₹${item.totalAmount.toLocaleString()}` },
-                    { key: 'totalCollected', header: 'Collected', render: (item: any) => `₹${item.totalCollected.toLocaleString()}` },
-                    { key: 'outstanding', header: 'Outstanding', render: (item: any) => `₹${item.outstanding.toLocaleString()}` },
+                    { key: 'totalAmount', header: 'Loan Amount', render: (item: any) => formatIndianCurrency(item.totalAmount) },
+                    { key: 'totalCollected', header: 'Collected', render: (item: any) => formatIndianCurrency(item.totalCollected) },
+                    { key: 'outstanding', header: 'Outstanding', render: (item: any) => formatIndianCurrency(item.outstanding) },
                 ];
 
             default:
@@ -335,7 +336,7 @@ export default function ReportDetail() {
                                         <div>
                                             <p className="text-sm text-muted-foreground">Total Amount</p>
                                             <p className="text-2xl font-bold">
-                                                ₹{filteredData.reduce((sum: number, item: any) => sum + item.collectedAmount, 0).toLocaleString()}
+                                                {formatIndianCurrency(filteredData.reduce((sum: number, item: any) => sum + item.collectedAmount, 0))}
                                             </p>
                                         </div>
                                         <IndianRupee className="h-8 w-8 text-green-600" />
@@ -348,9 +349,9 @@ export default function ReportDetail() {
                                         <div>
                                             <p className="text-sm text-muted-foreground">Average Amount</p>
                                             <p className="text-2xl font-bold">
-                                                ₹{filteredData.length > 0
-                                                    ? (filteredData.reduce((sum: number, item: any) => sum + item.collectedAmount, 0) / filteredData.length).toLocaleString(undefined, { maximumFractionDigits: 0 })
-                                                    : 0
+                                                {filteredData.length > 0
+                                                    ? formatIndianCurrency(Math.round(filteredData.reduce((sum: number, item: any) => sum + item.collectedAmount, 0) / filteredData.length))
+                                                    : '₹0'
                                                 }
                                             </p>
                                         </div>
@@ -369,7 +370,7 @@ export default function ReportDetail() {
                                         <div>
                                             <p className="text-sm text-muted-foreground">Total Disbursed</p>
                                             <p className="text-2xl font-bold">
-                                                ₹{filteredData.reduce((sum: number, item: any) => sum + item.totalAmount, 0).toLocaleString()}
+                                                {formatIndianCurrency(filteredData.reduce((sum: number, item: any) => sum + item.totalAmount, 0))}
                                             </p>
                                         </div>
                                         <IndianRupee className="h-8 w-8 text-green-600" />
@@ -400,7 +401,7 @@ export default function ReportDetail() {
                                         <div>
                                             <p className="text-sm text-muted-foreground">Total Outstanding</p>
                                             <p className="text-2xl font-bold">
-                                                ₹{filteredData.reduce((sum: number, item: any) => sum + item.outstanding, 0).toLocaleString()}
+                                                {formatIndianCurrency(filteredData.reduce((sum: number, item: any) => sum + item.outstanding, 0))}
                                             </p>
                                         </div>
                                         <IndianRupee className="h-8 w-8 text-red-600" />
@@ -413,7 +414,7 @@ export default function ReportDetail() {
                                         <div>
                                             <p className="text-sm text-muted-foreground">Total Collected</p>
                                             <p className="text-2xl font-bold">
-                                                ₹{filteredData.reduce((sum: number, item: any) => sum + item.totalCollected, 0).toLocaleString()}
+                                                {formatIndianCurrency(filteredData.reduce((sum: number, item: any) => sum + item.totalCollected, 0))}
                                             </p>
                                         </div>
                                         <TrendingUp className="h-8 w-8 text-green-600" />

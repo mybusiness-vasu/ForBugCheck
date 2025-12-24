@@ -21,6 +21,7 @@ import {
 import { format } from 'date-fns';
 import { auditLogsApi } from '@/lib/api';
 import { AuditLog } from '@/types';
+import { formatIndianCurrency } from '@/lib/utils';
 
 interface RecentActivityItem {
   id: string;
@@ -61,11 +62,11 @@ export default function Dashboard() {
     LOGOUT: 'bg-yellow-100 text-yellow-800',
   };
 
-  const formatCurrency = (value: number) => {
-    if (value >= 10000000) return `₹${(value / 10000000).toFixed(2)}Cr`;
-    if (value >= 100000) return `₹${(value / 100000).toFixed(2)}L`;
-    if (value >= 1000) return `₹${(value / 1000).toFixed(1)}K`;
-    return `₹${value.toFixed(0)}`;
+  const formatCurrencyShort = (value: number) => {
+    if (value >= 10000000) return `₹${(value / 10000000).toLocaleString('en-IN', { maximumFractionDigits: 2 })}Cr`;
+    if (value >= 100000) return `₹${(value / 100000).toLocaleString('en-IN', { maximumFractionDigits: 2 })}L`;
+    if (value >= 1000) return `₹${(value / 1000).toLocaleString('en-IN', { maximumFractionDigits: 1 })}K`;
+    return formatIndianCurrency(value);
   };
 
   const recentLoans = loans.slice(0, 5);
@@ -94,13 +95,13 @@ export default function Dashboard() {
         />
         <StatCard
           title="Total Disbursed"
-          value={formatCurrency(stats.totalDisbursed)}
+          value={formatCurrencyShort(stats.totalDisbursed)}
           icon={Wallet}
           variant="success"
         />
         <StatCard
           title="Total Collected"
-          value={formatCurrency(stats.totalCollected)}
+          value={formatCurrencyShort(stats.totalCollected)}
           icon={IndianRupee}
           variant="primary"
         />
@@ -109,19 +110,19 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
         <StatCard
           title="Today's Collection"
-          value={formatCurrency(stats.todayCollection)}
+          value={formatCurrencyShort(stats.todayCollection)}
           icon={CalendarCheck}
           variant="success"
         />
         <StatCard
           title="Unrealized Money"
-          value={formatCurrency(stats.unrealizedAmount)}
+          value={formatCurrencyShort(stats.unrealizedAmount)}
           icon={Clock}
           variant="warning"
         />
         <StatCard
           title="Unrecoverable Loans"
-          value={`${stats.unrecoverableLoans} (${formatCurrency(stats.unrecoverableAmount)})`}
+          value={`${stats.unrecoverableLoans} (${formatCurrencyShort(stats.unrecoverableAmount)})`}
           icon={AlertTriangle}
           variant="destructive"
         />
@@ -133,7 +134,7 @@ export default function Dashboard() {
         />
         <StatCard
           title="Overdue Amount"
-          value={formatCurrency(stats.overdueAmount)}
+          value={formatCurrencyShort(stats.overdueAmount)}
           icon={AlertTriangle}
           variant="destructive"
         />
@@ -159,7 +160,7 @@ export default function Dashboard() {
                 {
                   key: 'principalAmount',
                   header: 'Amount',
-                  render: (item) => `₹${item.principalAmount.toLocaleString()}`,
+                  render: (item) => formatIndianCurrency(item.principalAmount),
                 },
                 {
                   key: 'status',
@@ -197,7 +198,7 @@ export default function Dashboard() {
                 {
                   key: 'collectedAmount',
                   header: 'Amount',
-                  render: (item) => `₹${item.collectedAmount.toLocaleString()}`,
+                  render: (item) => formatIndianCurrency(item.collectedAmount),
                 },
                 {
                   key: 'collectionDate',

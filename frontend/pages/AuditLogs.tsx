@@ -67,8 +67,40 @@ const ENTITY_LABELS: Record<string, string> = {
   system: 'System',
 };
 
-// Format field name from snake_case to readable format
-const formatFieldName = (field: string): string => {
+// Format field name from snake_case to readable format with entity-specific mappings
+const formatFieldName = (field: string, entityType?: string): string => {
+  // Entity-specific mappings for special fields
+  const entityFieldMappings: Record<string, Record<string, string>> = {
+    'borrower': {
+      'code': 'Borrower ID',
+    },
+    'loan': {
+      'borrower_id': 'Borrower ID',
+      'borrowerid': 'Borrower ID',
+      'loan_type_id': 'Loan Type ID',
+      'loantypeid': 'Loan Type ID',
+    },
+    'collection': {
+      'borrower_id': 'Borrower ID',
+      'borrowerid': 'Borrower ID',
+    },
+    'repayment_method': {
+      'code': 'Method ID',
+    },
+    'loan_type': {
+      'code': 'Loan Type ID',
+    },
+    'staff': {
+      'employee_code': 'Employee Code',
+      'employeecode': 'Employee Code',
+    },
+  };
+
+  // Check entity-specific mapping first
+  if (entityType && entityFieldMappings[entityType]?.[field.toLowerCase()]) {
+    return entityFieldMappings[entityType][field.toLowerCase()];
+  }
+
   return field
     .replace(/_/g, ' ')
     .replace(/\b\w/g, l => l.toUpperCase());
@@ -188,14 +220,14 @@ export default function AuditLogs() {
     }
   };
 
-  const renderChanges = (changes: Record<string, { old: any; new: any }> | null) => {
+  const renderChanges = (changes: Record<string, { old: any; new: any }> | null, entityType?: string) => {
     if (!changes) return <span className="text-muted-foreground italic">No changes recorded</span>;
     
     return (
       <div className="space-y-3">
         {Object.entries(changes).map(([field, { old: oldVal, new: newVal }]) => (
           <div key={field} className="border rounded-lg p-3 bg-muted/30">
-            <div className="font-medium text-sm mb-2">{formatFieldName(field)}</div>
+            <div className="font-medium text-sm mb-2">{formatFieldName(field, entityType)}</div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
                 <div className="text-xs text-muted-foreground uppercase tracking-wide">Previous Value</div>
@@ -217,7 +249,7 @@ export default function AuditLogs() {
   };
 
   // Render values (for CREATE/DELETE) in readable format
-  const renderValues = (values: Record<string, any> | null, type: 'created' | 'deleted') => {
+  const renderValues = (values: Record<string, any> | null, type: 'created' | 'deleted', entityType?: string) => {
     if (!values) return <span className="text-muted-foreground italic">No data recorded</span>;
     
     const bgColor = type === 'created' ? 'bg-emerald-50 dark:bg-emerald-950' : 'bg-rose-50 dark:bg-rose-950';
@@ -233,7 +265,7 @@ export default function AuditLogs() {
         <div className="grid grid-cols-2 gap-x-4 gap-y-2">
           {displayFields.map(([key, value]) => (
             <div key={key} className="text-sm">
-              <span className="text-muted-foreground">{formatFieldName(key)}:</span>{' '}
+              <span className="text-muted-foreground">{formatFieldName(key, entityType)}:</span>{' '}
               <span className="font-medium">{formatValue(value)}</span>
             </div>
           ))}
@@ -585,7 +617,7 @@ export default function AuditLogs() {
                                       <FileText className="h-4 w-4" />
                                       What Changed
                                     </h4>
-                                    {renderChanges(log.changes)}
+                                    {renderChanges(log.changes, log.entityType)}
                                   </div>
                                 )}
 
@@ -596,7 +628,7 @@ export default function AuditLogs() {
                                       <FileText className="h-4 w-4" />
                                       Created Record Details
                                     </h4>
-                                    {renderValues(log.newValues, 'created')}
+                                    {renderValues(log.newValues, 'created', log.entityType)}
                                   </div>
                                 )}
 
@@ -607,7 +639,7 @@ export default function AuditLogs() {
                                       <FileText className="h-4 w-4" />
                                       Removed Record Details
                                     </h4>
-                                    {renderValues(log.oldValues, 'deleted')}
+                                    {renderValues(log.oldValues, 'deleted', log.entityType)}
                                   </div>
                                 )}
 

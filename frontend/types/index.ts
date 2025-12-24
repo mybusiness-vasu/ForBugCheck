@@ -40,6 +40,7 @@ export interface Borrower {
 
 export interface LoanType {
   id: string;
+  code: string;
   name: string;
   description: string;
   borrowerType: 'individual' | 'business';
@@ -51,7 +52,9 @@ export interface LoanType {
   repaymentFrequency: 'daily' | 'weekly' | 'monthly';
   processingFee: number;
   latePaymentPenalty: number;
+  isActive: boolean;
   createdAt: Date;
+  createdBy: string;
 }
 
 export interface Loan {
@@ -60,6 +63,7 @@ export interface Loan {
   borrowerId: string;
   borrowerName: string;
   loanTypeId: string;
+  loanTypeCode: string;
   loanTypeName: string;
   principalAmount: number;
   interestRate: number;
@@ -138,6 +142,7 @@ export interface DashboardStats {
 
 export interface RepaymentMethod {
   id: string;
+  code: string;
   name: string;
   type: 'cash' | 'upi' | 'bank_transfer' | 'cheque' | 'custom';
   receivingBank?: string;

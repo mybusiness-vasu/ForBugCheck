@@ -150,11 +150,11 @@ async function testBorrowersAPI() {
     assert(res.status === 200, 'BOR-009: Update Foreclosure Status');
   }
 
-  // BOR-010: Auto-Generated Code Verification
+  // BOR-010: Auto-Generated Borrower ID Verification
   res = await apiRequest('GET', '/borrowers');
   const borrowers = res.data?.data || [];
   const hasCode = borrowers.length > 0 && borrowers[0].code?.startsWith('BR');
-  assert(hasCode, 'BOR-010: Auto-Generated Code (BR####)');
+  assert(hasCode, 'BOR-010: Auto-Generated Borrower ID (BR####)');
 
   // BOR-011: All 20 Form Fields Returned
   if (borrowers.length > 0) {
@@ -430,10 +430,10 @@ async function testRepaymentMethodsAPI() {
   res = await apiRequest('GET', '/repayment-methods');
   assert(res.status === 200 && Array.isArray(res.data?.data), 'RPM-005: Get All Methods');
 
-  // RPM-006: All Form Fields Returned
+  // RPM-006: All Form Fields Returned (including code)
   if (res.data?.data?.length > 0) {
     const m = res.data.data[0];
-    const expectedFields = ['id', 'name', 'type', 'receivingBank', 'accountNumber', 
+    const expectedFields = ['id', 'code', 'name', 'type', 'receivingBank', 'accountNumber', 
       'ifscCode', 'branchLocation', 'expectedRealizationDays', 'isActive', 'createdAt'];
     const hasAllFields = expectedFields.every(f => f in m);
     assert(hasAllFields, 'RPM-006: All Form Fields Returned', `Missing: ${expectedFields.filter(f => !(f in m)).join(', ')}`);
@@ -457,10 +457,21 @@ async function testRepaymentMethodsAPI() {
   const hasNumeric = (res.data?.data || []).every(m => typeof m.expectedRealizationDays === 'number');
   assert(hasNumeric, 'RPM-009: Realization Days Numeric');
 
-  // RPM-010: Delete Method
+  // RPM-010: Delete is DISABLED (returns 403)
   if (createdMethodId) {
     res = await apiRequest('DELETE', `/repayment-methods/${createdMethodId}`);
-    assert(res.status === 204 || res.status === 200, 'RPM-010: Delete Method');
+    assert(res.status === 403, 'RPM-010: Delete Returns 403 Forbidden (soft-delete only)');
+  }
+
+  // RPM-011: Verify method code format (RM####)
+  res = await apiRequest('GET', '/repayment-methods');
+  const allCodesValid = (res.data?.data || []).every(m => m.code && /^RM\d{4}$/.test(m.code));
+  assert(allCodesValid, 'RPM-011: All methods have valid code format (RM####)');
+
+  // RPM-012: Disable method via PUT (soft-delete)
+  if (createdMethodId) {
+    res = await apiRequest('PUT', `/repayment-methods/${createdMethodId}`, { isActive: false });
+    assert(res.status === 200 && res.data?.data?.isActive === false, 'RPM-012: Disable Method via PUT');
   }
 
   return createdMethodId;

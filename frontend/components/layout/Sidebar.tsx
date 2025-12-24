@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
-import { useAuth } from '@/contexts/AuthContext';
 import {
   LayoutDashboard,
   Users,
@@ -155,12 +154,10 @@ const NavGroup = ({ label, icon: Icon, items, collapsed }: NavGroupProps) => {
 };
 
 export function Sidebar({ collapsed, onToggle }: SidebarProps) {
-  const { user } = useAuth();
-
   return (
     <aside
       className={cn(
-        'h-screen flex flex-col transition-all duration-400 ease-out',
+        'h-screen flex flex-col transition-all duration-400 ease-out fixed left-0 top-0 z-40',
         'bg-gradient-to-b from-[hsl(30_18%_14%)] via-[hsl(30_15%_12%)] to-[hsl(30_12%_10%)]',
         'border-r border-amber-500/10',
         collapsed ? 'w-[72px]' : 'w-72'
@@ -250,28 +247,6 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
 
         <NavItem to="/audit-logs" icon={History} label="Audit Logs" collapsed={collapsed} />
       </nav>
-
-      {/* User Section */}
-      <div className={cn('p-4 border-t border-amber-500/10', collapsed && 'px-3')}>
-        <div
-          className={cn(
-            'flex items-center gap-3 p-3 rounded-xl',
-            'bg-gradient-to-r from-amber-500/10 to-amber-600/5',
-            'border border-amber-500/10',
-            collapsed && 'justify-center p-2'
-          )}
-        >
-          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-white font-bold text-sm shadow-md">
-            {user?.fullName?.charAt(0) || 'U'}
-          </div>
-          {!collapsed && (
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-white truncate">{user?.fullName}</p>
-              <p className="text-xs text-amber-400/70 capitalize font-medium">{user?.role}</p>
-            </div>
-          )}
-        </div>
-      </div>
     </aside>
   );
 }

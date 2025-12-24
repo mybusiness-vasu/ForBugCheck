@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { Save, ArrowLeft } from 'lucide-react';
+import { formatIndianCurrency } from '@/lib/utils';
 
 export default function NewCollection() {
   const { loans, staff, addCollection, repaymentMethods } = useData();
@@ -223,9 +224,9 @@ export default function NewCollection() {
               <div className="p-4 bg-muted rounded-lg text-sm">
                 <p>
                   <strong>Loan:</strong> {selectedLoan.loanNumber} | 
-                  <strong> Amount Borrowed:</strong> ₹{selectedLoan.principalAmount.toLocaleString()} | 
-                  <strong> EMI:</strong> ₹{selectedLoan.emiAmount.toLocaleString()} | 
-                  <strong> Balance:</strong> ₹{selectedLoan.remainingBalance.toLocaleString()} | 
+                  <strong> Amount Borrowed:</strong> {formatIndianCurrency(selectedLoan.principalAmount)} | 
+                  <strong> EMI:</strong> {formatIndianCurrency(selectedLoan.emiAmount)} | 
+                  <strong> Balance:</strong> {formatIndianCurrency(selectedLoan.remainingBalance)} | 
                   <strong> Remaining Installments:</strong> {Math.ceil(selectedLoan.remainingBalance / selectedLoan.emiAmount)}
                 </p>
               </div>

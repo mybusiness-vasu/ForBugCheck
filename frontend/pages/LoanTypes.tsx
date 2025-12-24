@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 import {
   Dialog,
   DialogContent,
@@ -27,6 +28,7 @@ import { Plus, Edit, Trash2, History } from 'lucide-react';
 import { format } from 'date-fns';
 import { LoanType } from '@/types';
 import { AuditHistoryDialog } from '@/components/common/AuditHistoryDialog';
+import { formatIndianCurrency } from '@/lib/utils';
 
 export default function LoanTypes() {
   const { loanTypes, addLoanType, updateLoanType, deleteLoanType } = useData();
@@ -133,13 +135,22 @@ export default function LoanTypes() {
   };
 
   const handleDelete = async (loanType: LoanType) => {
-    if (confirm(`Are you sure you want to delete "${loanType.name}"?`)) {
+    if (confirm(`Are you sure you want to delete "${loanType.code} - ${loanType.name}"? This action cannot be undone.`)) {
       try {
         await deleteLoanType(loanType.id);
         // Toast handled by DataContext
       } catch (error) {
         // Error toast already handled by DataContext
       }
+    }
+  };
+
+  const handleToggleActive = async (loanType: LoanType) => {
+    try {
+      await updateLoanType(loanType.id, { isActive: !loanType.isActive });
+      toast.success(`Loan type ${loanType.isActive ? 'disabled' : 'enabled'} successfully`);
+    } catch (error) {
+      // Error toast already handled by DataContext
     }
   };
 
@@ -165,6 +176,13 @@ export default function LoanTypes() {
         data={loanTypes}
         keyExtractor={(item) => item.id}
         columns={[
+          { 
+            key: 'code', 
+            header: 'Loan Type ID',
+            render: (item) => (
+              <span className="font-mono font-medium text-primary">{item.code}</span>
+            ),
+          },
           { key: 'name', header: 'Name' },
           {
             key: 'interestRate',
@@ -175,7 +193,7 @@ export default function LoanTypes() {
             key: 'amount',
             header: 'Amount Range',
             render: (item) =>
-              `₹${item.minAmount.toLocaleString()} - ₹${item.maxAmount.toLocaleString()}`,
+              `${formatIndianCurrency(item.minAmount)} - ${formatIndianCurrency(item.maxAmount)}`,
           },
           {
             key: 'tenure',
@@ -188,14 +206,20 @@ export default function LoanTypes() {
             render: (item) => getFrequencyBadge(item.repaymentFrequency),
           },
           {
-            key: 'processingFee',
-            header: 'Processing Fee',
-            render: (item) => `${item.processingFee}%`,
-          },
-          {
-            key: 'createdAt',
-            header: 'Created',
-            render: (item) => format(new Date(item.createdAt), 'dd/MM/yyyy'),
+            key: 'isActive',
+            header: 'Status',
+            render: (item) => (
+              <div className="flex items-center gap-2">
+                <Switch
+                  checked={item.isActive}
+                  onCheckedChange={() => handleToggleActive(item)}
+                  className="data-[state=checked]:bg-green-600"
+                />
+                <span className={item.isActive ? 'text-green-600 font-medium' : 'text-gray-400'}>
+                  {item.isActive ? 'Active' : 'Disabled'}
+                </span>
+              </div>
+            ),
           },
           {
             key: 'actions',
@@ -390,7 +414,7 @@ export default function LoanTypes() {
         onOpenChange={setIsHistoryDialogOpen}
         entityType="loan_type"
         entityId={historyLoanType?.id || ''}
-        entityName={historyLoanType?.name || ''}
+        entityName={historyLoanType ? `${historyLoanType.code} - ${historyLoanType.name}` : ''}
       />
     </div>
   );

@@ -28,6 +28,7 @@ import { Plus, Search, Edit, Trash2, Eye, AlertTriangle, FileText, History } fro
 import { format } from 'date-fns';
 import { Borrower } from '@/types';
 import { AuditHistoryDialog } from '@/components/common/AuditHistoryDialog';
+import { formatIndianCurrency } from '@/lib/utils';
 
 export default function Borrowers() {
   const { borrowers, addBorrower, updateBorrower, deleteBorrower, loans, closeLoan, updateLoan } = useData();
@@ -252,7 +253,7 @@ export default function Borrowers() {
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search by name, phone, or code..."
+            placeholder="Search by name, phone, or Borrower ID..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9"
@@ -265,7 +266,7 @@ export default function Borrowers() {
         data={filteredBorrowers}
         keyExtractor={(item) => item.id}
         columns={[
-          { key: 'code', header: 'Code' },
+          { key: 'code', header: 'Borrower ID' },
           { 
             key: 'fullName', 
             header: 'Full Name',
@@ -806,7 +807,7 @@ export default function Borrowers() {
                 </div>
                 <div>
                   <h3 className="font-semibold">{viewingBorrower.fullName}</h3>
-                  <p className="text-sm text-muted-foreground">{viewingBorrower.code}</p>
+                  <p className="text-sm text-muted-foreground">Borrower ID: {viewingBorrower.code}</p>
                 </div>
               </div>
               
@@ -821,7 +822,7 @@ export default function Borrowers() {
                       <p className="text-sm text-muted-foreground mb-1">
                         Overall Amount Outstanding ({loanNumbers})
                       </p>
-                      <p className="text-xl font-bold text-orange-600">₹{totalOutstanding.toLocaleString()}</p>
+                      <p className="text-xl font-bold text-orange-600">{formatIndianCurrency(totalOutstanding)}</p>
                       <p className="text-xs text-muted-foreground mt-1">Total {borrowerLoans.length} loan{borrowerLoans.length > 1 ? 's' : ''}</p>
                     </div>
                   );
@@ -885,7 +886,7 @@ export default function Borrowers() {
           <DialogHeader>
             <DialogTitle>Loan Summary - {viewingBorrowerLoans?.fullName}</DialogTitle>
             <DialogDescription>
-              All loans (active, closed, paid, unpaid) for {viewingBorrowerLoans?.code}
+              All loans (active, closed, paid, unpaid) for Borrower ID: {viewingBorrowerLoans?.code}
             </DialogDescription>
           </DialogHeader>
           {viewingBorrowerLoans && (
@@ -910,7 +911,7 @@ export default function Borrowers() {
                           <p className="text-sm text-muted-foreground mb-1">
                             Overall Amount Outstanding ({loanNumbers})
                           </p>
-                          <p className="text-2xl font-bold text-orange-600">₹{totalOutstanding.toLocaleString()}</p>
+                          <p className="text-2xl font-bold text-orange-600">{formatIndianCurrency(totalOutstanding)}</p>
                         </div>
                         <div className="text-right">
                           <p className="text-sm text-muted-foreground">Total Loans</p>
@@ -939,19 +940,19 @@ export default function Borrowers() {
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
                           <div>
                             <p className="text-muted-foreground">Principal</p>
-                            <p className="font-medium">₹{loan.principalAmount.toLocaleString()}</p>
+                            <p className="font-medium">{formatIndianCurrency(loan.principalAmount)}</p>
                           </div>
                           <div>
                             <p className="text-muted-foreground">Total Amount</p>
-                            <p className="font-medium">₹{loan.totalAmount.toLocaleString()}</p>
+                            <p className="font-medium">{formatIndianCurrency(loan.totalAmount)}</p>
                           </div>
                           <div>
                             <p className="text-muted-foreground">Total Paid</p>
-                            <p className="font-medium">₹{loan.totalPaid.toLocaleString()}</p>
+                            <p className="font-medium">{formatIndianCurrency(loan.totalPaid)}</p>
                           </div>
                           <div>
                             <p className="text-muted-foreground">Balance</p>
-                            <p className="font-medium">₹{loan.remainingBalance.toLocaleString()}</p>
+                            <p className="font-medium">{formatIndianCurrency(loan.remainingBalance)}</p>
                           </div>
                         </div>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
@@ -999,7 +1000,7 @@ export default function Borrowers() {
         onOpenChange={setIsHistoryDialogOpen}
         entityType="borrower"
         entityId={historyBorrower?.id || ''}
-        entityName={historyBorrower ? `${historyBorrower.code} - ${historyBorrower.fullName}` : ''}
+        entityName={historyBorrower ? `Borrower ID: ${historyBorrower.code} - ${historyBorrower.fullName}` : ''}
       />
     </div>
   );

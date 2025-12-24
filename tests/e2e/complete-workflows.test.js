@@ -104,9 +104,9 @@ async function testBorrowerLifecycle() {
     return null;
   }
   borrowerId = res.data.data.id;
-  const borrowerCode = res.data.data.code;
-  console.log(`  📌 Borrower: ${borrowerCode} (ID: ${borrowerId})`);
-  assert(borrowerCode?.startsWith('BR'), 'Auto-generated code starts with BR');
+  const visibleBorrowerId = res.data.data.code;
+  console.log(`  📌 Borrower ID: ${visibleBorrowerId} (Internal DB ID: ${borrowerId})`);
+  assert(visibleBorrowerId?.startsWith('BR'), 'Auto-generated Borrower ID starts with BR');
 
   // Step 2: Verify in Listing (soft check - may have caching issues)
   console.log('\n📋 Step 2: Verify in Listing');
@@ -287,7 +287,7 @@ async function testCompleteLoanCycle() {
   let res = await api('POST', '/borrowers', borrowerData);
   if (!assert(res.status === 201, 'Borrower created')) return;
   const borrower = res.data.data;
-  console.log(`  📌 Borrower: ${borrower.code} - ${borrower.fullName}`);
+  console.log(`  📌 Borrower ID: ${borrower.code} (${borrower.fullName})`);
 
   // Step 2: Create Loan Type
   console.log('\n📋 Step 2: Create Loan Type');

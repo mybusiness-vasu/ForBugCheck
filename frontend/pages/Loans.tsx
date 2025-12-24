@@ -18,6 +18,7 @@ import { Plus, Search, Eye, IndianRupee, Calendar, TrendingUp, History } from 'l
 import { format } from 'date-fns';
 import { Loan } from '@/types';
 import { AuditHistoryDialog } from '@/components/common/AuditHistoryDialog';
+import { formatIndianCurrency } from '@/lib/utils';
 
 export default function Loans() {
   const { loans } = useData();
@@ -88,21 +89,31 @@ export default function Loans() {
         columns={[
           { key: 'loanNumber', header: 'Loan #' },
           { key: 'borrowerName', header: 'Borrower' },
-          { key: 'loanTypeName', header: 'Type' },
+          {
+            key: 'loanTypeName',
+            header: 'Loan Type',
+            render: (item) => (
+              <span>
+                <span className="font-mono text-xs text-muted-foreground">{item.loanTypeCode}</span>
+                {' - '}
+                {item.loanTypeName}
+              </span>
+            ),
+          },
           {
             key: 'principalAmount',
             header: 'Principal',
-            render: (item) => `₹${item.principalAmount.toLocaleString()}`,
+            render: (item) => formatIndianCurrency(item.principalAmount),
           },
           {
             key: 'emiAmount',
             header: 'EMI',
-            render: (item) => `₹${item.emiAmount.toLocaleString()}`,
+            render: (item) => formatIndianCurrency(item.emiAmount),
           },
           {
             key: 'remainingBalance',
             header: 'Balance',
-            render: (item) => `₹${item.remainingBalance.toLocaleString()}`,
+            render: (item) => formatIndianCurrency(item.remainingBalance),
           },
           {
             key: 'repaymentFrequency',
@@ -167,8 +178,8 @@ export default function Loans() {
                 </div>
                 <Progress value={(viewingLoan.totalPaid / viewingLoan.totalAmount) * 100} />
                 <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>Paid: ₹{viewingLoan.totalPaid.toLocaleString()}</span>
-                  <span>Total: ₹{viewingLoan.totalAmount.toLocaleString()}</span>
+                  <span>Paid: {formatIndianCurrency(viewingLoan.totalPaid)}</span>
+                  <span>Total: {formatIndianCurrency(viewingLoan.totalAmount)}</span>
                 </div>
               </div>
 
@@ -179,7 +190,7 @@ export default function Loans() {
                       <IndianRupee className="h-4 w-4" />
                       <span className="text-xs">Principal</span>
                     </div>
-                    <p className="text-xl font-bold">₹{viewingLoan.principalAmount.toLocaleString()}</p>
+                    <p className="text-xl font-bold">{formatIndianCurrency(viewingLoan.principalAmount)}</p>
                   </CardContent>
                 </Card>
                 <Card>
@@ -188,7 +199,7 @@ export default function Loans() {
                       <TrendingUp className="h-4 w-4" />
                       <span className="text-xs">Interest</span>
                     </div>
-                    <p className="text-xl font-bold">₹{viewingLoan.totalInterest.toLocaleString()}</p>
+                    <p className="text-xl font-bold">{formatIndianCurrency(viewingLoan.totalInterest)}</p>
                   </CardContent>
                 </Card>
                 <Card>
@@ -197,7 +208,7 @@ export default function Loans() {
                       <Calendar className="h-4 w-4" />
                       <span className="text-xs">EMI Amount</span>
                     </div>
-                    <p className="text-xl font-bold">₹{viewingLoan.emiAmount.toLocaleString()}</p>
+                    <p className="text-xl font-bold">{formatIndianCurrency(viewingLoan.emiAmount)}</p>
                   </CardContent>
                 </Card>
               </div>
@@ -209,7 +220,11 @@ export default function Loans() {
                 </div>
                 <div>
                   <p className="text-muted-foreground">Loan Type</p>
-                  <p className="font-medium">{viewingLoan.loanTypeName}</p>
+                  <p className="font-medium">
+                    <span className="font-mono text-xs text-muted-foreground">{viewingLoan.loanTypeCode}</span>
+                    {' - '}
+                    {viewingLoan.loanTypeName}
+                  </p>
                 </div>
                 <div>
                   <p className="text-muted-foreground">Interest Rate</p>
@@ -229,15 +244,15 @@ export default function Loans() {
                 </div>
                 <div>
                   <p className="text-muted-foreground">Processing Fee</p>
-                  <p className="font-medium">₹{viewingLoan.processingFee.toLocaleString()}</p>
+                  <p className="font-medium">{formatIndianCurrency(viewingLoan.processingFee)}</p>
                 </div>
                 <div>
                   <p className="text-muted-foreground">Net Disbursed</p>
-                  <p className="font-medium">₹{viewingLoan.netDisbursed.toLocaleString()}</p>
+                  <p className="font-medium">{formatIndianCurrency(viewingLoan.netDisbursed)}</p>
                 </div>
                 <div>
                   <p className="text-muted-foreground">Remaining Balance</p>
-                  <p className="font-medium text-destructive">₹{viewingLoan.remainingBalance.toLocaleString()}</p>
+                  <p className="font-medium text-destructive">{formatIndianCurrency(viewingLoan.remainingBalance)}</p>
                 </div>
               </div>
 

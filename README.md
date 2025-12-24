@@ -27,7 +27,7 @@ A comprehensive microfinance loan management system built with modern web techno
 - **Automatic Loan Foreclosure**: When a borrower is marked as deceased/missing, all active loans are automatically foreclosed
 - **Visual Status Indicators**: Red-highlighted names and badges for inactive borrowers
 - **Protection Against Deletion**: Prevents deletion of borrowers with active loans
-- **Search & Filter**: Quick search by name, phone, or borrower code
+- **Search & Filter**: Quick search by name, phone, or Borrower ID
 - **Audit Trail**: Track creation date and created by information
 
 ### 💳 Loan Management

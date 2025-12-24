@@ -49,7 +49,7 @@ const FRONTEND_TYPES = {
     }
   },
   RepaymentMethod: {
-    required: ['id', 'name', 'type', 'createdBy'],
+    required: ['id', 'code', 'name', 'type', 'createdBy'],
     optional: ['receivingBank', 'accountNumber', 'ifscCode', 'branchLocation', 'expectedRealizationDays', 'isActive', 'createdAt'],
     enums: {
       type: ['cash', 'upi', 'bank_transfer', 'cheque', 'custom']
@@ -114,7 +114,7 @@ const EXPECTED_SCHEMA = {
   },
   repayment_methods: {
     required: [
-      'id', 'name', 'type', 'created_by'
+      'id', 'code', 'name', 'type', 'created_by'
     ],
     optional: [
       'receiving_bank', 'account_number', 'ifsc_code', 'branch_location', 
@@ -220,8 +220,8 @@ async function testBorrowersSchema() {
     if (borrower.id) pass('SCHEMA-002: Borrowers - id field exists');
     else fail('SCHEMA-002: Borrowers - id field exists');
     
-    if (borrower.code) pass('SCHEMA-003: Borrowers - code field exists');
-    else fail('SCHEMA-003: Borrowers - code field exists');
+    if (borrower.code) pass('SCHEMA-003: Borrowers - Borrower ID (code) field exists');
+    else fail('SCHEMA-003: Borrowers - Borrower ID (code) field exists');
     
     if (borrower.fullName) pass('SCHEMA-004: Borrowers - fullName field exists');
     else fail('SCHEMA-004: Borrowers - fullName field exists');

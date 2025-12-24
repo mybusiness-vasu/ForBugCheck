@@ -117,7 +117,7 @@ export function AuditHistoryDialog({
       <div className="space-y-3 mt-2">
         {Object.entries(changes).map(([field, { old: oldVal, new: newVal }]) => (
           <div key={field} className="border rounded-lg p-3 bg-muted/30">
-            <div className="font-medium text-sm mb-2">{formatFieldName(field)}</div>
+            <div className="font-medium text-sm mb-2">{formatFieldName(field, entityType)}</div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
                 <div className="text-xs text-muted-foreground uppercase tracking-wide">Old Value</div>
@@ -155,7 +155,7 @@ export function AuditHistoryDialog({
         <div className="grid grid-cols-2 gap-x-4 gap-y-2">
           {displayFields.map(([key, value]) => (
             <div key={key} className="text-sm">
-              <span className="text-muted-foreground">{formatFieldName(key)}:</span>{' '}
+              <span className="text-muted-foreground">{formatFieldName(key, entityType)}:</span>{' '}
               <span className="font-medium">{formatValue(value)}</span>
             </div>
           ))}
@@ -171,7 +171,52 @@ export function AuditHistoryDialog({
     return `${action} this ${entity}`;
   };
 
-  const formatFieldName = (field: string): string => {
+  const formatFieldName = (field: string, currentEntityType?: string): string => {
+    // Entity-specific mappings
+    const entityFieldMappings: Record<string, Record<string, string>> = {
+      'borrower': {
+        'code': 'Borrower ID',
+      },
+      'loan': {
+        'borrower_id': 'Borrower ID',
+        'borrowerId': 'Borrower ID',
+        'loan_type_id': 'Loan Type ID',
+        'loanTypeId': 'Loan Type ID',
+      },
+      'collection': {
+        'borrower_id': 'Borrower ID',
+        'borrowerId': 'Borrower ID',
+      },
+      'repayment_method': {
+        'code': 'Method ID',
+      },
+      'loan_type': {
+        'code': 'Loan Type ID',
+      },
+      'staff': {
+        'employee_code': 'Employee Code',
+        'employeeCode': 'Employee Code',
+      },
+    };
+    
+    // General mappings
+    const fieldMappings: Record<string, string> = {
+      'pan': 'Pan',
+      'gst_number': 'Gst Number',
+      'govt_id': 'Govt Id',
+      'pin_code': 'Pin Code',
+    };
+    
+    // Check entity-specific mapping first
+    const entity = currentEntityType || entityType;
+    if (entityFieldMappings[entity]?.[field.toLowerCase()]) {
+      return entityFieldMappings[entity][field.toLowerCase()];
+    }
+    
+    if (fieldMappings[field.toLowerCase()]) {
+      return fieldMappings[field.toLowerCase()];
+    }
+    
     return field
       .replace(/([A-Z])/g, ' $1')
       .replace(/_/g, ' ')

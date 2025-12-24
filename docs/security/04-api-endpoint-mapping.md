@@ -139,11 +139,13 @@ These endpoints do NOT require authorization (but may require authentication):
 
 | Method | Endpoint | Permission | Risk | Description |
 |--------|----------|------------|:----:|-------------|
-| GET | `/api/repayment-methods` | `config.repaymentmethod.read` | 🟢 | List methods |
-| POST | `/api/repayment-methods` | `config.repaymentmethod.create` | 🟡 | Create method |
-| GET | `/api/repayment-methods/:id` | `config.repaymentmethod.read` | 🟢 | Get method |
-| PUT | `/api/repayment-methods/:id` | `config.repaymentmethod.update` | 🟡 | Update method |
-| DELETE | `/api/repayment-methods/:id` | `config.repaymentmethod.delete` | 🟠 | Delete method |
+| GET | `/api/repayment-methods` | `config.repaymentmethod.read` | 🟢 | List all methods (includes code/Method ID) |
+| POST | `/api/repayment-methods` | `config.repaymentmethod.create` | 🟡 | Create method (auto-generates code RM####) |
+| GET | `/api/repayment-methods/:id` | `config.repaymentmethod.read` | 🟢 | Get single method |
+| PUT | `/api/repayment-methods/:id` | `config.repaymentmethod.update` | 🟡 | Update method (use for enable/disable) |
+| DELETE | `/api/repayment-methods/:id` | N/A | ⛔ | **DISABLED** - Returns 403. Use PUT with isActive=false instead |
+
+> **Note:** Repayment methods use soft-delete only. To disable a method, send PUT with `{ isActive: false }`. Hard delete is not allowed to maintain data integrity for historical collections.
 
 ---
 

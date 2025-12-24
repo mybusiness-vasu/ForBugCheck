@@ -123,13 +123,13 @@ router.post('/borrowers', async (req, res) => {
       }
     }
     
-    // Get next borrower code using MAX id to avoid duplicates (max 10000 borrowers)
+    // Get next Borrower ID using MAX id to avoid duplicates (max 10000 borrowers)
     const codeResult = await pool.query('SELECT COALESCE(MAX(id), 0) + 1 as next_id FROM borrowers');
     const nextId = codeResult.rows[0].next_id;
     if (nextId > 10000) {
       return sendResponse(res, errorResponse('Maximum borrower limit (10000) reached', 'LIMIT_EXCEEDED'));
     }
-    const code = `BR${String(nextId).padStart(4, '0')}`;
+    const code = `BR${String(nextId).padStart(4, '0')}`; // This is the Borrower ID (format: BR0001)
     
     const result = await pool.query(
       `INSERT INTO borrowers (code, full_name, display_name, father_name, borrower_type, gender, phone, landline,
@@ -396,9 +396,11 @@ router.delete('/borrowers/:id', async (req, res) => {
 // Get all loan types
 router.get('/loan-types', async (req, res) => {
   try {
-    const result = await pool.query('SELECT * FROM loan_types ORDER BY created_at DESC');
+    // Exclude soft-deleted loan types
+    const result = await pool.query('SELECT * FROM loan_types WHERE is_deleted = false ORDER BY created_at DESC');
     const loanTypes = result.rows.map(row => ({
       id: row.id.toString(),
+      code: row.code,
       name: row.name,
       description: row.description,
       borrowerType: row.borrower_type || 'individual',
@@ -410,7 +412,9 @@ router.get('/loan-types', async (req, res) => {
       repaymentFrequency: row.repayment_frequency,
       processingFee: parseFloat(row.processing_fee),
       latePaymentPenalty: parseFloat(row.late_payment_penalty || 0),
+      isActive: row.is_active,
       createdAt: row.created_at,
+      createdBy: row.created_by,
     }));
     return sendResponse(res, successResponse(loanTypes, 'Loan types retrieved successfully'));
   } catch (error) {
@@ -422,7 +426,7 @@ router.get('/loan-types', async (req, res) => {
 // Add loan type
 router.post('/loan-types', async (req, res) => {
   try {
-    const { name, description, borrowerType, interestRate, minAmount, maxAmount, minTenure, maxTenure, repaymentFrequency, processingFee, latePaymentPenalty } = req.body;
+    const { name, description, borrowerType, interestRate, minAmount, maxAmount, minTenure, maxTenure, repaymentFrequency, processingFee, latePaymentPenalty, isActive } = req.body;
     
     // Convert to snake_case for validation - only include defined values
     const validationData = {
@@ -445,22 +449,34 @@ router.post('/loan-types', async (req, res) => {
       return sendResponse(res, validationErrorResponse(validation.getErrors()));
     }
     
-    // Check for existing name
-    const existingName = await pool.query('SELECT id FROM loan_types WHERE name = $1', [name]);
+    // Check for existing name (excluding soft-deleted)
+    const existingName = await pool.query('SELECT id FROM loan_types WHERE name = $1 AND is_deleted = false', [name]);
     if (existingName.rows.length > 0) {
       return sendResponse(res, conflictResponse('name', name, 'A loan type with this name already exists'));
     }
     
+    // Generate unique Loan Type ID (code) using MAX id (max 1000 types)
+    const codeResult = await pool.query('SELECT COALESCE(MAX(id), 0) + 1 as next_id FROM loan_types');
+    const nextId = codeResult.rows[0].next_id;
+    if (nextId > 1000) {
+      return sendResponse(res, errorResponse('Maximum loan type limit (1000) reached', 'LIMIT_EXCEEDED'));
+    }
+    const code = `LT${String(nextId).padStart(4, '0')}`; // This is the Loan Type ID (format: LT0001)
+    
+    // Get created_by from request headers
+    const createdBy = req.headers['x-user-id'] || '1';
+    
     const result = await pool.query(
-      `INSERT INTO loan_types (name, description, borrower_type, interest_rate, min_amount, max_amount, min_tenure, max_tenure, repayment_frequency, processing_fee, late_payment_penalty)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+      `INSERT INTO loan_types (code, name, description, borrower_type, interest_rate, min_amount, max_amount, min_tenure, max_tenure, repayment_frequency, processing_fee, late_payment_penalty, is_active, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
        RETURNING *`,
-      [name, description, borrowerType || 'individual', interestRate, minAmount, maxAmount, minTenure, maxTenure, repaymentFrequency, processingFee, latePaymentPenalty || 0]
+      [code, name, description, borrowerType || 'individual', interestRate, minAmount, maxAmount, minTenure, maxTenure, repaymentFrequency, processingFee, latePaymentPenalty || 0, isActive !== false, createdBy]
     );
     
     const row = result.rows[0];
     const loanType = {
       id: row.id.toString(),
+      code: row.code,
       name: row.name,
       description: row.description,
       borrowerType: row.borrower_type || 'individual',
@@ -472,7 +488,9 @@ router.post('/loan-types', async (req, res) => {
       repaymentFrequency: row.repayment_frequency,
       processingFee: parseFloat(row.processing_fee),
       latePaymentPenalty: parseFloat(row.late_payment_penalty || 0),
+      isActive: row.is_active,
       createdAt: row.created_at,
+      createdBy: row.created_by,
     };
     
     // Audit log
@@ -481,7 +499,7 @@ router.post('/loan-types', async (req, res) => {
       action: AuditActions.CREATE,
       entityType: EntityTypes.LOAN_TYPE,
       entityId: row.id,
-      entityName: row.name,
+      entityName: `${row.code} - ${row.name}`,
       newValues: loanType
     });
     
@@ -498,8 +516,8 @@ router.put('/loan-types/:id', async (req, res) => {
     const { id } = req.params;
     const updates = req.body;
     
-    // Fetch old values for audit
-    const oldResult = await pool.query('SELECT * FROM loan_types WHERE id = $1', [id]);
+    // Fetch old values for audit (check is_deleted)
+    const oldResult = await pool.query('SELECT * FROM loan_types WHERE id = $1 AND is_deleted = false', [id]);
     if (oldResult.rows.length === 0) {
       return sendResponse(res, notFoundResponse('Loan type', id));
     }
@@ -516,7 +534,8 @@ router.put('/loan-types/:id', async (req, res) => {
       maxTenure: 'max_tenure',
       repaymentFrequency: 'repayment_frequency',
       processingFee: 'processing_fee',
-      latePaymentPenalty: 'late_payment_penalty'
+      latePaymentPenalty: 'late_payment_penalty',
+      isActive: 'is_active'
     };
     
     // Validate input (validation disabled)
@@ -531,6 +550,8 @@ router.put('/loan-types/:id', async (req, res) => {
     let paramCount = 1;
     
     Object.keys(updates).forEach(key => {
+      // Don't allow updating code (Loan Type ID)
+      if (key === 'code') return;
       if (fieldMap[key]) {
         fields.push(`${fieldMap[key]} = $${paramCount}`);
         values.push(updates[key]);
@@ -543,7 +564,7 @@ router.put('/loan-types/:id', async (req, res) => {
     }
     
     values.push(id);
-    const query = `UPDATE loan_types SET ${fields.join(', ')} WHERE id = $${paramCount} RETURNING *`;
+    const query = `UPDATE loan_types SET ${fields.join(', ')} WHERE id = $${paramCount} AND is_deleted = false RETURNING *`;
     const result = await pool.query(query, values);
     
     if (result.rows.length === 0) {
@@ -553,6 +574,7 @@ router.put('/loan-types/:id', async (req, res) => {
     const row = result.rows[0];
     const loanType = {
       id: row.id.toString(),
+      code: row.code,
       name: row.name,
       description: row.description,
       borrowerType: row.borrower_type || 'individual',
@@ -564,12 +586,15 @@ router.put('/loan-types/:id', async (req, res) => {
       repaymentFrequency: row.repayment_frequency,
       processingFee: parseFloat(row.processing_fee),
       latePaymentPenalty: parseFloat(row.late_payment_penalty || 0),
+      isActive: row.is_active,
       createdAt: row.created_at,
+      createdBy: row.created_by,
     };
     
     // Audit log
     const oldLoanType = {
       id: oldRow.id.toString(),
+      code: oldRow.code,
       name: oldRow.name,
       description: oldRow.description,
       borrowerType: oldRow.borrower_type || 'individual',
@@ -581,13 +606,14 @@ router.put('/loan-types/:id', async (req, res) => {
       repaymentFrequency: oldRow.repayment_frequency,
       processingFee: parseFloat(oldRow.processing_fee),
       latePaymentPenalty: parseFloat(oldRow.late_payment_penalty || 0),
+      isActive: oldRow.is_active,
     };
     await logAudit({
       req,
       action: AuditActions.UPDATE,
       entityType: EntityTypes.LOAN_TYPE,
       entityId: row.id,
-      entityName: row.name,
+      entityName: `${row.code} - ${row.name}`,
       oldValues: oldLoanType,
       newValues: loanType
     });
@@ -599,30 +625,34 @@ router.put('/loan-types/:id', async (req, res) => {
   }
 });
 
-// Delete loan type
+// Delete loan type (soft delete only - preserves audit trail)
 router.delete('/loan-types/:id', async (req, res) => {
   try {
     const { id } = req.params;
     
-    // Check if loan type exists and get data for audit
-    const existsResult = await pool.query('SELECT * FROM loan_types WHERE id = $1', [id]);
+    // Check if loan type exists and is not already deleted
+    const existsResult = await pool.query('SELECT * FROM loan_types WHERE id = $1 AND is_deleted = false', [id]);
     if (existsResult.rows.length === 0) {
       return sendResponse(res, notFoundResponse('Loan type', id));
     }
     const oldRow = existsResult.rows[0];
     
-    // Check for loans using this type
-    const loansResult = await pool.query('SELECT COUNT(*) as count FROM loans WHERE loan_type_id = $1', [id]);
+    // Check for active loans using this type (soft-deleted loan types with active loans cannot be deleted)
+    const loansResult = await pool.query('SELECT COUNT(*) as count FROM loans WHERE loan_type_id = $1 AND status = $2', [id, 'active']);
     if (parseInt(loansResult.rows[0].count) > 0) {
       return sendResponse(res, errorResponse(
-        `Cannot delete loan type. ${loansResult.rows[0].count} loan(s) are using this type.`,
-        'LOANS_EXIST',
+        `Cannot delete loan type. ${loansResult.rows[0].count} active loan(s) are using this type. Please close or transfer these loans first.`,
+        'ACTIVE_LOANS_EXIST',
         { loanCount: parseInt(loansResult.rows[0].count) },
         400
       ));
     }
     
-    await pool.query('DELETE FROM loan_types WHERE id = $1', [id]);
+    // Soft delete: set is_deleted = true and deleted_at timestamp
+    await pool.query(
+      'UPDATE loan_types SET is_deleted = true, deleted_at = NOW() WHERE id = $1',
+      [id]
+    );
     
     // Audit log
     await logAudit({
@@ -630,13 +660,19 @@ router.delete('/loan-types/:id', async (req, res) => {
       action: AuditActions.DELETE,
       entityType: EntityTypes.LOAN_TYPE,
       entityId: parseInt(id),
-      entityName: oldRow.name,
+      entityName: `${oldRow.code} - ${oldRow.name}`,
       oldValues: {
         id: oldRow.id,
+        code: oldRow.code,
         name: oldRow.name,
+        description: oldRow.description,
+        borrowerType: oldRow.borrower_type,
         interestRate: parseFloat(oldRow.interest_rate),
         minAmount: parseFloat(oldRow.min_amount),
-        maxAmount: parseFloat(oldRow.max_amount)
+        maxAmount: parseFloat(oldRow.max_amount),
+        minTenure: oldRow.min_tenure,
+        maxTenure: oldRow.max_tenure,
+        isActive: oldRow.is_active
       }
     });
     
@@ -876,6 +912,7 @@ router.get('/repayment-methods', async (req, res) => {
     const result = await pool.query('SELECT * FROM repayment_methods ORDER BY created_at DESC');
     const methods = result.rows.map(row => ({
       id: row.id.toString(),
+      code: row.code,
       name: row.name,
       type: row.type,
       receivingBank: row.receiving_bank,
@@ -907,16 +944,25 @@ router.post('/repayment-methods', async (req, res) => {
       ]));
     }
     
+    // Generate unique Method ID (code) using MAX id (max 10000 methods)
+    const codeResult = await pool.query('SELECT COALESCE(MAX(id), 0) + 1 as next_id FROM repayment_methods');
+    const nextId = codeResult.rows[0].next_id;
+    if (nextId > 10000) {
+      return sendResponse(res, errorResponse('Maximum repayment method limit (10000) reached', 'LIMIT_EXCEEDED'));
+    }
+    const code = `RM${String(nextId).padStart(4, '0')}`; // This is the Method ID (format: RM0001)
+    
     const result = await pool.query(
-      `INSERT INTO repayment_methods (name, type, receiving_bank, account_number, ifsc_code, branch_location, expected_realization_days, is_active, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      `INSERT INTO repayment_methods (code, name, type, receiving_bank, account_number, ifsc_code, branch_location, expected_realization_days, is_active, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING *`,
-      [name, type, receivingBank, accountNumber, ifscCode, branchLocation, expectedRealizationDays || 0, isActive !== false, '1']
+      [code, name, type, receivingBank, accountNumber, ifscCode, branchLocation, expectedRealizationDays || 0, isActive !== false, '1']
     );
     
     const row = result.rows[0];
     const method = {
       id: row.id.toString(),
+      code: row.code,
       name: row.name,
       type: row.type,
       receivingBank: row.receiving_bank,
@@ -935,7 +981,7 @@ router.post('/repayment-methods', async (req, res) => {
       action: AuditActions.CREATE,
       entityType: EntityTypes.REPAYMENT_METHOD,
       entityId: row.id,
-      entityName: row.name,
+      entityName: `${row.code} - ${row.name}`,
       newValues: method
     });
     
@@ -1001,6 +1047,7 @@ router.put('/repayment-methods/:id', async (req, res) => {
     const row = result.rows[0];
     const method = {
       id: row.id.toString(),
+      code: row.code,
       name: row.name,
       type: row.type,
       receivingBank: row.receiving_bank,
@@ -1016,6 +1063,7 @@ router.put('/repayment-methods/:id', async (req, res) => {
     // Audit log
     const oldMethod = {
       id: oldRow.id.toString(),
+      code: oldRow.code,
       name: oldRow.name,
       type: oldRow.type,
       receivingBank: oldRow.receiving_bank,
@@ -1030,7 +1078,7 @@ router.put('/repayment-methods/:id', async (req, res) => {
       action: AuditActions.UPDATE,
       entityType: EntityTypes.REPAYMENT_METHOD,
       entityId: row.id,
-      entityName: row.name,
+      entityName: `${row.code} - ${row.name}`,
       oldValues: oldMethod,
       newValues: method
     });
@@ -1042,40 +1090,16 @@ router.put('/repayment-methods/:id', async (req, res) => {
   }
 });
 
-// Delete repayment method
+// Delete repayment method - DISABLED: Use PUT with isActive: false instead
+// Repayment methods cannot be deleted, only deactivated to preserve audit history
 router.delete('/repayment-methods/:id', async (req, res) => {
-  try {
-    const { id } = req.params;
-    
-    // Check if repayment method exists and get data for audit
-    const existsResult = await pool.query('SELECT * FROM repayment_methods WHERE id = $1', [id]);
-    if (existsResult.rows.length === 0) {
-      return sendResponse(res, notFoundResponse('Repayment method', id));
-    }
-    const oldRow = existsResult.rows[0];
-    
-    await pool.query('DELETE FROM repayment_methods WHERE id = $1', [id]);
-    
-    // Audit log
-    await logAudit({
-      req,
-      action: AuditActions.DELETE,
-      entityType: EntityTypes.REPAYMENT_METHOD,
-      entityId: parseInt(id),
-      entityName: oldRow.name,
-      oldValues: {
-        id: oldRow.id,
-        name: oldRow.name,
-        type: oldRow.type,
-        isActive: oldRow.is_active
-      }
-    });
-    
-    res.status(204).send();
-  } catch (error) {
-    console.error('Error deleting repayment method:', error);
-    return sendResponse(res, errorResponse('Failed to delete repayment method', 'DATABASE_ERROR', error.message));
-  }
+  // Return error explaining that deletion is not allowed
+  return sendResponse(res, errorResponse(
+    'Repayment methods cannot be deleted. Use the disable option instead to mark as inactive.',
+    'DELETE_NOT_ALLOWED',
+    'To deactivate a repayment method, use PUT /repayment-methods/:id with { isActive: false }',
+    403
+  ));
 });
 
 // ============ LOANS ============
@@ -1090,6 +1114,7 @@ router.get('/loans', async (req, res) => {
       borrowerId: row.borrower_id.toString(),
       borrowerName: row.borrower_name,
       loanTypeId: row.loan_type_id.toString(),
+      loanTypeCode: row.loan_type_code,
       loanTypeName: row.loan_type_name,
       principalAmount: parseFloat(row.principal_amount),
       interestRate: parseFloat(row.interest_rate),
@@ -1142,15 +1167,27 @@ router.post('/loans', async (req, res) => {
       return sendResponse(res, validationErrorResponse(validation.getErrors()));
     }
     
+    // Fetch the loan type code for audit trail
+    const loanTypeResult = await pool.query(
+      'SELECT code FROM loan_types WHERE id = $1 AND is_deleted = false',
+      [loanTypeId]
+    );
+    
+    if (loanTypeResult.rows.length === 0) {
+      return sendResponse(res, errorResponse('Loan type not found or has been deleted', 'VALIDATION_ERROR'));
+    }
+    
+    const loanTypeCode = loanTypeResult.rows[0].code;
+    
     // Trigger will auto-generate loan_number
     const result = await pool.query(
-      `INSERT INTO loans (borrower_id, borrower_name, loan_type_id, loan_type_name, principal_amount, 
+      `INSERT INTO loans (borrower_id, borrower_name, loan_type_id, loan_type_code, loan_type_name, principal_amount, 
                           interest_rate, tenure, repayment_frequency, emi_amount, total_interest, total_amount, 
                           processing_fee, net_disbursed, disbursement_date, start_date, end_date, status, 
                           total_paid, remaining_balance, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
        RETURNING *`,
-      [borrowerId, borrowerName, loanTypeId, loanTypeName, principalAmount, interestRate, tenure, 
+      [borrowerId, borrowerName, loanTypeId, loanTypeCode, loanTypeName, principalAmount, interestRate, tenure, 
        repaymentFrequency, emiAmount, totalInterest, totalAmount, processingFee, netDisbursed, disbursementDate, 
        startDate, endDate, status || 'active', 0, totalAmount, createdBy || '1']
     );
@@ -1162,6 +1199,7 @@ router.post('/loans', async (req, res) => {
       borrowerId: row.borrower_id.toString(),
       borrowerName: row.borrower_name,
       loanTypeId: row.loan_type_id.toString(),
+      loanTypeCode: row.loan_type_code,
       loanTypeName: row.loan_type_name,
       principalAmount: parseFloat(row.principal_amount),
       interestRate: parseFloat(row.interest_rate),

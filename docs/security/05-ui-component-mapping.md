@@ -172,7 +172,11 @@ This document maps every UI component to its visibility permissions. Components 
 | RepaymentMethodList | `config.repaymentmethod.read` | All roles |
 | NewRepaymentMethodButton | `config.repaymentmethod.create` | Manager, Admin |
 | EditRepaymentMethodButton | `config.repaymentmethod.update` | Manager, Admin |
-| DeleteRepaymentMethodButton | `config.repaymentmethod.delete` | Manager, Admin |
+| EnableDisableMethodButton | `config.repaymentmethod.update` | Manager, Admin |
+| MethodHistoryButton | `config.repaymentmethod.read` | All roles |
+| ShowInactiveToggle | `config.repaymentmethod.read` | All roles |
+
+> **Note:** Delete button has been removed. Methods are disabled/enabled via toggle using the Update permission. Method ID (code) is displayed on all method cards.
 
 ---
 

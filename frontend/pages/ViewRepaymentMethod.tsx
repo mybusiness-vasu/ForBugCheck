@@ -10,6 +10,7 @@ import { DataTable } from '@/components/common/DataTable';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Calendar, TrendingUp, IndianRupee } from 'lucide-react';
 import { format, subDays, differenceInMonths, startOfMonth } from 'date-fns';
+import { formatIndianCurrency } from '@/lib/utils';
 
 export default function ViewRepaymentMethod() {
     const { id } = useParams<{ id: string }>();
@@ -211,7 +212,7 @@ export default function ViewRepaymentMethod() {
                         <div className="flex items-center justify-between">
                             <div>
                                 <p className="text-sm text-muted-foreground">Total Amount</p>
-                                <p className="text-2xl font-bold">₹{stats.totalAmount.toLocaleString()}</p>
+                                <p className="text-2xl font-bold">{formatIndianCurrency(stats.totalAmount)}</p>
                             </div>
                             <IndianRupee className="h-8 w-8 text-green-600" />
                         </div>
@@ -222,7 +223,7 @@ export default function ViewRepaymentMethod() {
                         <div className="flex items-center justify-between">
                             <div>
                                 <p className="text-sm text-muted-foreground">Average Amount</p>
-                                <p className="text-2xl font-bold">₹{stats.avgAmount.toLocaleString(undefined, { maximumFractionDigits: 0 })}</p>
+                                <p className="text-2xl font-bold">{formatIndianCurrency(Math.round(stats.avgAmount))}</p>
                             </div>
                             <IndianRupee className="h-8 w-8 text-purple-600" />
                         </div>
@@ -248,7 +249,7 @@ export default function ViewRepaymentMethod() {
                                 {
                                     key: 'collectedAmount',
                                     header: 'Amount',
-                                    render: (item) => `₹${item.collectedAmount.toLocaleString()}`
+                                    render: (item) => formatIndianCurrency(item.collectedAmount)
                                 },
                                 {
                                     key: 'transactionId',

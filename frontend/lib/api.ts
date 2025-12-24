@@ -66,7 +66,7 @@ export const staffApi = {
 // Repayment Methods
 export const repaymentMethodsApi = {
   getAll: () => api.get<RepaymentMethod[]>('/repayment-methods'),
-  create: (data: Omit<RepaymentMethod, 'id' | 'createdAt' | 'createdBy'>) => api.post<RepaymentMethod>('/repayment-methods', data),
+  create: (data: Omit<RepaymentMethod, 'id' | 'code' | 'createdAt' | 'createdBy'>) => api.post<RepaymentMethod>('/repayment-methods', data),
   update: (id: string, data: Partial<RepaymentMethod>) => api.put<RepaymentMethod>(`/repayment-methods/${id}`, data),
   delete: (id: string) => api.delete(`/repayment-methods/${id}`),
 };

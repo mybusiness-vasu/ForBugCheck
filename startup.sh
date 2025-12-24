@@ -14,9 +14,21 @@ until pg_isready -U microfinance -d microfinance_db > /dev/null 2>&1; do
 done
 echo "✅ PostgreSQL is ready"
 
-# Initialize database if needed
-echo "🔧 Initializing database..."
-PGPASSWORD=microfinance123 psql -h localhost -U microfinance -d microfinance_db -f /app/init.sql 2>/dev/null || echo "Database already initialized"
+# Check if database is already initialized by looking for a marker table
+echo "🔧 Checking database initialization status..."
+DB_INITIALIZED=$(PGPASSWORD=microfinance123 psql -h localhost -U microfinance -d microfinance_db -tAc "SELECT EXISTS(SELECT 1 FROM information_schema.tables WHERE table_name='borrowers');" 2>/dev/null || echo "false")
+
+if [ "$DB_INITIALIZED" = "t" ] || [ "$DB_INITIALIZED" = "true" ]; then
+  echo "✅ Database already initialized - preserving existing data (including audit logs)"
+  
+  # Show audit log count for verification
+  AUDIT_COUNT=$(PGPASSWORD=microfinance123 psql -h localhost -U microfinance -d microfinance_db -tAc "SELECT COUNT(*) FROM audit_logs;" 2>/dev/null || echo "0")
+  echo "📊 Current audit log count: $AUDIT_COUNT"
+else
+  echo "🔧 First-time initialization - running init.sql..."
+  PGPASSWORD=microfinance123 psql -h localhost -U microfinance -d microfinance_db -f /app/init.sql
+  echo "✅ Database initialized successfully"
+fi
 
 # Start the Node.js backend server
 echo "🔌 Starting backend API server..."

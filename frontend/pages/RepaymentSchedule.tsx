@@ -20,6 +20,7 @@ import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Calendar, CheckCircle2, XCircle, Clock, IndianRupee, TrendingUp, ChevronDown, Edit } from 'lucide-react';
 import { format, addDays, addWeeks, addMonths, isBefore, isAfter, startOfDay } from 'date-fns';
+import { formatIndianCurrency } from '@/lib/utils';
 
 interface ScheduleItem {
     installmentNumber: number;
@@ -168,7 +169,7 @@ export default function RepaymentSchedule() {
         totalExpected: selectedLoan ? selectedLoan.totalAmount : 0,
     };
 
-    const formatCurrency = (value: number) => `₹${value.toLocaleString()}`;
+    const formatCurrency = (value: number) => formatIndianCurrency(value);
 
     const handleRecordPayment = (installment: ScheduleItem) => {
         setSelectedInstallment(installment);
@@ -244,7 +245,7 @@ export default function RepaymentSchedule() {
                                 <SelectContent>
                                     {borrowers.map((b) => (
                                         <SelectItem key={b.id} value={b.id}>
-                                            {b.fullName} ({b.code})
+                                            {b.fullName} (ID: {b.code})
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
@@ -266,7 +267,7 @@ export default function RepaymentSchedule() {
                                 </div>
                             ) : borrowerLoans.length === 1 ? (
                                 <div className="h-10 flex items-center px-3 border rounded-md bg-muted text-sm">
-                                    {borrowerLoans[0].loanNumber} - ₹{borrowerLoans[0].principalAmount.toLocaleString()}
+                                    {borrowerLoans[0].loanNumber} - {formatIndianCurrency(borrowerLoans[0].principalAmount)}
                                 </div>
                             ) : (
                                 <Select value={selectedLoanId} onValueChange={setSelectedLoanId}>
@@ -276,7 +277,7 @@ export default function RepaymentSchedule() {
                                     <SelectContent>
                                         {borrowerLoans.map((l) => (
                                             <SelectItem key={l.id} value={l.id}>
-                                                {l.loanNumber} - ₹{l.principalAmount.toLocaleString()} ({l.loanTypeName})
+                                                {l.loanNumber} - {formatIndianCurrency(l.principalAmount)} ({l.loanTypeName})
                                             </SelectItem>
                                         ))}
                                     </SelectContent>

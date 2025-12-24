@@ -479,7 +479,7 @@ describe('CONFIGURATION CHANGE RESTRICTIONS', () => {
     expect(roleHasPermission('staff', 'config.repaymentmethod.create')).toBeFalsy();
   });
   
-  it('Staff MUST NOT delete repayment methods', () => {
+  it('Staff MUST NOT delete repayment methods (API disabled - soft-delete only)', () => {
     expect(roleHasPermission('staff', 'config.repaymentmethod.delete')).toBeFalsy();
   });
   

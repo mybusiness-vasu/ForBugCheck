@@ -18,6 +18,7 @@ import {
 import { toast } from 'sonner';
 import { ArrowLeft, AlertTriangle } from 'lucide-react';
 import { format } from 'date-fns';
+import { formatIndianCurrency } from '@/lib/utils';
 
 export default function ForeClosure() {
   const navigate = useNavigate();
@@ -130,8 +131,8 @@ export default function ForeClosure() {
                 </div>
                 <Progress value={(loan.totalPaid / loan.totalAmount) * 100} />
                 <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>Paid: ₹{loan.totalPaid.toLocaleString()}</span>
-                  <span>Total: ₹{loan.totalAmount.toLocaleString()}</span>
+                  <span>Paid: {formatIndianCurrency(loan.totalPaid)}</span>
+                  <span>Total: {formatIndianCurrency(loan.totalAmount)}</span>
                 </div>
               </div>
 
@@ -142,26 +143,26 @@ export default function ForeClosure() {
                 </div>
                 <div>
                   <p className="text-muted-foreground">Principal</p>
-                  <p className="font-semibold">₹{loan.principalAmount.toLocaleString()}</p>
+                  <p className="font-semibold">{formatIndianCurrency(loan.principalAmount)}</p>
                 </div>
                 <div>
                   <p className="text-muted-foreground">Total Interest</p>
-                  <p className="font-semibold">₹{loan.totalInterest.toLocaleString()}</p>
+                  <p className="font-semibold">{formatIndianCurrency(loan.totalInterest)}</p>
                 </div>
                 <div>
                   <p className="text-muted-foreground">Interest Paid</p>
                   <p className="font-semibold text-primary">
-                    ₹{Math.round((loan.totalPaid / loan.totalAmount) * loan.totalInterest).toLocaleString()}
+                    {formatIndianCurrency(Math.round((loan.totalPaid / loan.totalAmount) * loan.totalInterest))}
                   </p>
                 </div>
                 <div>
                   <p className="text-muted-foreground">Amount Paid</p>
-                  <p className="font-semibold">₹{loan.totalPaid.toLocaleString()}</p>
+                  <p className="font-semibold">{formatIndianCurrency(loan.totalPaid)}</p>
                 </div>
                 <div>
                   <p className="text-muted-foreground">Balance Due</p>
                   <p className="font-semibold text-destructive">
-                    ₹{formData.closureType === 'full_payment' ? '0' : loan.remainingBalance.toLocaleString()}
+                    {formData.closureType === 'full_payment' ? '₹0' : formatIndianCurrency(loan.remainingBalance)}
                   </p>
                 </div>
               </div>

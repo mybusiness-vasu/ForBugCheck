@@ -165,10 +165,12 @@ System configuration management.
 
 | # | Permission | Risk | Description |
 |---|------------|------|-------------|
-| 41 | `config.repaymentmethod.create` | 🟡 | Create repayment method configurations |
+| 41 | `config.repaymentmethod.create` | 🟡 | Create repayment method (auto-generates Method ID) |
 | 42 | `config.repaymentmethod.read` | 🟢 | View repayment method settings |
-| 43 | `config.repaymentmethod.update` | 🟡 | Modify repayment methods |
-| 44 | `config.repaymentmethod.delete` | 🟠 | Delete repayment methods |
+| 43 | `config.repaymentmethod.update` | 🟡 | Modify repayment methods (includes enable/disable) |
+| 44 | `config.repaymentmethod.delete` | ⛔ | **DEPRECATED** - Hard delete disabled. Use update with isActive=false |
+
+> **Note:** Repayment methods now include a unique Method ID (code) field with format RM#### (e.g., RM0001). This ID is auto-generated and immutable.
 
 ---
 

@@ -15,7 +15,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { toast } from 'sonner';
-import { Calculator, Save, ArrowLeft } from 'lucide-react';
+import { Calculator, Save, ArrowLeft, AlertCircle } from 'lucide-react';
+import { formatIndianCurrency } from '@/lib/utils';
 
 export default function NewLoan() {
   const { borrowers, loanTypes, staff, addLoan, calculateEMI } = useData();
@@ -45,6 +46,33 @@ export default function NewLoan() {
   
   // Filter out borrowers who are marked as deceased, missing, or other (not active)
   const activeBorrowers = borrowers.filter((b) => !b.foreClosureStatus || b.foreClosureStatus === 'active');
+
+  // Check if both borrower and loan type are selected to enable other fields
+  const isFormEnabled = formData.borrowerId && formData.loanTypeId;
+
+  // Validation errors
+  const [errors, setErrors] = useState<{ amount?: string; tenure?: string }>({});
+
+  // Validate amount and tenure
+  useEffect(() => {
+    const newErrors: { amount?: string; tenure?: string } = {};
+    
+    if (selectedLoanType && formData.principalAmount) {
+      const amount = Number(formData.principalAmount);
+      if (amount < selectedLoanType.minAmount || amount > selectedLoanType.maxAmount) {
+        newErrors.amount = `Amount must be between ${formatIndianCurrency(selectedLoanType.minAmount)} and ${formatIndianCurrency(selectedLoanType.maxAmount)}`;
+      }
+    }
+    
+    if (selectedLoanType && formData.tenure) {
+      const tenure = Number(formData.tenure);
+      if (tenure < selectedLoanType.minTenure || tenure > selectedLoanType.maxTenure) {
+        newErrors.tenure = `Tenure must be between ${selectedLoanType.minTenure} and ${selectedLoanType.maxTenure}`;
+      }
+    }
+    
+    setErrors(newErrors);
+  }, [formData.principalAmount, formData.tenure, selectedLoanType]);
 
   useEffect(() => {
     if (selectedLoanType && formData.principalAmount && formData.tenure) {
@@ -76,6 +104,12 @@ export default function NewLoan() {
 
     if (!formData.borrowerId || !formData.loanTypeId || !formData.principalAmount || !formData.tenure) {
       toast.error('Please fill in all required fields');
+      return;
+    }
+
+    // Check for validation errors
+    if (errors.amount || errors.tenure) {
+      toast.error('Please fix validation errors before submitting');
       return;
     }
     
@@ -162,7 +196,7 @@ export default function NewLoan() {
                       <SelectContent>
                         {activeBorrowers.map((b) => (
                           <SelectItem key={b.id} value={b.id}>
-                            {b.fullName} ({b.code})
+                            {b.fullName} (ID: {b.code})
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -179,32 +213,50 @@ export default function NewLoan() {
                         <SelectValue placeholder="Select loan type" />
                       </SelectTrigger>
                       <SelectContent>
-                        {loanTypes.map((lt) => (
+                        {loanTypes.filter(lt => lt.isActive !== false).map((lt) => (
                           <SelectItem key={lt.id} value={lt.id}>
-                            {lt.name} ({lt.interestRate}% - {lt.repaymentFrequency})
+                            {lt.name} ({lt.code})
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
+                </div>
 
+                {/* Show message when borrower and loan type not selected */}
+                {!isFormEnabled && (
+                  <div className="flex items-center gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-700 text-sm">
+                    <AlertCircle className="h-4 w-4" />
+                    Please select Borrower and Loan Type above to enable additional fields
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Principal Amount (₹) *</Label>
+                    <Label className={!isFormEnabled ? 'text-muted-foreground' : ''}>Principal Amount (₹) *</Label>
                     <Input
                       type="number"
                       value={formData.principalAmount}
                       onChange={(e) => setFormData({ ...formData, principalAmount: e.target.value })}
                       placeholder="Enter amount"
+                      disabled={!isFormEnabled}
+                      className={!isFormEnabled ? 'bg-muted cursor-not-allowed' : ''}
                     />
                     {selectedLoanType && (
                       <p className="text-xs text-muted-foreground">
-                        Range: ₹{selectedLoanType.minAmount.toLocaleString()} - ₹{selectedLoanType.maxAmount.toLocaleString()}
+                        Range: {formatIndianCurrency(selectedLoanType.minAmount)} - {formatIndianCurrency(selectedLoanType.maxAmount)}
+                      </p>
+                    )}
+                    {errors.amount && (
+                      <p className="text-xs text-red-500 flex items-center gap-1">
+                        <AlertCircle className="h-3 w-3" />
+                        {errors.amount}
                       </p>
                     )}
                   </div>
 
                   <div className="space-y-2">
-                    <Label>
+                    <Label className={!isFormEnabled ? 'text-muted-foreground' : ''}>
                       {calculations.repaymentFrequency === 'daily' 
                         ? 'No of Days *' 
                         : calculations.repaymentFrequency === 'weekly' 
@@ -216,20 +268,30 @@ export default function NewLoan() {
                       value={formData.tenure}
                       onChange={(e) => setFormData({ ...formData, tenure: e.target.value })}
                       placeholder={`Number of ${calculations.repaymentFrequency === 'daily' ? 'days' : calculations.repaymentFrequency === 'weekly' ? 'weeks' : 'months'}`}
+                      disabled={!isFormEnabled}
+                      className={!isFormEnabled ? 'bg-muted cursor-not-allowed' : ''}
                     />
                     {selectedLoanType && (
                       <p className="text-xs text-muted-foreground">
                         Range: {selectedLoanType.minTenure} - {selectedLoanType.maxTenure}
                       </p>
                     )}
+                    {errors.tenure && (
+                      <p className="text-xs text-red-500 flex items-center gap-1">
+                        <AlertCircle className="h-3 w-3" />
+                        {errors.tenure}
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Disbursement Date</Label>
+                    <Label className={!isFormEnabled ? 'text-muted-foreground' : ''}>Disbursement Date</Label>
                     <Input
                       type="date"
                       value={formData.disbursementDate}
                       onChange={(e) => setFormData({ ...formData, disbursementDate: e.target.value })}
+                      disabled={!isFormEnabled}
+                      className={!isFormEnabled ? 'bg-muted cursor-not-allowed' : ''}
                     />
                   </div>
                 </div>
@@ -249,7 +311,7 @@ export default function NewLoan() {
                   <Button type="button" variant="outline" onClick={() => navigate('/loans')}>
                     Cancel
                   </Button>
-                  <Button type="submit">
+                  <Button type="submit" disabled={!isFormEnabled || !!errors.amount || !!errors.tenure}>
                     <Save className="h-4 w-4 mr-2" />
                     Create Loan
                   </Button>
@@ -271,7 +333,7 @@ export default function NewLoan() {
             <CardContent className="space-y-4">
               <div className="flex justify-between py-2 border-b">
                 <span className="text-muted-foreground">Principal Amount</span>
-                <span className="font-medium">₹{Number(formData.principalAmount || 0).toLocaleString()}</span>
+                <span className="font-medium">{formatIndianCurrency(Number(formData.principalAmount || 0))}</span>
               </div>
               <div className="flex justify-between py-2 border-b">
                 <span className="text-muted-foreground">Interest Rate</span>
@@ -283,23 +345,23 @@ export default function NewLoan() {
               </div>
               <div className="flex justify-between py-2 border-b">
                 <span className="text-muted-foreground">EMI Amount</span>
-                <span className="font-bold text-primary">₹{calculations.emiAmount.toLocaleString()}</span>
+                <span className="font-bold text-primary">{formatIndianCurrency(calculations.emiAmount)}</span>
               </div>
               <div className="flex justify-between py-2 border-b">
                 <span className="text-muted-foreground">Total Interest</span>
-                <span className="font-medium">₹{calculations.totalInterest.toLocaleString()}</span>
+                <span className="font-medium">{formatIndianCurrency(calculations.totalInterest)}</span>
               </div>
               <div className="flex justify-between py-2 border-b">
                 <span className="text-muted-foreground">Processing Fee</span>
-                <span className="font-medium">₹{calculations.processingFee.toLocaleString()}</span>
+                <span className="font-medium">{formatIndianCurrency(calculations.processingFee)}</span>
               </div>
               <div className="flex justify-between py-2 border-b bg-primary/5 -mx-4 px-4 rounded">
                 <span className="text-muted-foreground">Net Disbursed</span>
-                <span className="font-bold">₹{calculations.netDisbursed.toLocaleString()}</span>
+                <span className="font-bold">{formatIndianCurrency(calculations.netDisbursed)}</span>
               </div>
               <div className="flex justify-between py-2 bg-success/10 -mx-4 px-4 rounded">
                 <span className="font-medium">Total Repayable</span>
-                <span className="font-bold text-lg">₹{calculations.totalAmount.toLocaleString()}</span>
+                <span className="font-bold text-lg">{formatIndianCurrency(calculations.totalAmount)}</span>
               </div>
             </CardContent>
           </Card>
