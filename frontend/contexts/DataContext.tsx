@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 
 interface DataContextType {
   borrowers: Borrower[];
-  addBorrower: (borrower: Omit<Borrower, 'id' | 'code' | 'createdAt'>) => Promise<void>;
+  addBorrower: (borrower: Omit<Borrower, 'id' | 'code' | 'createdAt'>) => Promise<Borrower>;
   updateBorrower: (id: string, borrower: Partial<Borrower>) => Promise<void>;
   deleteBorrower: (id: string) => Promise<void>;
   loanTypes: LoanType[];
@@ -110,12 +110,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   // Borrowers
-  const addBorrower = async (borrowerData: Omit<Borrower, 'id' | 'code' | 'createdAt'>) => {
+  const addBorrower = async (borrowerData: Omit<Borrower, 'id' | 'code' | 'createdAt'>): Promise<Borrower> => {
     try {
       const response = await borrowersApi.create(borrowerData);
       const newBorrower = response.data.data || response.data;
       setBorrowers([newBorrower, ...borrowers]);
       toast.success('Borrower added successfully');
+      return newBorrower;
     } catch (error: any) {
       const errorMsg = error.response?.data?.error?.message || 'Failed to add borrower';
       toast.error(errorMsg);

@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useData } from '@/contexts/DataContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -14,22 +14,52 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command';
 import { toast } from 'sonner';
-import { Calculator, Save, ArrowLeft, AlertCircle } from 'lucide-react';
-import { formatIndianCurrency } from '@/lib/utils';
+import { Calculator, Save, ArrowLeft, AlertCircle, Check, ChevronsUpDown } from 'lucide-react';
+import { formatIndianCurrency, cn } from '@/lib/utils';
 
 export default function NewLoan() {
   const { borrowers, loanTypes, staff, addLoan, calculateEMI } = useData();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  
+  // Get pre-selected borrower from URL params
+  const preSelectedBorrowerId = searchParams.get('borrowerId');
+  
+  // State for borrower search popover
+  const [borrowerSearchOpen, setBorrowerSearchOpen] = useState(false);
+  
+  // State for loan type search popover
+  const [loanTypeSearchOpen, setLoanTypeSearchOpen] = useState(false);
 
   const [formData, setFormData] = useState({
-    borrowerId: '',
+    borrowerId: preSelectedBorrowerId || '',
     loanTypeId: '',
     principalAmount: '',
     tenure: '',
     disbursementDate: new Date().toISOString().split('T')[0],
   });
+  
+  // Update formData when URL params change (e.g., navigating from borrower creation)
+  useEffect(() => {
+    if (preSelectedBorrowerId && !formData.borrowerId) {
+      setFormData(prev => ({ ...prev, borrowerId: preSelectedBorrowerId }));
+    }
+  }, [preSelectedBorrowerId]);
 
   const [calculations, setCalculations] = useState({
     interestRate: 0,
@@ -74,27 +104,55 @@ export default function NewLoan() {
     setErrors(newErrors);
   }, [formData.principalAmount, formData.tenure, selectedLoanType]);
 
+  // Update calculator in real-time when loan type is selected
   useEffect(() => {
-    if (selectedLoanType && formData.principalAmount && formData.tenure) {
-      const principal = Number(formData.principalAmount);
-      const tenure = Number(formData.tenure);
+    if (selectedLoanType) {
+      const principal = Number(formData.principalAmount) || 0;
+      const tenure = Number(formData.tenure) || 0;
       const rate = selectedLoanType.interestRate;
       const freq = selectedLoanType.repaymentFrequency;
+      const procFeePercent = selectedLoanType.processingFee;
 
-      const emi = calculateEMI(principal, rate, tenure, freq);
-      const total = emi * tenure;
-      const interest = total - principal;
-      const procFee = (principal * selectedLoanType.processingFee) / 100;
-      const netDisbursed = principal - procFee;
+      // Calculate values only if we have principal and tenure
+      if (principal > 0 && tenure > 0) {
+        const emi = calculateEMI(principal, rate, tenure, freq);
+        const total = emi * tenure;
+        const interest = total - principal;
+        const procFee = (principal * procFeePercent) / 100;
+        const netDisbursed = principal - procFee;
 
+        setCalculations({
+          interestRate: rate,
+          repaymentFrequency: freq,
+          processingFee: procFee,
+          emiAmount: Math.round(emi * 100) / 100,
+          totalInterest: Math.round(interest * 100) / 100,
+          totalAmount: Math.round(total * 100) / 100,
+          netDisbursed: Math.round(netDisbursed * 100) / 100,
+        });
+      } else {
+        // Update interest rate, frequency immediately even without principal/tenure
+        setCalculations(prev => ({
+          ...prev,
+          interestRate: rate,
+          repaymentFrequency: freq,
+          processingFee: 0,
+          emiAmount: 0,
+          totalInterest: 0,
+          totalAmount: 0,
+          netDisbursed: 0,
+        }));
+      }
+    } else {
+      // Reset everything if no loan type selected
       setCalculations({
-        interestRate: rate,
-        repaymentFrequency: freq,
-        processingFee: procFee,
-        emiAmount: Math.round(emi * 100) / 100,
-        totalInterest: Math.round(interest * 100) / 100,
-        totalAmount: Math.round(total * 100) / 100,
-        netDisbursed: Math.round(netDisbursed * 100) / 100,
+        interestRate: 0,
+        repaymentFrequency: 'monthly',
+        processingFee: 0,
+        emiAmount: 0,
+        totalInterest: 0,
+        totalAmount: 0,
+        netDisbursed: 0,
       });
     }
   }, [formData.loanTypeId, formData.principalAmount, formData.tenure, selectedLoanType, calculateEMI]);
@@ -186,40 +244,106 @@ export default function NewLoan() {
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label>Borrower *</Label>
-                    <Select
-                      value={formData.borrowerId}
-                      onValueChange={(value) => setFormData({ ...formData, borrowerId: value })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select borrower" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {activeBorrowers.map((b) => (
-                          <SelectItem key={b.id} value={b.id}>
-                            {b.fullName} (ID: {b.code})
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Popover open={borrowerSearchOpen} onOpenChange={setBorrowerSearchOpen}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          aria-expanded={borrowerSearchOpen}
+                          className="w-full justify-between font-normal"
+                        >
+                          {selectedBorrower
+                            ? `${selectedBorrower.fullName} (ID: ${selectedBorrower.code})`
+                            : "Select borrower..."}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[400px] p-0" align="start">
+                        <Command>
+                          <CommandInput placeholder="Search by name, phone, or ID..." />
+                          <CommandList>
+                            <CommandEmpty>No borrower found.</CommandEmpty>
+                            <CommandGroup>
+                              {activeBorrowers.map((b) => (
+                                <CommandItem
+                                  key={b.id}
+                                  value={`${b.fullName} ${b.phone} ${b.code}`}
+                                  onSelect={() => {
+                                    setFormData({ ...formData, borrowerId: b.id });
+                                    setBorrowerSearchOpen(false);
+                                  }}
+                                >
+                                  <Check
+                                    className={cn(
+                                      "mr-2 h-4 w-4",
+                                      formData.borrowerId === b.id ? "opacity-100" : "opacity-0"
+                                    )}
+                                  />
+                                  <div className="flex flex-col">
+                                    <span className="font-medium">{b.fullName}</span>
+                                    <span className="text-xs text-muted-foreground">
+                                      ID: {b.code} | Phone: {b.phone}
+                                    </span>
+                                  </div>
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
                   </div>
 
                   <div className="space-y-2">
                     <Label>Loan Type *</Label>
-                    <Select
-                      value={formData.loanTypeId}
-                      onValueChange={(value) => setFormData({ ...formData, loanTypeId: value })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select loan type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {loanTypes.filter(lt => lt.isActive !== false).map((lt) => (
-                          <SelectItem key={lt.id} value={lt.id}>
-                            {lt.name} ({lt.code})
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Popover open={loanTypeSearchOpen} onOpenChange={setLoanTypeSearchOpen}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          aria-expanded={loanTypeSearchOpen}
+                          className="w-full justify-between font-normal"
+                        >
+                          {selectedLoanType
+                            ? `${selectedLoanType.name} (${selectedLoanType.code})`
+                            : "Select loan type..."}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[400px] p-0" align="start">
+                        <Command>
+                          <CommandInput placeholder="Search by name or loan type ID..." />
+                          <CommandList>
+                            <CommandEmpty>No loan type found.</CommandEmpty>
+                            <CommandGroup>
+                              {loanTypes.filter(lt => lt.isActive !== false).map((lt) => (
+                                <CommandItem
+                                  key={lt.id}
+                                  value={`${lt.name} ${lt.code}`}
+                                  onSelect={() => {
+                                    setFormData({ ...formData, loanTypeId: lt.id });
+                                    setLoanTypeSearchOpen(false);
+                                  }}
+                                >
+                                  <Check
+                                    className={cn(
+                                      "mr-2 h-4 w-4",
+                                      formData.loanTypeId === lt.id ? "opacity-100" : "opacity-0"
+                                    )}
+                                  />
+                                  <div className="flex flex-col">
+                                    <span className="font-medium">{lt.name}</span>
+                                    <span className="text-xs text-muted-foreground">
+                                      ID: {lt.code} | Rate: {lt.interestRate}% | {lt.repaymentFrequency}
+                                    </span>
+                                  </div>
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
                   </div>
                 </div>
 
@@ -352,7 +476,9 @@ export default function NewLoan() {
                 <span className="font-medium">{formatIndianCurrency(calculations.totalInterest)}</span>
               </div>
               <div className="flex justify-between py-2 border-b">
-                <span className="text-muted-foreground">Processing Fee</span>
+                <span className="text-muted-foreground">
+                  Processing Fee {selectedLoanType ? `(${selectedLoanType.processingFee}%)` : ''}
+                </span>
                 <span className="font-medium">{formatIndianCurrency(calculations.processingFee)}</span>
               </div>
               <div className="flex justify-between py-2 border-b bg-primary/5 -mx-4 px-4 rounded">

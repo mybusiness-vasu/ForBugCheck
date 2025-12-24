@@ -21,8 +21,6 @@ import {
   ChevronUp,
   Calendar,
   User,
-  Activity,
-  Database,
   RefreshCw,
   Download,
   X,
@@ -282,6 +280,11 @@ export default function AuditLogs() {
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
             <History className="h-8 w-8 text-primary" />
             Activity Log
+            {!statsLoading && stats?.totalLogs !== undefined && (
+              <span className="ml-2 text-base font-normal text-muted-foreground">
+                ({stats.totalLogs.toLocaleString()} records)
+              </span>
+            )}
           </h1>
           <p className="text-muted-foreground mt-1">
             Complete record of all system activities and changes
@@ -304,73 +307,6 @@ export default function AuditLogs() {
             Refresh
           </Button>
         </div>
-      </div>
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Records</CardTitle>
-            <Database className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            {statsLoading ? (
-              <Skeleton className="h-7 w-20" />
-            ) : (
-              <div className="text-2xl font-bold">{stats?.totalLogs?.toLocaleString() || 0}</div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Today's Activity</CardTitle>
-            <Activity className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            {statsLoading ? (
-              <Skeleton className="h-7 w-20" />
-            ) : (
-              <div className="text-2xl font-bold">
-                {stats?.recentActivity?.find(a => 
-                  new Date(a.date).toDateString() === new Date().toDateString()
-                )?.count || 0}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Most Active Area</CardTitle>
-            <User className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            {statsLoading ? (
-              <Skeleton className="h-7 w-24" />
-            ) : (
-              <div className="text-2xl font-bold">
-                {ENTITY_LABELS[stats?.byEntityType?.[0]?.entityType] || '-'}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Most Common Action</CardTitle>
-            <Calendar className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            {statsLoading ? (
-              <Skeleton className="h-7 w-20" />
-            ) : (
-              <div className="text-2xl font-bold">
-                {ACTION_LABELS[stats?.byAction?.[0]?.action] || '-'}
-              </div>
-            )}
-          </CardContent>
-        </Card>
       </div>
 
       {/* Filters */}

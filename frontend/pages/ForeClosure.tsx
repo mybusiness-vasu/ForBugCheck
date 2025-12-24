@@ -162,7 +162,7 @@ export default function ForeClosure() {
                 <div>
                   <p className="text-muted-foreground">Balance Due</p>
                   <p className="font-semibold text-destructive">
-                    {formData.closureType === 'full_payment' ? '₹0' : formatIndianCurrency(loan.remainingBalance)}
+                    {formatIndianCurrency(loan.remainingBalance)}
                   </p>
                 </div>
               </div>

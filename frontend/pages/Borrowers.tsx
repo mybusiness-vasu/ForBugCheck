@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useData } from '@/contexts/DataContext';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { DataTable } from '@/components/common/DataTable';
@@ -24,7 +25,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
-import { Plus, Search, Edit, Trash2, Eye, AlertTriangle, FileText, History } from 'lucide-react';
+import { Plus, Search, Edit, Trash2, Eye, AlertTriangle, FileText, History, CreditCard } from 'lucide-react';
 import { format } from 'date-fns';
 import { Borrower } from '@/types';
 import { AuditHistoryDialog } from '@/components/common/AuditHistoryDialog';
@@ -32,6 +33,7 @@ import { formatIndianCurrency } from '@/lib/utils';
 
 export default function Borrowers() {
   const { borrowers, addBorrower, updateBorrower, deleteBorrower, loans, closeLoan, updateLoan } = useData();
+  const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
@@ -131,7 +133,7 @@ export default function Borrowers() {
     setIsDialogOpen(true);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent, redirectToNewLoan: boolean = false) => {
     e.preventDefault();
 
     if (!formData.fullName || !formData.phone || !formData.govtId) {
@@ -214,8 +216,16 @@ export default function Borrowers() {
       }
       // Toast handled by DataContext updateBorrower
     } else {
-      await addBorrower({ ...formData, createdBy: '1' });
+      const newBorrower = await addBorrower({ ...formData, createdBy: '1' });
       // Toast handled by DataContext addBorrower
+      
+      // If redirect flag is set and we have a new borrower, navigate to new loan page
+      if (redirectToNewLoan && newBorrower && newBorrower.id) {
+        setIsDialogOpen(false);
+        resetForm();
+        navigate(`/loans/new?borrowerId=${newBorrower.id}`);
+        return;
+      }
     }
 
     setIsDialogOpen(false);
@@ -783,10 +793,20 @@ export default function Borrowers() {
               )}
             </div>
             )}
-            <DialogFooter>
+            <DialogFooter className="gap-2">
               <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                 Cancel
               </Button>
+              {!editingBorrower && (
+                <Button 
+                  type="button" 
+                  variant="secondary"
+                  onClick={(e) => handleSubmit(e as unknown as React.FormEvent, true)}
+                >
+                  <CreditCard className="h-4 w-4 mr-2" />
+                  Submit & Issue New Loan
+                </Button>
+              )}
               <Button type="submit">{editingBorrower ? 'Update' : 'Add'} Borrower</Button>
             </DialogFooter>
           </form>
@@ -857,16 +877,19 @@ export default function Borrowers() {
                   <p className="text-muted-foreground">Created On</p>
                   <p className="font-medium">{format(new Date(viewingBorrower.createdAt), 'dd MMM yyyy')}</p>
                 </div>
-                {viewingBorrower.foreClosureStatus && (
+                <div className="col-span-2">
+                  <p className="text-muted-foreground">Status</p>
+                  <span className="font-medium text-foreground">
+                    {viewingBorrower.foreClosureStatus === 'active' || !viewingBorrower.foreClosureStatus ? 'Active' : ''}
+                    {viewingBorrower.foreClosureStatus === 'death' && 'Deceased'}
+                    {viewingBorrower.foreClosureStatus === 'missing' && 'Missing or Absconded'}
+                    {viewingBorrower.foreClosureStatus === 'absconded' && 'Absconded'}
+                    {viewingBorrower.foreClosureStatus === 'defaulted' && 'Defaulted'}
+                    {viewingBorrower.foreClosureStatus === 'other' && 'Other'}
+                  </span>
+                </div>
+                {viewingBorrower.foreClosureStatus && viewingBorrower.foreClosureStatus !== 'active' && (
                   <>
-                    <div className="col-span-2">
-                      <p className="text-muted-foreground">Status</p>
-                      <Badge variant={viewingBorrower.foreClosureStatus === 'death' ? 'destructive' : 'secondary'}>
-                        {viewingBorrower.foreClosureStatus === 'death' && 'Deceased'}
-                        {viewingBorrower.foreClosureStatus === 'missing' && 'Missing or Absconded'}
-                        {viewingBorrower.foreClosureStatus === 'other' && 'Other'}
-                      </Badge>
-                    </div>
                     {viewingBorrower.foreClosureRemarks && (
                       <div className="col-span-2">
                         <p className="text-muted-foreground">Status Remarks</p>

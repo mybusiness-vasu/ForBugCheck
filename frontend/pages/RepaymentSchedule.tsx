@@ -229,7 +229,7 @@ export default function RepaymentSchedule() {
                     <CardTitle>Select Loan</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                         <div className="space-y-2">
                             <Label>Borrower *</Label>
                             <Select
@@ -253,14 +253,7 @@ export default function RepaymentSchedule() {
                         </div>
 
                         <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                                <Label>Loan {borrowerLoans.length > 1 && '*'}</Label>
-                                {selectedBorrowerId && borrowerLoans.length > 0 && (
-                                    <span className="text-xs text-red-600 dark:text-red-400 font-semibold">
-                                        {borrowerLoans.filter((l) => l.status === 'active').length} Pending Loan{borrowerLoans.filter((l) => l.status === 'active').length !== 1 ? 's' : ''}
-                                    </span>
-                                )}
-                            </div>
+                            <Label>Loan {borrowerLoans.length > 1 && '*'}</Label>
                             {borrowerLoans.length === 0 ? (
                                 <div className="h-10 flex items-center px-3 border rounded-md bg-muted text-muted-foreground text-sm">
                                     {selectedBorrowerId ? 'No loans found' : 'Select a borrower first'}
@@ -283,6 +276,18 @@ export default function RepaymentSchedule() {
                                     </SelectContent>
                                 </Select>
                             )}
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label>Pending Loans</Label>
+                            <div className="h-10 flex items-center justify-center px-3 border rounded-md bg-red-50 border-red-200">
+                                <span className="text-red-600 font-semibold">
+                                    {selectedBorrowerId 
+                                        ? `${borrowerLoans.filter((l) => l.status === 'active').length} Pending Loan${borrowerLoans.filter((l) => l.status === 'active').length !== 1 ? 's' : ''}`
+                                        : '-'
+                                    }
+                                </span>
+                            </div>
                         </div>
                     </div>
                 </CardContent>

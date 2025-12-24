@@ -233,7 +233,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
           ]}
         />
 
-        <NavItem to="/staff" icon={UserCog} label="Staff" collapsed={collapsed} />
+        <NavItem to="/staff" icon={UserCog} label="Staff Management" collapsed={collapsed} />
         
         <NavGroup
           label="Reports"
