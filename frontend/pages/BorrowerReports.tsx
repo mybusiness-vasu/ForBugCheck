@@ -1,13 +1,12 @@
 import React, { useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useData } from '@/contexts/DataContext';
-import { Search, Download, X } from 'lucide-react';
+import { Search, Download, X, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { format } from 'date-fns';
+import { format, isAfter, isBefore, isEqual } from 'date-fns';
 import { calculateLoanInstallmentMetrics } from '@/lib/utils';
 import {
   Select,
@@ -17,37 +16,100 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
+// Filter operators for different field types
+type StringOperator = 'equals' | 'contains';
+type DateOperator = 'equals' | 'on_or_after' | 'on_or_before' | 'before' | 'after';
+type NumericOperator = '=' | '>' | '<' | '>=' | '<=';
+
 interface Filter {
   column: string;
   value: string | number;
   displayValue: string;
-  operator?: '=' | '>' | '<' | '>=' | '<=';
+  operator?: NumericOperator | StringOperator | DateOperator;
   isNumeric?: boolean;
+  isDate?: boolean;
+  isString?: boolean;
+  isEditable?: boolean;
 }
 
 const BorrowerReports = () => {
   const { loans, borrowers, collections } = useData();
   const [searchTerm, setSearchTerm] = useState('');
   const [filters, setFilters] = useState<Filter[]>([]);
+  const [editingFilterIndex, setEditingFilterIndex] = useState<number | null>(null);
+  const [editingFilterValue, setEditingFilterValue] = useState('');
 
-  const addFilter = (column: string, value: string | number, displayValue: string, isNumeric: boolean = false) => {
-    // Check if filter already exists
-    const exists = filters.some((f) => f.column === column && f.value === value && f.operator === '=');
-    if (!exists) {
+  // Add filter with support for different field types
+  const addFilter = (
+    column: string, 
+    value: string | number, 
+    displayValue: string, 
+    options: { 
+      isNumeric?: boolean; 
+      isDate?: boolean; 
+      isString?: boolean;
+      isEditable?: boolean;
+      defaultOperator?: StringOperator | DateOperator | NumericOperator;
+    } = {}
+  ) => {
+    const { isNumeric = false, isDate = false, isString = false, isEditable = false, defaultOperator } = options;
+    
+    // Check if filter already exists for this column
+    const existingIndex = filters.findIndex((f) => f.column === column);
+    if (existingIndex !== -1) {
+      // Update existing filter
+      const updatedFilters = [...filters];
+      updatedFilters[existingIndex] = {
+        column,
+        value,
+        displayValue,
+        operator: defaultOperator || (isNumeric ? '=' : isDate ? 'equals' : isString ? 'contains' : '='),
+        isNumeric,
+        isDate,
+        isString,
+        isEditable,
+      };
+      setFilters(updatedFilters);
+    } else {
       setFilters([...filters, { 
         column, 
         value, 
         displayValue, 
-        operator: '=',
-        isNumeric 
+        operator: defaultOperator || (isNumeric ? '=' : isDate ? 'equals' : isString ? 'contains' : '='),
+        isNumeric,
+        isDate,
+        isString,
+        isEditable,
       }]);
     }
   };
 
-  const updateFilterOperator = (index: number, operator: '=' | '>' | '<' | '>=' | '<=') => {
+  const updateFilterOperator = (index: number, operator: NumericOperator | StringOperator | DateOperator) => {
     const updatedFilters = [...filters];
     updatedFilters[index] = { ...updatedFilters[index], operator };
     setFilters(updatedFilters);
+  };
+
+  const updateFilterValue = (index: number, newValue: string) => {
+    const updatedFilters = [...filters];
+    updatedFilters[index] = { 
+      ...updatedFilters[index], 
+      value: newValue,
+      displayValue: newValue 
+    };
+    setFilters(updatedFilters);
+    setEditingFilterIndex(null);
+    setEditingFilterValue('');
+  };
+
+  const startEditingFilter = (index: number) => {
+    setEditingFilterIndex(index);
+    setEditingFilterValue(String(filters[index].value));
+  };
+
+  const cancelEditingFilter = () => {
+    setEditingFilterIndex(null);
+    setEditingFilterValue('');
   };
 
   const removeFilter = (index: number) => {
@@ -95,7 +157,9 @@ const BorrowerReports = () => {
         overduePayments: metrics.overdueUnpaid,   // Not paid yet but past due
         futureInstallments: metrics.future,
         expectedClosureDate: loan.endDate,
-        coBorrower: 'N/A', // Placeholder - will need to be added to loan structure if needed
+        // Primary Borrower is the main borrower, Secondary Borrower shows NA if not present
+        primaryBorrower: loan.borrowerName,
+        secondaryBorrower: 'NA', // No secondary borrower field exists yet
       };
     });
   }, [loans, borrowers, collections]);
@@ -121,6 +185,7 @@ const BorrowerReports = () => {
       result = result.filter((item) => {
         const itemValue = item[filter.column as keyof typeof item];
         
+        // Handle numeric filters
         if (filter.isNumeric && typeof itemValue === 'number' && typeof filter.value === 'number') {
           switch (filter.operator) {
             case '>':
@@ -137,6 +202,44 @@ const BorrowerReports = () => {
           }
         }
         
+        // Handle date filters
+        if (filter.isDate && itemValue) {
+          const itemDate = new Date(itemValue as string);
+          const filterDate = new Date(filter.value as string);
+          // Normalize dates to midnight for comparison
+          itemDate.setHours(0, 0, 0, 0);
+          filterDate.setHours(0, 0, 0, 0);
+          
+          switch (filter.operator) {
+            case 'on_or_after':
+              return isAfter(itemDate, filterDate) || isEqual(itemDate, filterDate);
+            case 'on_or_before':
+              return isBefore(itemDate, filterDate) || isEqual(itemDate, filterDate);
+            case 'before':
+              return isBefore(itemDate, filterDate);
+            case 'after':
+              return isAfter(itemDate, filterDate);
+            case 'equals':
+            default:
+              return isEqual(itemDate, filterDate);
+          }
+        }
+        
+        // Handle string filters (partial matching)
+        if (filter.isString && typeof itemValue === 'string') {
+          const searchValue = String(filter.value).toLowerCase();
+          const fieldValue = itemValue.toLowerCase();
+          
+          switch (filter.operator) {
+            case 'contains':
+              return fieldValue.includes(searchValue);
+            case 'equals':
+            default:
+              return fieldValue === searchValue;
+          }
+        }
+        
+        // Default exact match
         return itemValue === filter.value;
       });
     });
@@ -159,7 +262,8 @@ const BorrowerReports = () => {
       'Overdue (Unpaid)',
       'Future',
       'Expected Closure Date',
-      'Co-Borrower',
+      'Primary Borrower',
+      'Secondary Borrower',
     ];
 
     const csvData = [
@@ -178,7 +282,8 @@ const BorrowerReports = () => {
           row.overduePayments,
           row.futureInstallments,
           format(new Date(row.expectedClosureDate), 'dd/MM/yyyy'),
-          row.coBorrower,
+          `"${row.primaryBorrower}"`,
+          row.secondaryBorrower,
         ].join(',')
       ),
     ].join('\n');
@@ -229,12 +334,14 @@ const BorrowerReports = () => {
               className="gap-1 pr-1 hover:bg-secondary/80 text-sm py-1.5"
             >
               <span className="font-semibold text-primary">{filter.column}:</span>
+              
+              {/* Numeric operator selector */}
               {filter.isNumeric && (
                 <Select
-                  value={filter.operator}
-                  onValueChange={(value: '=' | '>' | '<' | '>=' | '<=') => updateFilterOperator(index, value)}
+                  value={filter.operator as NumericOperator}
+                  onValueChange={(value: NumericOperator) => updateFilterOperator(index, value)}
                 >
-                  <SelectTrigger className="h-6 w-20 border-0 bg-transparent p-0 text-sm text-primary font-medium">
+                  <SelectTrigger className="h-6 w-24 border-0 bg-transparent p-0 text-sm text-primary font-medium">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -246,7 +353,76 @@ const BorrowerReports = () => {
                   </SelectContent>
                 </Select>
               )}
-              {' '}<span className="text-foreground">{filter.displayValue}</span>
+              
+              {/* Date operator selector */}
+              {filter.isDate && (
+                <Select
+                  value={filter.operator as DateOperator}
+                  onValueChange={(value: DateOperator) => updateFilterOperator(index, value)}
+                >
+                  <SelectTrigger className="h-6 w-28 border-0 bg-transparent p-0 text-sm text-primary font-medium">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="equals">Equals</SelectItem>
+                    <SelectItem value="on_or_after">On or After</SelectItem>
+                    <SelectItem value="on_or_before">On or Before</SelectItem>
+                    <SelectItem value="before">Before</SelectItem>
+                    <SelectItem value="after">After</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+              
+              {/* String/Status operator selector */}
+              {(filter.isString || (!filter.isNumeric && !filter.isDate && filter.isEditable)) && (
+                <Select
+                  value={filter.operator as StringOperator}
+                  onValueChange={(value: StringOperator) => updateFilterOperator(index, value)}
+                >
+                  <SelectTrigger className="h-6 w-24 border-0 bg-transparent p-0 text-sm text-primary font-medium">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="equals">Equals</SelectItem>
+                    <SelectItem value="contains">Contains</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+              
+              {/* Editable value field */}
+              {filter.isEditable && editingFilterIndex === index ? (
+                <div className="flex items-center gap-1">
+                  <Input
+                    value={editingFilterValue}
+                    onChange={(e) => setEditingFilterValue(e.target.value)}
+                    className="h-6 w-24 text-sm px-1"
+                    autoFocus
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        updateFilterValue(index, editingFilterValue);
+                      } else if (e.key === 'Escape') {
+                        cancelEditingFilter();
+                      }
+                    }}
+                    onBlur={() => {
+                      if (editingFilterValue.trim()) {
+                        updateFilterValue(index, editingFilterValue);
+                      } else {
+                        cancelEditingFilter();
+                      }
+                    }}
+                  />
+                </div>
+              ) : (
+                <span 
+                  className={`text-foreground ${filter.isEditable ? 'cursor-pointer hover:underline' : ''}`}
+                  onClick={() => filter.isEditable && startEditingFilter(index)}
+                >
+                  {filter.displayValue}
+                  {filter.isEditable && <Pencil className="inline-block h-3 w-3 ml-1 text-muted-foreground" />}
+                </span>
+              )}
+              
               <button
                 onClick={() => removeFilter(index)}
                 className="ml-1 rounded-full hover:bg-destructive/20 p-0.5"
@@ -308,15 +484,18 @@ const BorrowerReports = () => {
                   <th className="px-4 py-3 text-left text-xs font-semibold text-foreground border-r border-border whitespace-nowrap">
                     Expected Closure
                   </th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-foreground border-r border-border whitespace-nowrap">
+                    Primary Borrower
+                  </th>
                   <th className="px-4 py-3 text-left text-xs font-semibold text-foreground whitespace-nowrap">
-                    Co-Borrower
+                    Secondary Borrower
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {filteredData.length === 0 ? (
                   <tr>
-                    <td colSpan={13} className="px-4 py-8 text-center text-muted-foreground">
+                    <td colSpan={14} className="px-4 py-8 text-center text-muted-foreground">
                       {searchTerm ? 'No matching records found' : 'No loan data available'}
                     </td>
                   </tr>
@@ -328,13 +507,12 @@ const BorrowerReports = () => {
                     >
                       <td className="px-4 py-3 text-sm border-r border-border font-medium">
                         <div className="flex items-center gap-2">
-                          <Link
-                            to="/repayment-schedule"
-                            state={{ borrowerId: row.internalBorrowerId }}
-                            className="text-primary hover:underline"
+                          <span
+                            className="text-primary hover:underline cursor-pointer"
+                            onClick={() => addFilter('borrowerName', row.borrowerName, row.borrowerName, { isString: true, isEditable: true, defaultOperator: 'contains' })}
                           >
                             {row.borrowerName}
-                          </Link>
+                          </span>
                           {row.borrowerStatus && row.borrowerStatus !== 'active' && (
                             <Badge variant="outline" className={`text-xs px-1.5 py-0 capitalize ${
                               row.borrowerStatus === 'deceased' ? 'border-red-300 text-red-700 bg-red-50' :
@@ -348,23 +526,21 @@ const BorrowerReports = () => {
                           )}
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-sm border-r border-border text-muted-foreground">
-                        <Link
-                          to="/borrowers"
-                          state={{ searchTerm: row.visibleBorrowerId }}
-                          className="text-primary hover:underline"
-                        >
+                      <td 
+                        className="px-4 py-3 text-sm border-r border-border text-muted-foreground cursor-pointer hover:bg-muted/50"
+                        onClick={() => addFilter('visibleBorrowerId', row.visibleBorrowerId, row.visibleBorrowerId, { isString: true, isEditable: true, defaultOperator: 'contains' })}
+                      >
+                        <span className="text-primary hover:underline">
                           {row.visibleBorrowerId}
-                        </Link>
+                        </span>
                       </td>
-                      <td className="px-4 py-3 text-sm border-r border-border font-mono">
-                        <Link
-                          to="/repayment-schedule"
-                          state={{ loanId: row.loanId }}
-                          className="text-primary hover:underline"
-                        >
+                      <td 
+                        className="px-4 py-3 text-sm border-r border-border font-mono cursor-pointer hover:bg-muted/50"
+                        onClick={() => addFilter('loanId', row.loanId, row.loanId, { isString: true, isEditable: true, defaultOperator: 'contains' })}
+                      >
+                        <span className="text-primary hover:underline">
                           {row.loanId}
-                        </Link>
+                        </span>
                       </td>
                       <td className="px-4 py-3 text-sm border-r border-border text-center">
                         <Badge
@@ -380,32 +556,32 @@ const BorrowerReports = () => {
                               ? 'bg-red-500/10 text-red-700 dark:text-red-400 cursor-pointer hover:bg-red-500/20'
                               : 'bg-gray-500/10 text-gray-700 dark:text-gray-400 cursor-pointer hover:bg-gray-500/20'
                           }
-                          onClick={() => addFilter('status', row.status, row.status, false)}
+                          onClick={() => addFilter('status', row.status, row.status, { isString: true, isEditable: true, defaultOperator: 'equals' })}
                         >
                           {row.status}
                         </Badge>
                       </td>
                       <td
                         className="px-4 py-3 text-sm border-r border-border cursor-pointer hover:bg-muted/50"
-                        onClick={() => addFilter('dateOfBorrow', row.dateOfBorrow, format(new Date(row.dateOfBorrow), 'dd/MM/yyyy'), false)}
+                        onClick={() => addFilter('dateOfBorrow', row.dateOfBorrow, format(new Date(row.dateOfBorrow), 'dd/MM/yyyy'), { isDate: true, defaultOperator: 'on_or_after' })}
                       >
                         {format(new Date(row.dateOfBorrow), 'dd/MM/yyyy')}
                       </td>
                       <td
                         className="px-4 py-3 text-sm border-r border-border text-right font-semibold cursor-pointer hover:bg-muted/50"
-                        onClick={() => addFilter('amountBorrowed', row.amountBorrowed, `₹${row.amountBorrowed.toLocaleString('en-IN')}`, true)}
+                        onClick={() => addFilter('amountBorrowed', row.amountBorrowed, `₹${row.amountBorrowed.toLocaleString('en-IN')}`, { isNumeric: true })}
                       >
                         ₹{row.amountBorrowed.toLocaleString('en-IN')}
                       </td>
                       <td
                         className="px-4 py-3 text-sm border-r border-border text-center cursor-pointer hover:bg-muted/50"
-                        onClick={() => addFilter('totalInstallments', row.totalInstallments, String(row.totalInstallments), true)}
+                        onClick={() => addFilter('totalInstallments', row.totalInstallments, String(row.totalInstallments), { isNumeric: true })}
                       >
                         {row.totalInstallments}
                       </td>
                       <td
                         className="px-4 py-3 text-sm border-r border-border text-center cursor-pointer hover:bg-muted/50"
-                        onClick={() => addFilter('onTimePayments', row.onTimePayments, String(row.onTimePayments), true)}
+                        onClick={() => addFilter('onTimePayments', row.onTimePayments, String(row.onTimePayments), { isNumeric: true })}
                       >
                         <span className="text-green-600 dark:text-green-400 font-semibold">
                           {row.onTimePayments}
@@ -413,7 +589,7 @@ const BorrowerReports = () => {
                       </td>
                       <td
                         className="px-4 py-3 text-sm border-r border-border text-center cursor-pointer hover:bg-muted/50"
-                        onClick={() => addFilter('delayedPayments', row.delayedPayments, String(row.delayedPayments), true)}
+                        onClick={() => addFilter('delayedPayments', row.delayedPayments, String(row.delayedPayments), { isNumeric: true })}
                         title="Payments made after due date"
                       >
                         <span className="text-orange-600 dark:text-orange-400 font-semibold">
@@ -422,7 +598,7 @@ const BorrowerReports = () => {
                       </td>
                       <td
                         className="px-4 py-3 text-sm border-r border-border text-center cursor-pointer hover:bg-muted/50"
-                        onClick={() => addFilter('overduePayments', row.overduePayments, String(row.overduePayments), true)}
+                        onClick={() => addFilter('overduePayments', row.overduePayments, String(row.overduePayments), { isNumeric: true })}
                         title="Installments past due date but not paid"
                       >
                         <span className={`font-semibold ${row.overduePayments > 0 ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground'}`}>
@@ -431,7 +607,7 @@ const BorrowerReports = () => {
                       </td>
                       <td
                         className="px-4 py-3 text-sm border-r border-border text-center cursor-pointer hover:bg-muted/50"
-                        onClick={() => addFilter('futureInstallments', row.futureInstallments, String(row.futureInstallments), true)}
+                        onClick={() => addFilter('futureInstallments', row.futureInstallments, String(row.futureInstallments), { isNumeric: true })}
                       >
                         <span className="text-blue-600 dark:text-blue-400 font-semibold">
                           {row.futureInstallments}
@@ -439,22 +615,15 @@ const BorrowerReports = () => {
                       </td>
                       <td
                         className="px-4 py-3 text-sm border-r border-border cursor-pointer hover:bg-muted/50"
-                        onClick={() => addFilter('expectedClosureDate', row.expectedClosureDate, format(new Date(row.expectedClosureDate), 'dd/MM/yyyy'))}
+                        onClick={() => addFilter('expectedClosureDate', row.expectedClosureDate, format(new Date(row.expectedClosureDate), 'dd/MM/yyyy'), { isDate: true, defaultOperator: 'on_or_before' })}
                       >
                         {format(new Date(row.expectedClosureDate), 'dd/MM/yyyy')}
                       </td>
+                      <td className="px-4 py-3 text-sm border-r border-border text-muted-foreground">
+                        {row.primaryBorrower}
+                      </td>
                       <td className="px-4 py-3 text-sm text-muted-foreground">
-                        {row.coBorrower !== 'N/A' ? (
-                          <Link
-                            to="/loans"
-                            state={{ searchTerm: row.coBorrower }}
-                            className="text-primary hover:underline"
-                          >
-                            {row.coBorrower}
-                          </Link>
-                        ) : (
-                          row.coBorrower
-                        )}
+                        {row.secondaryBorrower}
                       </td>
                     </tr>
                   ))

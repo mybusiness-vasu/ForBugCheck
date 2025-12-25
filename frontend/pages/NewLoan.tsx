@@ -551,6 +551,10 @@ export default function NewLoan() {
                     <div class="summary-label">Total Repayable</div>
                     <div class="summary-value highlight" style="color: #d32f2f;">${formatCurrencyForPrint(createdLoan.totalAmount)}</div>
                 </div>
+                <div class="summary-row">
+                    <div class="summary-label">Disbursement Date</div>
+                    <div class="summary-value highlight">${format(new Date(createdLoan.startDate), 'dd MMM yyyy')}</div>
+                </div>
             </div>
         </div>
     </div>

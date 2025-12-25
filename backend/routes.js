@@ -273,7 +273,7 @@ router.put('/borrowers/:id', async (req, res) => {
     
     // Case 1: Borrower marked as non-active (deceased, missing, defaulted)
     if (newForeClosureStatus && newForeClosureStatus !== 'active' && newForeClosureStatus !== oldForeClosureStatus) {
-      // Update all active loans for this borrower to unrecoverable
+      // Update all non-closed loans for this borrower to unrecoverable (includes active, overdue, defaulted)
       const cascadeResult = await pool.query(
         `UPDATE loans 
          SET status = 'unrecoverable', 
@@ -281,7 +281,7 @@ router.put('/borrowers/:id', async (req, res) => {
              foreclosure_date = CURRENT_DATE,
              foreclosure_remarks = 'Borrower marked as ' || $1::text || ' on ' || TO_CHAR(CURRENT_DATE, 'DD/MM/YYYY')
          WHERE borrower_id = $2 
-         AND status = 'active'
+         AND status NOT IN ('closed', 'unrecoverable')
          RETURNING id, loan_number`,
         [newForeClosureStatus, id]
       );

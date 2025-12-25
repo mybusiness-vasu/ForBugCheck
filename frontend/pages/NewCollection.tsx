@@ -18,7 +18,8 @@ export default function NewCollection() {
   const [searchParams] = useSearchParams();
   const preselectedLoanId = searchParams.get('loanId');
 
-  const activeLoans = loans.filter((l) => l.status === 'active');
+  // Allow collection for all non-closed loans (even if borrower is deceased/defaulted)
+  const activeLoans = loans.filter((l) => l.status !== 'closed');
   const activeRepaymentMethods = repaymentMethods.filter((rm) => rm.isActive);
 
   // Find default cash payment method (RM0001)
