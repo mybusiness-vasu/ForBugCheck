@@ -19,6 +19,7 @@ interface DataTableProps<T> {
   emptyMessage?: string;
   className?: string;
   pageSize?: number;
+  rowClassName?: (item: T) => string;
 }
 
 export function DataTable<T extends Record<string, any>>({
@@ -29,6 +30,7 @@ export function DataTable<T extends Record<string, any>>({
   emptyMessage = 'No data available',
   className,
   pageSize: initialPageSize = 10,
+  rowClassName,
 }: DataTableProps<T>) {
   const [page, setPage] = React.useState(0);
   const [pageSize, setPageSize] = React.useState(initialPageSize);
@@ -63,6 +65,7 @@ export function DataTable<T extends Record<string, any>>({
                   className={cn(
                     'animate-fade-in',
                     onRowClick && 'cursor-pointer',
+                    rowClassName?.(item),
                   )}
                   style={{ animationDelay: `${index * 30}ms` }}
                 >

@@ -7,7 +7,8 @@ import { Badge } from '@/components/ui/badge';
 import { useData } from '@/contexts/DataContext';
 import { Search, Download, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { format, differenceInDays } from 'date-fns';
+import { format } from 'date-fns';
+import { calculateLoanInstallmentMetrics } from '@/lib/utils';
 import {
   Select,
   SelectContent,
@@ -63,24 +64,8 @@ const BorrowerReports = () => {
       const borrower = borrowers.find((b) => b.id === loan.borrowerId);
       const loanCollections = collections.filter((c) => c.loanId === loan.id);
 
-      // Calculate installment metrics
-      const totalInstallments = loan.tenure;
-      const paidInstallments = loanCollections.length;
-      
-      // Calculate on-time and delayed payments
-      let onTimePayments = 0;
-      let delayedPayments = 0;
-      
-      loanCollections.forEach((collection) => {
-        const daysDiff = differenceInDays(new Date(collection.payDate), new Date(collection.collectionDate));
-        if (daysDiff <= 0) {
-          onTimePayments++;
-        } else {
-          delayedPayments++;
-        }
-      });
-
-      const futureInstallments = Math.max(0, totalInstallments - paidInstallments);
+      // Use the shared utility function for consistent calculations across all pages
+      const metrics = calculateLoanInstallmentMetrics(loan, loanCollections);
 
       // Map loan status to consistent display values
       const getDisplayStatus = (status: string) => {
@@ -103,10 +88,11 @@ const BorrowerReports = () => {
         statusRaw: loan.status,
         dateOfBorrow: loan.disbursementDate,
         amountBorrowed: loan.principalAmount,
-        totalInstallments,
-        onTimePayments,
-        delayedPayments,
-        futureInstallments,
+        totalInstallments: metrics.totalInstallments,
+        onTimePayments: metrics.paidOnTime,
+        delayedPayments: metrics.paidLate,       // Paid late (after due date)
+        overduePayments: metrics.overdueUnpaid,   // Not paid yet but past due
+        futureInstallments: metrics.future,
         expectedClosureDate: loan.endDate,
         coBorrower: 'N/A', // Placeholder - will need to be added to loan structure if needed
       };
@@ -167,9 +153,10 @@ const BorrowerReports = () => {
       'Date of Borrow',
       'Amount Borrowed',
       'Total Installments',
-      'Payments on Time',
-      'Delayed Installments',
-      'Future Installments',
+      'On Time',
+      'Delayed (Paid Late)',
+      'Overdue (Unpaid)',
+      'Future',
       'Expected Closure Date',
       'Co-Borrower',
     ];
@@ -187,6 +174,7 @@ const BorrowerReports = () => {
           row.totalInstallments,
           row.onTimePayments,
           row.delayedPayments,
+          row.overduePayments,
           row.futureInstallments,
           format(new Date(row.expectedClosureDate), 'dd/MM/yyyy'),
           row.coBorrower,
@@ -307,8 +295,11 @@ const BorrowerReports = () => {
                   <th className="px-4 py-3 text-center text-xs font-semibold text-foreground border-r border-border whitespace-nowrap">
                     On Time
                   </th>
-                  <th className="px-4 py-3 text-center text-xs font-semibold text-foreground border-r border-border whitespace-nowrap">
+                  <th className="px-4 py-3 text-center text-xs font-semibold text-foreground border-r border-border whitespace-nowrap" title="Paid after due date">
                     Delayed
+                  </th>
+                  <th className="px-4 py-3 text-center text-xs font-semibold text-foreground border-r border-border whitespace-nowrap" title="Due date passed, not paid">
+                    Overdue
                   </th>
                   <th className="px-4 py-3 text-center text-xs font-semibold text-foreground border-r border-border whitespace-nowrap">
                     Future
@@ -324,7 +315,7 @@ const BorrowerReports = () => {
               <tbody>
                 {filteredData.length === 0 ? (
                   <tr>
-                    <td colSpan={12} className="px-4 py-8 text-center text-muted-foreground">
+                    <td colSpan={13} className="px-4 py-8 text-center text-muted-foreground">
                       {searchTerm ? 'No matching records found' : 'No loan data available'}
                     </td>
                   </tr>
@@ -409,9 +400,19 @@ const BorrowerReports = () => {
                       <td
                         className="px-4 py-3 text-sm border-r border-border text-center cursor-pointer hover:bg-muted/50"
                         onClick={() => addFilter('delayedPayments', row.delayedPayments, String(row.delayedPayments), true)}
+                        title="Payments made after due date"
                       >
                         <span className="text-orange-600 dark:text-orange-400 font-semibold">
                           {row.delayedPayments}
+                        </span>
+                      </td>
+                      <td
+                        className="px-4 py-3 text-sm border-r border-border text-center cursor-pointer hover:bg-muted/50"
+                        onClick={() => addFilter('overduePayments', row.overduePayments, String(row.overduePayments), true)}
+                        title="Installments past due date but not paid"
+                      >
+                        <span className={`font-semibold ${row.overduePayments > 0 ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground'}`}>
+                          {row.overduePayments}
                         </span>
                       </td>
                       <td

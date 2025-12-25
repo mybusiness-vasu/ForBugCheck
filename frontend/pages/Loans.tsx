@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useData } from '@/contexts/DataContext';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -14,30 +14,62 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Plus, Search, Eye, IndianRupee, Calendar, TrendingUp, History } from 'lucide-react';
+import { Plus, Search, Eye, IndianRupee, Calendar, TrendingUp, History, AlertTriangle } from 'lucide-react';
 import { format } from 'date-fns';
 import { Loan } from '@/types';
 import { AuditHistoryDialog } from '@/components/common/AuditHistoryDialog';
-import { formatIndianCurrency } from '@/lib/utils';
+import { formatIndianCurrency, calculateLoanInstallmentMetrics } from '@/lib/utils';
+
+// Extended loan type with overdue status
+type LoanWithOverdueStatus = Loan & {
+  hasOverdueInstallments: boolean;
+  overdueCount: number;
+};
 
 export default function Loans() {
-  const { loans } = useData();
+  const { loans, collections } = useData();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [viewingLoan, setViewingLoan] = useState<Loan | null>(null);
+  const [viewingLoan, setViewingLoan] = useState<LoanWithOverdueStatus | null>(null);
   const [historyLoan, setHistoryLoan] = useState<Loan | null>(null);
   const [isHistoryDialogOpen, setIsHistoryDialogOpen] = useState(false);
 
-  const filteredLoans = loans.filter((loan) => {
+  // Calculate which loans have overdue installments using shared utility
+  const loansWithOverdueStatus = useMemo(() => {
+    return loans.map((loan) => {
+      // Only check active loans for overdue installments
+      if (loan.status !== 'active') {
+        return { ...loan, hasOverdueInstallments: false, overdueCount: 0 };
+      }
+
+      // Get collections for this loan and use shared utility
+      const loanCollections = collections.filter((c) => c.loanId === loan.id);
+      const metrics = calculateLoanInstallmentMetrics(loan, loanCollections);
+
+      return { 
+        ...loan, 
+        hasOverdueInstallments: metrics.overdueUnpaid > 0, 
+        overdueCount: metrics.overdueUnpaid 
+      };
+    });
+  }, [loans, collections]);
+
+  const filteredLoans = loansWithOverdueStatus.filter((loan) => {
     const matchesSearch =
       loan.loanNumber.toLowerCase().includes(search.toLowerCase()) ||
       loan.borrowerName.toLowerCase().includes(search.toLowerCase());
+    
+    // For overdue filter, include both loans with status='overdue' AND active loans with overdue installments
+    if (statusFilter === 'overdue') {
+      return matchesSearch && (loan.status === 'overdue' || loan.hasOverdueInstallments);
+    }
+    
     const matchesStatus = statusFilter === 'all' || loan.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
 
-  const getStatusText = (status: string) => {
+  const getStatusText = (status: string, hasOverdueInstallments?: boolean, overdueCount?: number) => {
     const colors: Record<string, string> = {
       active: 'text-green-600',
       closed: 'text-muted-foreground',
@@ -45,6 +77,19 @@ export default function Loans() {
       defaulted: 'text-red-600',
       unrecoverable: 'text-red-600',
     };
+    
+    // Show amber with exclamation for active loans with overdue installments
+    if (status === 'active' && hasOverdueInstallments) {
+      return (
+        <div className="flex items-center gap-1">
+          <AlertTriangle className="h-4 w-4 text-amber-500" />
+          <span className="font-medium text-amber-600">
+            Active ({overdueCount} overdue)
+          </span>
+        </div>
+      );
+    }
+    
     return <span className={`font-medium capitalize ${colors[status] || ''}`}>{status}</span>;
   };
 
@@ -86,6 +131,9 @@ export default function Loans() {
       <DataTable
         data={filteredLoans}
         keyExtractor={(item) => item.id}
+        rowClassName={(item) => 
+          item.hasOverdueInstallments ? 'bg-amber-50 hover:bg-amber-100' : ''
+        }
         columns={[
           { key: 'loanNumber', header: 'Loan #' },
           { key: 'borrowerName', header: 'Borrower' },
@@ -123,7 +171,7 @@ export default function Loans() {
           {
             key: 'status',
             header: 'Status',
-            render: (item) => getStatusText(item.status),
+            render: (item) => getStatusText(item.status, item.hasOverdueInstallments, item.overdueCount),
           },
           {
             key: 'actions',
@@ -163,7 +211,7 @@ export default function Loans() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               Loan Details - {viewingLoan?.loanNumber}
-              {viewingLoan && getStatusText(viewingLoan.status)}
+              {viewingLoan && getStatusText(viewingLoan.status, viewingLoan.hasOverdueInstallments, viewingLoan.overdueCount)}
             </DialogTitle>
           </DialogHeader>
           {viewingLoan && (
