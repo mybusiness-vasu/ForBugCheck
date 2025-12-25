@@ -53,6 +53,7 @@ export const loansApi = {
 export const collectionsApi = {
   getAll: () => api.get<Collection[]>('/collections'),
   create: (data: any) => api.post<Collection>('/collections', data),
+  update: (id: string, data: Partial<Collection>) => api.put<Collection>(`/collections/${id}`, data),
 };
 
 // Staff

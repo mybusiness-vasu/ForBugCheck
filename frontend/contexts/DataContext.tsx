@@ -18,6 +18,7 @@ interface DataContextType {
   closeLoan: (id: string) => Promise<void>;
   collections: Collection[];
   addCollection: (collection: Omit<Collection, 'id' | 'collectionNumber' | 'createdAt'>) => Promise<void>;
+  updateCollection: (id: string, collection: Partial<Collection>) => Promise<void>;
   staff: Staff[];
   addStaff: (staff: Omit<Staff, 'id' | 'employeeCode'>) => Promise<void>;
   updateStaff: (id: string, staff: Partial<Staff>) => Promise<void>;
@@ -237,6 +238,22 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const updateCollection = async (id: string, collectionData: Partial<Collection>) => {
+    try {
+      const response = await collectionsApi.update(id, collectionData);
+      const updatedCollection = response.data.data || response.data;
+      setCollections(collections.map(c => c.id === id ? updatedCollection : c));
+      
+      // Refresh loans to get updated balance
+      await refreshData();
+      toast.success('Collection updated successfully');
+    } catch (error: any) {
+      const errorMsg = error.response?.data?.error?.message || 'Failed to update collection';
+      toast.error(errorMsg);
+      throw error;
+    }
+  };
+
   // Staff
   const addStaff = async (staffData: Omit<Staff, 'id' | 'employeeCode'>) => {
     try {
@@ -374,6 +391,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     closeLoan,
     collections,
     addCollection,
+    updateCollection,
     staff,
     addStaff,
     updateStaff,

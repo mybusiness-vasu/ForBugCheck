@@ -1547,6 +1547,115 @@ router.post('/collections', async (req, res) => {
   }
 });
 
+// Update collection
+router.put('/collections/:id', async (req, res) => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    
+    const { id } = req.params;
+    const { collectedAmount, collectionDate, paymentMode, repaymentMethodId, transactionId, realizationDate, remarks } = req.body;
+    
+    // Get original collection for audit
+    const originalResult = await client.query('SELECT * FROM collections WHERE id = $1', [id]);
+    if (originalResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return sendResponse(res, { ...errorResponse('Collection not found', 'NOT_FOUND'), statusCode: 404 });
+    }
+    
+    const originalCollection = originalResult.rows[0];
+    const originalAmount = parseFloat(originalCollection.collected_amount);
+    const newAmount = collectedAmount !== undefined ? parseFloat(collectedAmount) : originalAmount;
+    const amountDiff = newAmount - originalAmount;
+    
+    // Update collection
+    const updateResult = await client.query(
+      `UPDATE collections SET 
+        collected_amount = COALESCE($1, collected_amount),
+        collection_date = COALESCE($2, collection_date),
+        payment_mode = COALESCE($3, payment_mode),
+        repayment_method_id = $4,
+        transaction_id = $5,
+        realization_date = COALESCE($6, realization_date),
+        remarks = $7
+       WHERE id = $8
+       RETURNING *`,
+      [collectedAmount, collectionDate, paymentMode, repaymentMethodId || null, transactionId || null, realizationDate, remarks || null, id]
+    );
+    
+    // Update loan balance if amount changed
+    if (amountDiff !== 0) {
+      const loanId = originalCollection.loan_id;
+      const loanResult = await client.query('SELECT * FROM loans WHERE id = $1', [loanId]);
+      if (loanResult.rows.length > 0) {
+        const loan = loanResult.rows[0];
+        const newTotalPaid = parseFloat(loan.total_paid) + amountDiff;
+        const newRemaining = parseFloat(loan.total_amount) - newTotalPaid;
+        const newStatus = newRemaining <= 0 ? 'closed' : loan.status === 'closed' && newRemaining > 0 ? 'active' : loan.status;
+        
+        await client.query(
+          'UPDATE loans SET total_paid = $1, remaining_balance = $2, status = $3 WHERE id = $4',
+          [newTotalPaid, Math.max(0, newRemaining), newStatus, loanId]
+        );
+      }
+    }
+    
+    await client.query('COMMIT');
+    
+    const row = updateResult.rows[0];
+    const collection = {
+      id: row.id.toString(),
+      collectionNumber: row.collection_number,
+      loanId: row.loan_id.toString(),
+      loanNumber: row.loan_number,
+      borrowerId: row.borrower_id.toString(),
+      borrowerName: row.borrower_name,
+      borrowerPhone: row.borrower_phone,
+      collectionDate: row.collection_date,
+      payDate: row.pay_date,
+      installmentNumber: row.installment_number,
+      expectedAmount: parseFloat(row.expected_amount),
+      collectedAmount: parseFloat(row.collected_amount),
+      balanceAmount: parseFloat(row.balance_amount),
+      paymentMode: row.payment_mode,
+      repaymentMethodId: row.repayment_method_id ? row.repayment_method_id.toString() : null,
+      transactionId: row.transaction_id,
+      realizationDate: row.realization_date,
+      remarks: row.remarks,
+      createdAt: row.created_at,
+    };
+    
+    // Audit log
+    await logAudit({
+      req,
+      action: AuditActions.UPDATE,
+      entityType: EntityTypes.COLLECTION,
+      entityId: row.id,
+      entityName: `${row.collection_number} - ${row.borrower_name}`,
+      oldValues: {
+        collectedAmount: originalAmount,
+        collectionDate: originalCollection.collection_date,
+        paymentMode: originalCollection.payment_mode,
+        remarks: originalCollection.remarks,
+      },
+      newValues: {
+        collectedAmount: collection.collectedAmount,
+        collectionDate: collection.collectionDate,
+        paymentMode: collection.paymentMode,
+        remarks: collection.remarks,
+      }
+    });
+    
+    return sendResponse(res, successResponse(collection, 'Collection updated successfully'));
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Error updating collection:', error);
+    return sendResponse(res, errorResponse('Failed to update collection', 'DATABASE_ERROR', error.message));
+  } finally {
+    client.release();
+  }
+});
+
 // ============ STATS ============
 
 // Get dashboard stats

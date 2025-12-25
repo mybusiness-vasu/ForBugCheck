@@ -4,8 +4,11 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { DataTable } from '@/components/common/DataTable';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Search, History } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Plus, Search, History, Edit } from 'lucide-react';
 import { format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { AuditHistoryDialog } from '@/components/common/AuditHistoryDialog';
@@ -13,11 +16,23 @@ import { Collection } from '@/types';
 import { formatIndianCurrency } from '@/lib/utils';
 
 export default function Collections() {
-  const { collections } = useData();
+  const { collections, repaymentMethods, updateCollection } = useData();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [historyCollection, setHistoryCollection] = useState<Collection | null>(null);
   const [isHistoryDialogOpen, setIsHistoryDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [editingCollection, setEditingCollection] = useState<Collection | null>(null);
+  const [editForm, setEditForm] = useState({
+    collectedAmount: '',
+    collectionDate: '',
+    repaymentMethodId: '',
+    transactionId: '',
+    realizationDate: '',
+    remarks: '',
+  });
+
+  const activeRepaymentMethods = repaymentMethods.filter((rm) => rm.isActive);
 
   const filteredCollections = collections.filter(
     (c) =>
@@ -25,6 +40,46 @@ export default function Collections() {
       c.borrowerName.toLowerCase().includes(search.toLowerCase()) ||
       c.loanNumber.toLowerCase().includes(search.toLowerCase())
   );
+
+  const handleEditClick = (collection: Collection) => {
+    setEditingCollection(collection);
+    setEditForm({
+      collectedAmount: String(collection.collectedAmount),
+      collectionDate: collection.collectionDate ? format(new Date(collection.collectionDate), 'yyyy-MM-dd') : '',
+      repaymentMethodId: collection.repaymentMethodId || '',
+      transactionId: collection.transactionId || '',
+      realizationDate: collection.realizationDate ? format(new Date(collection.realizationDate), 'yyyy-MM-dd') : '',
+      remarks: collection.remarks || '',
+    });
+    setIsEditDialogOpen(true);
+  };
+
+  const handleEditSubmit = async () => {
+    if (!editingCollection) return;
+
+    const selectedMethod = repaymentMethods.find(rm => rm.id === editForm.repaymentMethodId);
+    const isCashPayment = selectedMethod?.type === 'cash';
+
+    try {
+      await updateCollection(editingCollection.id, {
+        collectedAmount: Number(editForm.collectedAmount),
+        collectionDate: new Date(editForm.collectionDate),
+        paymentMode: selectedMethod?.type || 'cash',
+        repaymentMethodId: editForm.repaymentMethodId || undefined,
+        transactionId: !isCashPayment ? editForm.transactionId : undefined,
+        realizationDate: editForm.realizationDate ? new Date(editForm.realizationDate) : undefined,
+        remarks: editForm.remarks,
+      });
+      setIsEditDialogOpen(false);
+      setEditingCollection(null);
+    } catch (error) {
+      // Error handled by context
+    }
+  };
+
+  // Get selected repayment method for edit form
+  const selectedEditMethod = repaymentMethods.find(rm => rm.id === editForm.repaymentMethodId);
+  const isEditCashPayment = selectedEditMethod?.type === 'cash';
 
   return (
     <div className="p-6">
@@ -56,19 +111,19 @@ export default function Collections() {
           {
             key: 'paymentMode',
             header: 'Payment Mode',
-            render: (item) => (
-              <div>
-                <Badge variant="outline">{item.paymentMode}</Badge>
-                {item.transactionId && (
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {item.paymentMode === 'upi' ? 'UPI: ' :
-                      item.paymentMode === 'cheque' ? 'Cheque: ' :
-                        'Ref: '}
-                    {item.transactionId}
-                  </p>
-                )}
-              </div>
-            )
+            render: (item) => {
+              const method = repaymentMethods.find(rm => rm.id === item.repaymentMethodId);
+              return (
+                <div>
+                  <Badge variant="outline">{method?.name || item.paymentMode}</Badge>
+                  {item.transactionId && (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Ref: {item.transactionId}
+                    </p>
+                  )}
+                </div>
+              );
+            }
           },
           {
             key: 'realizationDate',
@@ -77,11 +132,6 @@ export default function Collections() {
               item.realizationDate ? (
                 <div>
                   <p className="font-medium">{format(new Date(item.realizationDate), 'dd/MM/yyyy')}</p>
-                  {item.paymentMode !== 'cash' && item.paymentMode !== 'upi' && (
-                    <p className="text-xs text-muted-foreground">
-                      {item.paymentMode === 'bank_transfer' ? 'Bank' : 'Cheque'}
-                    </p>
-                  )}
                 </div>
               ) : (
                 <span className="text-muted-foreground">-</span>
@@ -92,22 +142,115 @@ export default function Collections() {
             key: 'actions',
             header: 'Actions',
             render: (item) => (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setHistoryCollection(item);
-                  setIsHistoryDialogOpen(true);
-                }}
-                className="text-orange-600 hover:text-orange-700"
-                title="Activity History"
-              >
-                <History className="h-4 w-4" />
-              </Button>
+              <div className="flex gap-1">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleEditClick(item)}
+                  className="text-blue-600 hover:text-blue-700"
+                  title="Edit Collection"
+                >
+                  <Edit className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setHistoryCollection(item);
+                    setIsHistoryDialogOpen(true);
+                  }}
+                  className="text-orange-600 hover:text-orange-700"
+                  title="Activity History"
+                >
+                  <History className="h-4 w-4" />
+                </Button>
+              </div>
             ),
           },
         ]}
       />
+
+      {/* Edit Collection Dialog */}
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Collection</DialogTitle>
+            <DialogDescription>
+              {editingCollection && `${editingCollection.collectionNumber} - ${editingCollection.borrowerName}`}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Collected Amount (₹) *</Label>
+              <Input
+                type="number"
+                value={editForm.collectedAmount}
+                onChange={(e) => setEditForm({ ...editForm, collectedAmount: e.target.value })}
+                placeholder="Enter amount"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Collection Date</Label>
+              <Input
+                type="date"
+                value={editForm.collectionDate}
+                onChange={(e) => setEditForm({ ...editForm, collectionDate: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Payment Mode *</Label>
+              <Select
+                value={editForm.repaymentMethodId}
+                onValueChange={(value) => setEditForm({ ...editForm, repaymentMethodId: value, transactionId: '' })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select payment mode" />
+                </SelectTrigger>
+                <SelectContent>
+                  {activeRepaymentMethods.map((method) => (
+                    <SelectItem key={method.id} value={method.id}>
+                      {method.name}
+                      {method.receivingBank && ` - ${method.receivingBank}`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {!isEditCashPayment && (
+              <div className="space-y-2">
+                <Label>Transaction ID / Reference</Label>
+                <Input
+                  value={editForm.transactionId}
+                  onChange={(e) => setEditForm({ ...editForm, transactionId: e.target.value })}
+                  placeholder="Enter transaction ID"
+                />
+              </div>
+            )}
+            <div className="space-y-2">
+              <Label>Realization Date</Label>
+              <Input
+                type="date"
+                value={editForm.realizationDate}
+                onChange={(e) => setEditForm({ ...editForm, realizationDate: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Remarks</Label>
+              <Input
+                value={editForm.remarks}
+                onChange={(e) => setEditForm({ ...editForm, remarks: e.target.value })}
+                placeholder="Optional notes"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setIsEditDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleEditSubmit}>Save Changes</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Audit History Dialog */}
       <AuditHistoryDialog
