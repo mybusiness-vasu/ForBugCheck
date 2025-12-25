@@ -1155,8 +1155,9 @@ export default function RepaymentSchedule() {
                                 <SelectContent>
                                     {activeRepaymentMethods.map((method) => (
                                         <SelectItem key={method.id} value={method.id}>
-                                            {method.name}
-                                            {method.receivingBank && ` - ${method.receivingBank}`}
+                                            <span className="font-medium">{method.name}</span>
+                                            <span className="text-muted-foreground ml-2">• {method.type.replace('_', ' ').toUpperCase()}</span>
+                                            <span className="text-muted-foreground ml-2">• {method.code}</span>
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
@@ -1244,8 +1245,9 @@ export default function RepaymentSchedule() {
                                 <SelectContent>
                                     {activeRepaymentMethods.map((method) => (
                                         <SelectItem key={method.id} value={method.id}>
-                                            {method.name}
-                                            {method.receivingBank && ` - ${method.receivingBank}`}
+                                            <span className="font-medium">{method.name}</span>
+                                            <span className="text-muted-foreground ml-2">• {method.type.replace('_', ' ').toUpperCase()}</span>
+                                            <span className="text-muted-foreground ml-2">• {method.code}</span>
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
