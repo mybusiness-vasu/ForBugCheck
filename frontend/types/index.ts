@@ -112,7 +112,6 @@ export interface Collection {
 export interface Staff {
   id: string;
   employeeCode: string;
-  username?: string;
   fullName: string;
   role: 'staff' | 'admin';
   phone: string;
@@ -122,7 +121,6 @@ export interface Staff {
   city: string;
   joiningDate: Date;
   status: 'active' | 'inactive';
-  password?: string; // Only used for creation, not returned from API
   mustChangePassword?: boolean;
   assignedLoansCount?: number;
   totalCollected?: number;

@@ -247,6 +247,19 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
 
         <NavItem to="/audit-logs" icon={History} label="Audit Logs" collapsed={collapsed} />
       </nav>
+
+      {/* Version Number */}
+      <div className={cn(
+        'px-4 py-3 border-t border-amber-500/10',
+        collapsed && 'px-2 text-center'
+      )}>
+        <p className={cn(
+          'text-xs text-amber-400/60 font-medium',
+          collapsed && 'text-[10px]'
+        )}>
+          {collapsed ? 'v11.0' : 'Version 11.0'}
+        </p>
+      </div>
     </aside>
   );
 }

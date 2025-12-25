@@ -61,6 +61,7 @@ export const staffApi = {
   create: (data: Omit<Staff, 'id' | 'employeeCode'>) => api.post<Staff>('/staff', data),
   update: (id: string, data: Partial<Staff>) => api.put<Staff>(`/staff/${id}`, data),
   delete: (id: string) => api.delete(`/staff/${id}`),
+  resetPassword: (id: string, newPassword: string) => api.put(`/staff/${id}/reset-password`, { newPassword }),
 };
 
 // Repayment Methods

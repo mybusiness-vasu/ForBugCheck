@@ -44,7 +44,6 @@ export default function StaffPage() {
 
   const [formData, setFormData] = useState({
     fullName: '',
-    username: '',
     role: 'staff' as 'staff' | 'admin',
     phone: '',
     landline: '',
@@ -70,7 +69,6 @@ export default function StaffPage() {
   const resetForm = () => {
     setFormData({
       fullName: '',
-      username: '',
       role: 'staff',
       phone: '',
       landline: '',
@@ -94,7 +92,6 @@ export default function StaffPage() {
     setEditingStaff(staffMember);
     setFormData({
       fullName: staffMember.fullName,
-      username: staffMember.username || '',
       role: staffMember.role,
       phone: staffMember.phone,
       landline: staffMember.landline || '',
@@ -113,18 +110,6 @@ export default function StaffPage() {
 
     if (!formData.fullName || !formData.phone || !formData.email || !formData.address || !formData.city) {
       toast.error('Please fill in all required fields');
-      return;
-    }
-
-    // Validate username for new users
-    if (!editingStaff && !formData.username) {
-      toast.error('Username is required for new users');
-      return;
-    }
-
-    // Username validation (alphanumeric only)
-    if (!editingStaff && formData.username && !/^[a-z0-9]+$/.test(formData.username)) {
-      toast.error('Username must be alphanumeric (letters and numbers only)');
       return;
     }
 
@@ -202,7 +187,7 @@ export default function StaffPage() {
     setIsResetPasswordDialogOpen(true);
   };
 
-  const handleResetPassword = (e: React.FormEvent) => {
+  const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!newPassword || newPassword.length < 6) {
@@ -210,13 +195,19 @@ export default function StaffPage() {
       return;
     }
 
-    // TODO: Implement actual password reset logic with backend API
-    // For now, just show success message
-    toast.success(`Password has been reset successfully for ${resettingStaff?.fullName}`);
+    if (!resettingStaff) return;
 
-    setIsResetPasswordDialogOpen(false);
-    setResettingStaff(null);
-    setNewPassword('');
+    try {
+      const { staffApi } = await import('@/lib/api');
+      await staffApi.resetPassword(resettingStaff.id, newPassword);
+      toast.success(`Password has been reset successfully for ${resettingStaff.fullName}`);
+      setIsResetPasswordDialogOpen(false);
+      setResettingStaff(null);
+      setNewPassword('');
+    } catch (error: any) {
+      const errorMsg = error.response?.data?.error?.message || 'Failed to reset password';
+      toast.error(errorMsg);
+    }
   };
 
   return (
@@ -254,7 +245,6 @@ export default function StaffPage() {
             columns={[
               { key: 'employeeCode', header: 'Employee Code' },
               { key: 'fullName', header: 'Name' },
-              { key: 'username', header: 'Username', render: (item) => <span className="font-mono text-sm">{item.username || '-'}</span> },
               { key: 'phone', header: 'Phone' },
               { key: 'email', header: 'Email' },
               { key: 'city', header: 'City' },
@@ -327,7 +317,6 @@ export default function StaffPage() {
             columns={[
               { key: 'employeeCode', header: 'Employee Code' },
               { key: 'fullName', header: 'Name' },
-              { key: 'username', header: 'Username', render: (item) => <span className="font-mono text-sm">{item.username || '-'}</span> },
               { key: 'phone', header: 'Phone' },
               { key: 'email', header: 'Email' },
               { key: 'city', header: 'City' },
@@ -416,34 +405,6 @@ export default function StaffPage() {
                   placeholder="Enter full name"
                 />
               </div>
-              {!editingStaff && (
-                <div className="space-y-2">
-                  <Label htmlFor="username">Username *</Label>
-                  <Input
-                    id="username"
-                    value={formData.username}
-                    onChange={(e) => setFormData({ ...formData, username: e.target.value.toLowerCase().replace(/\s+/g, '') })}
-                    placeholder="Enter login username"
-                    autoComplete="off"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    This will be used to login. Cannot be changed later.
-                  </p>
-                </div>
-              )}
-              {editingStaff && editingStaff.username && (
-                <div className="space-y-2">
-                  <Label>Username</Label>
-                  <Input
-                    value={editingStaff.username}
-                    disabled
-                    className="bg-muted"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Username cannot be changed after creation.
-                  </p>
-                </div>
-              )}
               <div className="space-y-2">
                 <Label htmlFor="phone">Mobile Phone *</Label>
                 <Input

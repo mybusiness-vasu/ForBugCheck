@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useData } from '@/contexts/DataContext';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SearchableSelect } from '@/components/common/SearchableSelect';
 import { toast } from 'sonner';
 import { Save, ArrowLeft } from 'lucide-react';
 import { formatIndianCurrency } from '@/lib/utils';
@@ -20,53 +21,52 @@ export default function NewCollection() {
   const activeLoans = loans.filter((l) => l.status === 'active');
   const activeRepaymentMethods = repaymentMethods.filter((rm) => rm.isActive);
 
+  // Find default cash payment method (RM0001)
+  const defaultCashMethod = activeRepaymentMethods.find(rm => rm.code === 'RM0001') || 
+                            activeRepaymentMethods.find(rm => rm.type === 'cash');
+
+  // Prepare loan options for searchable select
+  const loanOptions = useMemo(() => 
+    activeLoans.map((l) => ({
+      value: l.id,
+      label: `${l.loanNumber} - ${l.borrowerName}`,
+      searchTerms: `${l.loanNumber} ${l.borrowerName} ${l.borrowerId}`,
+      description: `${formatIndianCurrency(l.principalAmount)} • Balance: ${formatIndianCurrency(l.remainingBalance)}`,
+    })),
+    [activeLoans]
+  );
+
   const [formData, setFormData] = useState({
     loanId: preselectedLoanId || '',
     collectionDate: new Date().toISOString().split('T')[0],
     collectedAmount: '',
-    paymentMode: 'cash' as 'cash' | 'upi' | 'bank_transfer' | 'cheque',
-    repaymentMethodId: '',
+    repaymentMethodId: defaultCashMethod?.id || '',
     transactionId: '',
     realizationDate: new Date().toISOString().split('T')[0],
     remarks: '',
   });
 
+  // Get selected repayment method details
+  const selectedRepaymentMethod = repaymentMethods.find(rm => rm.id === formData.repaymentMethodId);
+  const isCashPayment = selectedRepaymentMethod?.type === 'cash';
+
   const selectedLoan = loans.find((l) => l.id === formData.loanId);
 
-  // Auto-calculate realization date based on selected repayment method or payment mode
+  // Auto-calculate realization date based on selected repayment method
   useEffect(() => {
     const collectionDate = new Date(formData.collectionDate);
     let realizationDate = new Date(collectionDate);
 
-    if (formData.paymentMode === 'cash') {
-      // Cash: Same day realization
-      realizationDate = new Date(collectionDate);
-    } else if (formData.repaymentMethodId) {
+    if (selectedRepaymentMethod) {
       // Use the selected repayment method's expected realization days
-      const selectedMethod = repaymentMethods.find(rm => rm.id === formData.repaymentMethodId);
-      if (selectedMethod) {
-        realizationDate.setDate(realizationDate.getDate() + selectedMethod.expectedRealizationDays);
-      }
-    } else {
-      // Fallback to default based on payment mode if no repayment method selected
-      switch (formData.paymentMode) {
-        case 'upi':
-          realizationDate = new Date(collectionDate);
-          break;
-        case 'bank_transfer':
-          realizationDate.setDate(realizationDate.getDate() + 1);
-          break;
-        case 'cheque':
-          realizationDate.setDate(realizationDate.getDate() + 2);
-          break;
-      }
+      realizationDate.setDate(realizationDate.getDate() + selectedRepaymentMethod.expectedRealizationDays);
     }
 
     setFormData(prev => ({
       ...prev,
       realizationDate: realizationDate.toISOString().split('T')[0]
     }));
-  }, [formData.paymentMode, formData.repaymentMethodId, formData.collectionDate, repaymentMethods]);
+  }, [formData.repaymentMethodId, formData.collectionDate, selectedRepaymentMethod]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,14 +75,14 @@ export default function NewCollection() {
       return;
     }
 
-    // Validate repayment method for non-cash payments
-    if (formData.paymentMode !== 'cash' && !formData.repaymentMethodId) {
-      toast.error('Please select a repayment method');
+    // Validate repayment method is selected
+    if (!formData.repaymentMethodId) {
+      toast.error('Please select a payment mode');
       return;
     }
 
     // Validate transaction ID for non-cash payments
-    if (formData.paymentMode !== 'cash' && !formData.transactionId) {
+    if (!isCashPayment && !formData.transactionId) {
       toast.error('Transaction ID is required for non-cash payments');
       return;
     }
@@ -103,10 +103,10 @@ export default function NewCollection() {
         expectedAmount: loan.emiAmount,
         collectedAmount: collected,
         balanceAmount: loan.emiAmount - collected,
-        paymentMode: formData.paymentMode,
-        transactionId: formData.paymentMode !== 'cash' ? formData.transactionId : undefined,
-        realizationDate: formData.paymentMode !== 'cash' ? new Date(formData.realizationDate) : undefined,
-        repaymentMethodId: formData.paymentMode !== 'cash' ? formData.repaymentMethodId : undefined,
+        paymentMode: selectedRepaymentMethod?.type || 'cash',
+        transactionId: !isCashPayment ? formData.transactionId : undefined,
+        realizationDate: !isCashPayment ? new Date(formData.realizationDate) : undefined,
+        repaymentMethodId: formData.repaymentMethodId,
         remarks: formData.remarks,
       });
       // Toast handled by DataContext
@@ -129,14 +129,14 @@ export default function NewCollection() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Select Loan *</Label>
-                <Select value={formData.loanId} onValueChange={(v) => setFormData({ ...formData, loanId: v })}>
-                  <SelectTrigger><SelectValue placeholder="Select loan" /></SelectTrigger>
-                  <SelectContent>
-                    {activeLoans.map((l) => (
-                      <SelectItem key={l.id} value={l.id}>{l.loanNumber} - {l.borrowerName}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <SearchableSelect
+                  options={loanOptions}
+                  value={formData.loanId}
+                  onValueChange={(v) => setFormData({ ...formData, loanId: v })}
+                  placeholder="Search loan by number or borrower..."
+                  searchPlaceholder="Search by loan number, borrower name..."
+                  emptyMessage="No active loans found."
+                />
               </div>
               <div className="space-y-2">
                 <Label>Collection Date</Label>
@@ -147,51 +147,29 @@ export default function NewCollection() {
                 <Input type="number" value={formData.collectedAmount} onChange={(e) => setFormData({ ...formData, collectedAmount: e.target.value })} placeholder={selectedLoan ? `EMI: ₹${selectedLoan.emiAmount}` : 'Enter amount'} />
               </div>
               <div className="space-y-2">
-                <Label>Payment Mode</Label>
-                <Select value={formData.paymentMode} onValueChange={(v: any) => {
-                  // Reset repayment method when changing payment mode
-                  setFormData({ ...formData, paymentMode: v, repaymentMethodId: '' });
-                }}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                <Label>Payment Mode *</Label>
+                <Select value={formData.repaymentMethodId} onValueChange={(v) => setFormData({ ...formData, repaymentMethodId: v })}>
+                  <SelectTrigger><SelectValue placeholder="Select payment mode" /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="cash">Cash</SelectItem>
-                    <SelectItem value="upi">UPI</SelectItem>
-                    <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
-                    <SelectItem value="cheque">Cheque</SelectItem>
+                    {activeRepaymentMethods.map((method) => (
+                      <SelectItem key={method.id} value={method.id}>
+                        <span className="font-medium">{method.name}</span>
+                        <span className="text-muted-foreground ml-2">• {method.type.replace('_', ' ').toUpperCase()}</span>
+                        <span className="text-muted-foreground ml-2">• {method.code}</span>
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
 
-              {/* Repayment Method Dropdown - Only for non-cash payments */}
-              {formData.paymentMode !== 'cash' && (
-                <div className="space-y-2">
-                  <Label>
-                    Repayment Method *
-                  </Label>
-                  <Select value={formData.repaymentMethodId} onValueChange={(v) => setFormData({ ...formData, repaymentMethodId: v })}>
-                    <SelectTrigger><SelectValue placeholder="Select repayment method" /></SelectTrigger>
-                    <SelectContent>
-                      {activeRepaymentMethods
-                        .filter(rm => rm.type === formData.paymentMode)
-                        .map((method) => (
-                          <SelectItem key={method.id} value={method.id}>
-                            {method.name}
-                            {method.receivingBank && ` - ${method.receivingBank}`}
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-
               {/* Transaction ID - Only for non-cash payments */}
-              {formData.paymentMode !== 'cash' && (
+              {!isCashPayment && (
                 <>
                   <div className="space-y-2">
                     <Label>
                       Transaction ID *
                       <span className="text-xs text-muted-foreground ml-2">
-                        ({formData.paymentMode === 'upi' ? 'UPI Ref' : formData.paymentMode === 'cheque' ? 'Cheque No' : 'Transaction Ref'})
+                        ({selectedRepaymentMethod?.type === 'upi' ? 'UPI Ref' : selectedRepaymentMethod?.type === 'cheque' ? 'Cheque No' : 'Transaction Ref'})
                       </span>
                     </Label>
                     <Input
@@ -199,8 +177,8 @@ export default function NewCollection() {
                       value={formData.transactionId}
                       onChange={(e) => setFormData({ ...formData, transactionId: e.target.value })}
                       placeholder={
-                        formData.paymentMode === 'upi' ? 'Enter UPI transaction ID' :
-                          formData.paymentMode === 'cheque' ? 'Enter cheque number' :
+                        selectedRepaymentMethod?.type === 'upi' ? 'Enter UPI transaction ID' :
+                          selectedRepaymentMethod?.type === 'cheque' ? 'Enter cheque number' :
                             'Enter transaction reference'
                       }
                     />
@@ -213,8 +191,8 @@ export default function NewCollection() {
                       type="date"
                       value={formData.realizationDate}
                       onChange={(e) => setFormData({ ...formData, realizationDate: e.target.value })}
-                      disabled={formData.paymentMode === 'upi'}
-                      className={formData.paymentMode === 'upi' ? 'bg-muted cursor-not-allowed' : ''}
+                      disabled={selectedRepaymentMethod?.type === 'upi'}
+                      className={selectedRepaymentMethod?.type === 'upi' ? 'bg-muted cursor-not-allowed' : ''}
                     />
                   </div>
                 </>
