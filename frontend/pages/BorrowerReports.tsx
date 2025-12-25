@@ -82,12 +82,24 @@ const BorrowerReports = () => {
 
       const futureInstallments = Math.max(0, totalInstallments - paidInstallments);
 
+      // Map loan status to consistent display values
+      const getDisplayStatus = (status: string) => {
+        switch (status) {
+          case 'active': return 'Active';
+          case 'closed': return 'Closed';
+          case 'overdue': return 'Overdue';
+          case 'defaulted': return 'Defaulted';
+          case 'unrecoverable': return 'Unrecoverable';
+          default: return status.charAt(0).toUpperCase() + status.slice(1);
+        }
+      };
+
       return {
         visibleBorrowerId: borrower?.code || 'N/A',
         borrowerName: loan.borrowerName,
         internalBorrowerId: loan.borrowerId,
         loanId: loan.loanNumber,
-        status: loan.status === 'active' ? 'Open' : 'Closed',
+        status: getDisplayStatus(loan.status),
         statusRaw: loan.status,
         dateOfBorrow: loan.disbursementDate,
         amountBorrowed: loan.principalAmount,
@@ -351,10 +363,16 @@ const BorrowerReports = () => {
                       </td>
                       <td className="px-4 py-3 text-sm border-r border-border text-center">
                         <Badge
-                          variant={row.status === 'Open' ? 'default' : 'secondary'}
+                          variant={row.status === 'Active' ? 'default' : 'secondary'}
                           className={
-                            row.status === 'Open'
+                            row.status === 'Active'
                               ? 'bg-green-500/10 text-green-700 dark:text-green-400 cursor-pointer hover:bg-green-500/20'
+                              : row.status === 'Closed'
+                              ? 'bg-gray-500/10 text-gray-700 dark:text-gray-400 cursor-pointer hover:bg-gray-500/20'
+                              : row.status === 'Overdue'
+                              ? 'bg-yellow-500/10 text-yellow-700 dark:text-yellow-400 cursor-pointer hover:bg-yellow-500/20'
+                              : row.status === 'Unrecoverable' || row.status === 'Defaulted'
+                              ? 'bg-red-500/10 text-red-700 dark:text-red-400 cursor-pointer hover:bg-red-500/20'
                               : 'bg-gray-500/10 text-gray-700 dark:text-gray-400 cursor-pointer hover:bg-gray-500/20'
                           }
                           onClick={() => addFilter('status', row.status, row.status, false)}
