@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
-import { Plus, Edit, Trash2, History } from 'lucide-react';
+import { Plus, Edit, Trash2, History, Eye } from 'lucide-react';
 import { format } from 'date-fns';
 import { LoanType } from '@/types';
 import { AuditHistoryDialog } from '@/components/common/AuditHistoryDialog';
@@ -36,6 +36,7 @@ export default function LoanTypes() {
   const [editingLoanType, setEditingLoanType] = useState<LoanType | null>(null);
   const [historyLoanType, setHistoryLoanType] = useState<LoanType | null>(null);
   const [isHistoryDialogOpen, setIsHistoryDialogOpen] = useState(false);
+  const [viewingLoanType, setViewingLoanType] = useState<LoanType | null>(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -229,8 +230,17 @@ export default function LoanTypes() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => openEditDialog(item)}
+                  onClick={() => setViewingLoanType(item)}
                   className="text-primary hover:text-primary"
+                  title="View Details"
+                >
+                  <Eye className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => openEditDialog(item)}
+                  className="text-blue-600 hover:text-blue-700"
                   title="Edit"
                 >
                   <Edit className="h-4 w-4" />
@@ -416,6 +426,98 @@ export default function LoanTypes() {
         entityId={historyLoanType?.id || ''}
         entityName={historyLoanType ? `${historyLoanType.code} - ${historyLoanType.name}` : ''}
       />
+
+      {/* View Loan Type Dialog */}
+      <Dialog open={!!viewingLoanType} onOpenChange={() => setViewingLoanType(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              Loan Type Details - {viewingLoanType?.code}
+              <Badge variant={viewingLoanType?.isActive ? 'default' : 'secondary'}>
+                {viewingLoanType?.isActive ? 'Active' : 'Disabled'}
+              </Badge>
+            </DialogTitle>
+          </DialogHeader>
+          {viewingLoanType && (
+            <div className="space-y-6">
+              {/* Basic Info */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm text-muted-foreground">Loan Type Name</p>
+                  <p className="font-medium">{viewingLoanType.name}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Borrower Type</p>
+                  <p className="font-medium capitalize">{viewingLoanType.borrowerType || 'Individual'}</p>
+                </div>
+              </div>
+
+              {/* Financial Details */}
+              <div className="grid grid-cols-3 gap-4 p-4 bg-muted rounded-lg">
+                <div>
+                  <p className="text-sm text-muted-foreground">Interest Rate</p>
+                  <p className="text-xl font-bold text-primary">{viewingLoanType.interestRate}% p.a.</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Processing Fee</p>
+                  <p className="text-xl font-bold">{viewingLoanType.processingFee}%</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Late Payment Penalty</p>
+                  <p className="text-xl font-bold">{viewingLoanType.latePaymentPenalty || 0}%</p>
+                </div>
+              </div>
+
+              {/* Amount & Tenure Range */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="p-4 border rounded-lg">
+                  <p className="text-sm text-muted-foreground mb-2">Amount Range</p>
+                  <p className="font-medium">
+                    {formatIndianCurrency(viewingLoanType.minAmount)} - {formatIndianCurrency(viewingLoanType.maxAmount)}
+                  </p>
+                </div>
+                <div className="p-4 border rounded-lg">
+                  <p className="text-sm text-muted-foreground mb-2">Tenure Range</p>
+                  <p className="font-medium">
+                    {viewingLoanType.minTenure} - {viewingLoanType.maxTenure} {viewingLoanType.repaymentFrequency === 'monthly' ? 'months' : viewingLoanType.repaymentFrequency === 'weekly' ? 'weeks' : 'days'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Repayment Frequency */}
+              <div>
+                <p className="text-sm text-muted-foreground mb-2">Repayment Frequency</p>
+                {getFrequencyBadge(viewingLoanType.repaymentFrequency)}
+              </div>
+
+              {/* Description */}
+              {viewingLoanType.description && (
+                <div>
+                  <p className="text-sm text-muted-foreground mb-2">Description</p>
+                  <p className="text-sm">{viewingLoanType.description}</p>
+                </div>
+              )}
+
+              {/* Created Date */}
+              <div className="pt-4 border-t text-sm text-muted-foreground">
+                Created on {format(new Date(viewingLoanType.createdAt), 'dd MMM yyyy, hh:mm a')}
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setViewingLoanType(null)}>
+              Close
+            </Button>
+            <Button onClick={() => {
+              setViewingLoanType(null);
+              if (viewingLoanType) openEditDialog(viewingLoanType);
+            }}>
+              <Edit className="h-4 w-4 mr-2" />
+              Edit
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
