@@ -272,15 +272,17 @@ router.put('/borrowers/:id', async (req, res) => {
     
     if (newForeClosureStatus && newForeClosureStatus !== 'active' && newForeClosureStatus !== oldForeClosureStatus) {
       // Update all active loans for this borrower to unrecoverable
+      // Note: loans table uses 'status' column (not foreclosure_status) and foreclosure_type for type
       const cascadeResult = await pool.query(
         `UPDATE loans 
-         SET foreclosure_status = $1, 
-             foreclosure_type = $2,
+         SET status = 'unrecoverable', 
+             foreclosure_type = $1,
+             foreclosure_date = CURRENT_DATE,
              foreclosure_remarks = CONCAT('Borrower marked as ', $1, ' on ', CURRENT_DATE)
-         WHERE borrower_id = $3 
-         AND (foreclosure_status IS NULL OR foreclosure_status = '' OR foreclosure_status = 'active')
+         WHERE borrower_id = $2 
+         AND status = 'active'
          RETURNING id`,
-        [newForeClosureStatus, newForeClosureStatus, id]
+        [newForeClosureStatus, id]
       );
       
       if (cascadeResult.rows.length > 0) {
