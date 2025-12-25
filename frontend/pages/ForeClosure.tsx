@@ -30,7 +30,7 @@ export default function ForeClosure() {
   const borrower = borrowers.find((b) => b.id === loan?.borrowerId);
 
   const [formData, setFormData] = useState({
-    closureType: 'full_payment' as 'full_payment' | 'death' | 'missing' | 'other',
+    closureType: 'full_payment' as 'full_payment' | 'deceased' | 'missing' | 'other',
     collectedAmount: '',
     remarks: '',
     closureDate: format(new Date(), 'yyyy-MM-dd'),
@@ -66,10 +66,10 @@ export default function ForeClosure() {
       return;
     }
 
-    // If death, missing, or other - mark borrower with status
-    if (['death', 'missing', 'other'].includes(formData.closureType)) {
+    // If deceased, missing, or other - mark borrower with status
+    if (['deceased', 'missing', 'other'].includes(formData.closureType)) {
       updateBorrower(borrower.id, {
-        foreClosureStatus: formData.closureType as 'death' | 'missing' | 'other',
+        foreClosureStatus: formData.closureType as 'deceased' | 'missing' | 'other',
         foreClosureRemarks: formData.remarks,
       });
       // Do NOT set remaining balance to 0 - keep actual balance due
@@ -172,7 +172,7 @@ export default function ForeClosure() {
                   <Label htmlFor="closureType">Closure Type *</Label>
                   <Select
                     value={formData.closureType}
-                    onValueChange={(value: 'full_payment' | 'death' | 'missing' | 'other') =>
+                    onValueChange={(value: 'full_payment' | 'deceased' | 'missing' | 'other') =>
                       setFormData({ ...formData, closureType: value })
                     }
                   >
@@ -181,7 +181,7 @@ export default function ForeClosure() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="full_payment">Full Outstanding Principal Received</SelectItem>
-                      <SelectItem value="death">Borrower Deceased</SelectItem>
+                      <SelectItem value="deceased">Borrower Deceased</SelectItem>
                       <SelectItem value="missing">Borrower Missing or Absconded</SelectItem>
                       <SelectItem value="other">Others (Defaulted/etc)</SelectItem>
                     </SelectContent>
@@ -238,17 +238,17 @@ export default function ForeClosure() {
           </Card>
         </div>
 
-        {['death', 'missing'].includes(formData.closureType) && (
+        {['deceased', 'missing'].includes(formData.closureType) && (
           <div className="col-span-4">
             <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4 sticky top-6">
               <div className="flex items-start gap-3">
                 <AlertTriangle className="h-5 w-5 text-destructive flex-shrink-0 mt-0.5" />
                 <div>
                   <h3 className="font-semibold text-destructive mb-2">
-                    {formData.closureType === 'death' ? 'Borrower Deceased' : 'Borrower Missing'}
+                    {formData.closureType === 'deceased' ? 'Borrower Deceased' : 'Borrower Missing'}
                   </h3>
                   <p className="text-sm text-muted-foreground">
-                    {formData.closureType === 'death' 
+                    {formData.closureType === 'deceased' 
                       ? 'Marking this borrower as deceased will update their status permanently.' 
                       : 'Marking this borrower as missing or absconded will update their status permanently.'}
                     {' '}The loan will be closed and the borrower's record will reflect this status.

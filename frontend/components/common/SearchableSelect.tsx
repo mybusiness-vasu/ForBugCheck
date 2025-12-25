@@ -21,6 +21,7 @@ export interface SearchableSelectOption {
   label: string;
   searchTerms?: string; // Additional terms to search by (e.g., ID, code)
   description?: string; // Optional description shown below label
+  disabled?: boolean; // Whether this option is disabled
 }
 
 interface SearchableSelectProps {
@@ -99,11 +100,16 @@ export function SearchableSelect({
                   key={option.value}
                   value={option.value}
                   onSelect={(currentValue) => {
+                    if (option.disabled) return; // Don't select disabled items
                     onValueChange(currentValue === value ? "" : currentValue);
                     setOpen(false);
                     setSearchQuery("");
                   }}
-                  className="cursor-pointer"
+                  className={cn(
+                    "cursor-pointer",
+                    option.disabled && "opacity-50 cursor-not-allowed bg-muted"
+                  )}
+                  disabled={option.disabled}
                 >
                   <Check
                     className={cn(
@@ -112,9 +118,12 @@ export function SearchableSelect({
                     )}
                   />
                   <div className="flex flex-col">
-                    <span>{option.label}</span>
+                    <span className={option.disabled ? "text-muted-foreground" : ""}>{option.label}</span>
                     {option.description && (
-                      <span className="text-xs text-muted-foreground">
+                      <span className={cn(
+                        "text-xs",
+                        option.disabled ? "text-destructive" : "text-muted-foreground"
+                      )}>
                         {option.description}
                       </span>
                     )}

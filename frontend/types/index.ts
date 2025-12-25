@@ -32,7 +32,7 @@ export interface Borrower {
   status?: 'active' | 'inactive';
   statusRemarks?: string;
   statusDate?: Date;
-  foreClosureStatus?: 'active' | 'death' | 'missing' | 'other' | 'absconded' | 'defaulted';
+  foreClosureStatus?: 'active' | 'deceased' | 'missing' | 'other' | 'absconded' | 'defaulted';
   foreClosureRemarks?: string;
   createdAt: Date;
   createdBy: string;
@@ -80,7 +80,7 @@ export interface Loan {
   status: 'active' | 'closed' | 'overdue' | 'defaulted' | 'unrecoverable';
   totalPaid: number;
   remainingBalance: number;
-  foreclosureType?: 'voluntary' | 'involuntary' | 'death' | 'missing' | 'absconded' | 'defaulted';
+  foreclosureType?: 'voluntary' | 'involuntary' | 'deceased' | 'missing' | 'absconded' | 'defaulted' | 'full_payment' | 'other';
   foreclosureDate?: Date;
   foreclosureRemarks?: string;
   createdBy: string;

@@ -283,7 +283,7 @@ const roles = ['staff', 'admin'];
 const statuses = ['active', 'inactive'];
 const repaymentFrequencies = ['daily', 'weekly', 'monthly'];
 const paymentModes = ['cash', 'upi', 'bank_transfer', 'cheque'];
-const foreClosureStatuses = ['none', 'death', 'missing', 'absconded', 'defaulted'];
+const foreClosureStatuses = ['none', 'deceased', 'missing', 'absconded', 'defaulted'];
 
 test('VAL-061: Valid borrower type - individual', validateEnum('individual', borrowerTypes, 'Type').valid === true);
 test('VAL-062: Valid borrower type - company', validateEnum('company', borrowerTypes, 'Type').valid === true);
@@ -299,7 +299,7 @@ test('VAL-071: Invalid frequency', validateEnum('yearly', repaymentFrequencies, 
 test('VAL-072: Valid payment mode - cash', validateEnum('cash', paymentModes, 'Mode').valid === true);
 test('VAL-073: Valid payment mode - upi', validateEnum('upi', paymentModes, 'Mode').valid === true);
 test('VAL-074: Invalid payment mode', validateEnum('crypto', paymentModes, 'Mode').valid === false);
-test('VAL-075: Valid foreclosure - death', validateEnum('death', foreClosureStatuses, 'Foreclosure').valid === true);
+test('VAL-075: Valid foreclosure - deceased', validateEnum('deceased', foreClosureStatuses, 'Foreclosure').valid === true);
 
 // ============================================================================
 // DATE VALIDATION TESTS

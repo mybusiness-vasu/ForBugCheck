@@ -517,10 +517,10 @@ async function testForeclosureScenario() {
   const loan = res.data.data;
   console.log(`  📌 Loan: ${loan.loanNumber} - Status: ${loan.status}`);
 
-  // Step 3: Set Foreclosure Status (Death)
-  console.log('\n⚠️  Step 3: Set Foreclosure Status (Death)');
+  // Step 3: Set Foreclosure Status (Deceased)
+  console.log('\n  Step 3: Set Foreclosure Status (Deceased)');
   res = await api('PUT', `/borrowers/${borrower.id}`, {
-    foreClosureStatus: 'death',
+    foreClosureStatus: 'deceased',
     foreClosureRemarks: 'E2E Test - Borrower deceased'
   });
   assert(res.status === 200, 'Foreclosure status updated');
@@ -529,7 +529,7 @@ async function testForeclosureScenario() {
   console.log('\n📉 Step 4: Mark Loan as Unrecoverable');
   res = await api('PUT', `/loans/${loan.id}`, {
     status: 'unrecoverable',
-    foreclosureType: 'death',
+    foreclosureType: 'deceased',
     foreclosureDate: new Date().toISOString().split('T')[0],
     foreclosureRemarks: 'Borrower deceased - loan unrecoverable'
   });
@@ -545,7 +545,7 @@ async function testForeclosureScenario() {
   // Step 5: Cannot create new loan for foreclosed borrower (frontend prevents this)
   console.log('\n🚫 Step 5: Verify Borrower Excluded from New Loans');
   console.log('  (Frontend filters out foreclosed borrowers from dropdown)');
-  console.log('  Borrower status: ' + res.data?.data?.foreClosureStatus || 'death');
+  console.log('  Borrower status: ' + res.data?.data?.foreClosureStatus || 'deceased');
 
   console.log('\n✅ Foreclosure Scenario Complete');
 }

@@ -28,7 +28,7 @@ const FRONTEND_TYPES = {
       borrowerType: ['individual', 'company'],
       gender: ['male', 'female', 'other'],
       status: ['active', 'inactive'],
-      foreClosureStatus: ['active', 'death', 'missing', 'other', 'absconded', 'defaulted']
+      foreClosureStatus: ['active', 'deceased', 'missing', 'other', 'absconded', 'defaulted']
     }
   },
   LoanType: {
@@ -907,7 +907,7 @@ const UI_TO_BACKEND_CONTRACTS = {
     validEnums: {
       borrowerType: ['individual', 'company'],
       gender: ['male', 'female', 'other'],
-      foreClosureStatus: ['active', 'death', 'missing', 'other', 'absconded', 'defaulted']
+      foreClosureStatus: ['active', 'deceased', 'missing', 'other', 'absconded', 'defaulted']
     }
   },
   LoanType: {

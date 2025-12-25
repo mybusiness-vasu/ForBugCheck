@@ -82,18 +82,25 @@ export default function NewLoan() {
   const selectedBorrower = borrowers.find((b) => b.id === formData.borrowerId);
   const selectedLoanType = loanTypes.find((lt) => lt.id === formData.loanTypeId);
   
-  // Filter out borrowers who are marked as deceased, missing, or other (not active)
-  const activeBorrowers = borrowers.filter((b) => !b.foreClosureStatus || b.foreClosureStatus === 'active');
+  // Check if selected borrower is inactive (deceased, missing, etc.)
+  const isBorrowerInactive = selectedBorrower?.foreClosureStatus && selectedBorrower.foreClosureStatus !== 'active';
 
-  // Prepare borrower options for searchable select
+  // Prepare borrower options for searchable select - show ALL borrowers with status
   const borrowerOptions = useMemo(() => 
-    activeBorrowers.map((b) => ({
-      value: b.id,
-      label: `${b.fullName} (ID: ${b.code})`,
-      searchTerms: `${b.fullName} ${b.code} ${b.phone || ''}`,
-      description: b.phone || undefined,
-    })),
-    [activeBorrowers]
+    borrowers.map((b) => {
+      const status = b.foreClosureStatus;
+      const isInactive = status && status !== 'active';
+      return {
+        value: b.id,
+        label: isInactive 
+          ? `${b.fullName} (ID: ${b.code}) [${status?.toUpperCase()}]` 
+          : `${b.fullName} (ID: ${b.code})`,
+        searchTerms: `${b.fullName} ${b.code} ${b.phone || ''}`,
+        description: isInactive ? `Status: ${status} - Cannot issue new loans` : (b.phone || undefined),
+        disabled: isInactive,
+      };
+    }),
+    [borrowers]
   );
 
   // Check if both borrower and loan type are selected to enable other fields
@@ -192,11 +199,11 @@ export default function NewLoan() {
     
     // Check if borrower is marked as deceased, missing, or other (not active)
     if (selectedBorrower?.foreClosureStatus && selectedBorrower.foreClosureStatus !== 'active') {
-      const statusText = selectedBorrower.foreClosureStatus === 'death' 
+      const statusText = selectedBorrower.foreClosureStatus === 'deceased' 
         ? 'deceased' 
         : selectedBorrower.foreClosureStatus === 'missing' 
         ? 'missing or absconded' 
-        : 'inactive';
+        : selectedBorrower.foreClosureStatus;
       toast.error(`This borrower is marked as ${statusText}. New loans cannot be issued.`);
       return;
     }
@@ -219,14 +226,12 @@ export default function NewLoan() {
         borrowerId: formData.borrowerId,
         borrowerName: selectedBorrower!.fullName,
         loanTypeId: formData.loanTypeId,
+        loanTypeCode: selectedLoanType!.code,
         loanTypeName: selectedLoanType!.name,
         principalAmount: Number(formData.principalAmount),
         interestRate: calculations.interestRate,
         tenure: Number(formData.tenure),
         repaymentFrequency: calculations.repaymentFrequency as 'daily' | 'weekly' | 'monthly',
-        emiAmount: calculations.emiAmount,
-        totalInterest: calculations.totalInterest,
-        totalAmount: calculations.totalAmount,
         processingFee: calculations.processingFee,
         netDisbursed: calculations.netDisbursed,
         disbursementDate,

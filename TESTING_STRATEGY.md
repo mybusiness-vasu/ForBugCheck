@@ -128,7 +128,7 @@ This testing strategy uses the **frontend as the source of truth** to ensure com
 | city | string | No | - |
 | state | string | No | - |
 | pinCode | string | No | 6 digits |
-| foreClosureStatus | enum | No | 'none' | 'death' | 'missing' | 'absconded' | 'defaulted' |
+| foreClosureStatus | enum | No | 'active' | 'deceased' | 'missing' | 'absconded' | 'defaulted' | 'other' |
 | foreClosureRemarks | string | No | Required if foreClosureStatus set |
 
 #### Borrower Test Cases

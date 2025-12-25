@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
 import { DataTable } from '@/components/common/DataTable';
 import {
     ArrowLeft,
@@ -141,7 +142,26 @@ export default function ReportDetail() {
             case 'loan-portfolio':
                 return [
                     { key: 'loanNumber', header: 'Loan #' },
-                    { key: 'borrowerName', header: 'Borrower' },
+                    { key: 'borrowerName', header: 'Borrower', render: (item: any) => {
+                        const borrower = borrowers.find(b => b.id === item.borrowerId);
+                        const status = borrower?.foreClosureStatus;
+                        return (
+                            <div className="flex items-center gap-2">
+                                <span>{item.borrowerName}</span>
+                                {status && status !== 'active' && (
+                                    <Badge variant="outline" className={`text-xs ${
+                                        status === 'deceased' ? 'border-red-300 text-red-700 bg-red-50' :
+                                        status === 'missing' ? 'border-orange-300 text-orange-700 bg-orange-50' :
+                                        status === 'absconded' ? 'border-purple-300 text-purple-700 bg-purple-50' :
+                                        status === 'defaulted' ? 'border-red-300 text-red-700 bg-red-50' :
+                                        'border-gray-300 text-gray-700 bg-gray-50'
+                                    }`}>
+                                        {status}
+                                    </Badge>
+                                )}
+                            </div>
+                        );
+                    }},
                     { key: 'totalAmount', header: 'Amount', render: (item: any) => formatIndianCurrency(item.totalAmount) },
                     { key: 'disbursementDate', header: 'Disbursed', render: (item: any) => format(new Date(item.disbursementDate), 'dd/MM/yyyy') },
                     {
@@ -162,7 +182,27 @@ export default function ReportDetail() {
                 return [
                     { key: 'collectionNumber', header: 'Collection #' },
                     { key: 'collectionDate', header: 'Date', render: (item: any) => format(new Date(item.collectionDate), 'dd/MM/yyyy') },
-                    { key: 'borrowerName', header: 'Borrower' },
+                    { key: 'borrowerName', header: 'Borrower', render: (item: any) => {
+                        const loan = loans.find(l => l.id === item.loanId);
+                        const borrower = borrowers.find(b => b.id === loan?.borrowerId);
+                        const status = borrower?.foreClosureStatus;
+                        return (
+                            <div className="flex items-center gap-2">
+                                <span>{item.borrowerName}</span>
+                                {status && status !== 'active' && (
+                                    <Badge variant="outline" className={`text-xs ${
+                                        status === 'deceased' ? 'border-red-300 text-red-700 bg-red-50' :
+                                        status === 'missing' ? 'border-orange-300 text-orange-700 bg-orange-50' :
+                                        status === 'absconded' ? 'border-purple-300 text-purple-700 bg-purple-50' :
+                                        status === 'defaulted' ? 'border-red-300 text-red-700 bg-red-50' :
+                                        'border-gray-300 text-gray-700 bg-gray-50'
+                                    }`}>
+                                        {status}
+                                    </Badge>
+                                )}
+                            </div>
+                        );
+                    }},
                     { key: 'loanNumber', header: 'Loan #' },
                     { key: 'collectedAmount', header: 'Amount', render: (item: any) => formatIndianCurrency(item.collectedAmount) },
                     { key: 'paymentMode', header: 'Mode', render: (item: any) => item.paymentMode.replace('_', ' ').toUpperCase() },
@@ -171,7 +211,26 @@ export default function ReportDetail() {
             case 'collection-rate':
                 return [
                     { key: 'loanNumber', header: 'Loan #' },
-                    { key: 'borrowerName', header: 'Borrower' },
+                    { key: 'borrowerName', header: 'Borrower', render: (item: any) => {
+                        const borrower = borrowers.find(b => b.id === item.borrowerId);
+                        const status = borrower?.foreClosureStatus;
+                        return (
+                            <div className="flex items-center gap-2">
+                                <span>{item.borrowerName}</span>
+                                {status && status !== 'active' && (
+                                    <Badge variant="outline" className={`text-xs ${
+                                        status === 'deceased' ? 'border-red-300 text-red-700 bg-red-50' :
+                                        status === 'missing' ? 'border-orange-300 text-orange-700 bg-orange-50' :
+                                        status === 'absconded' ? 'border-purple-300 text-purple-700 bg-purple-50' :
+                                        status === 'defaulted' ? 'border-red-300 text-red-700 bg-red-50' :
+                                        'border-gray-300 text-gray-700 bg-gray-50'
+                                    }`}>
+                                        {status}
+                                    </Badge>
+                                )}
+                            </div>
+                        );
+                    }},
                     { key: 'totalAmount', header: 'Loan Amount', render: (item: any) => formatIndianCurrency(item.totalAmount) },
                     { key: 'totalCollected', header: 'Collected', render: (item: any) => formatIndianCurrency(item.totalCollected) },
                     { key: 'collectionRate', header: 'Rate', render: (item: any) => `${item.collectionRate}%` },
@@ -180,7 +239,26 @@ export default function ReportDetail() {
             case 'outstanding-report':
                 return [
                     { key: 'loanNumber', header: 'Loan #' },
-                    { key: 'borrowerName', header: 'Borrower' },
+                    { key: 'borrowerName', header: 'Borrower', render: (item: any) => {
+                        const borrower = borrowers.find(b => b.id === item.borrowerId);
+                        const status = borrower?.foreClosureStatus;
+                        return (
+                            <div className="flex items-center gap-2">
+                                <span>{item.borrowerName}</span>
+                                {status && status !== 'active' && (
+                                    <Badge variant="outline" className={`text-xs ${
+                                        status === 'deceased' ? 'border-red-300 text-red-700 bg-red-50' :
+                                        status === 'missing' ? 'border-orange-300 text-orange-700 bg-orange-50' :
+                                        status === 'absconded' ? 'border-purple-300 text-purple-700 bg-purple-50' :
+                                        status === 'defaulted' ? 'border-red-300 text-red-700 bg-red-50' :
+                                        'border-gray-300 text-gray-700 bg-gray-50'
+                                    }`}>
+                                        {status}
+                                    </Badge>
+                                )}
+                            </div>
+                        );
+                    }},
                     { key: 'totalAmount', header: 'Loan Amount', render: (item: any) => formatIndianCurrency(item.totalAmount) },
                     { key: 'totalCollected', header: 'Collected', render: (item: any) => formatIndianCurrency(item.totalCollected) },
                     { key: 'outstanding', header: 'Outstanding', render: (item: any) => formatIndianCurrency(item.outstanding) },

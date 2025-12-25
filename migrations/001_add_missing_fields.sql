@@ -28,5 +28,5 @@ CREATE INDEX IF NOT EXISTS idx_loans_foreclosure ON loans(fore_closure_type);
 UPDATE borrowers SET borrower_type = 'individual' WHERE borrower_type IS NULL;
 
 COMMENT ON COLUMN borrowers.borrower_type IS 'Type: individual, company';
-COMMENT ON COLUMN borrowers.fore_closure_status IS 'Status: death, missing, absconded, defaulted, other';
-COMMENT ON COLUMN loans.fore_closure_type IS 'Type: death, missing';
+COMMENT ON COLUMN borrowers.fore_closure_status IS 'Status: active, deceased, missing, absconded, defaulted, other';
+COMMENT ON COLUMN loans.fore_closure_type IS 'Type: deceased, missing, full_payment, other';

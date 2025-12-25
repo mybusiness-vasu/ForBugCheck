@@ -108,12 +108,16 @@ export default function RepaymentSchedule() {
 
     // Prepare borrower options for searchable select
     const borrowerOptions = useMemo(() => 
-        borrowers.map((b) => ({
-            value: b.id,
-            label: `${b.fullName} (ID: ${b.code})`,
-            searchTerms: `${b.fullName} ${b.code} ${b.phone || ''}`,
-            description: b.phone || undefined,
-        })),
+        borrowers.map((b) => {
+            const status = b.foreClosureStatus;
+            const showStatus = status && status !== 'active';
+            return {
+                value: b.id,
+                label: showStatus ? `${b.fullName} (ID: ${b.code}) [${status?.toUpperCase()}]` : `${b.fullName} (ID: ${b.code})`,
+                searchTerms: `${b.fullName} ${b.code} ${b.phone || ''}`,
+                description: showStatus ? `${b.phone || ''} • Status: ${status}` : (b.phone || undefined),
+            };
+        }),
         [borrowers]
     );
 

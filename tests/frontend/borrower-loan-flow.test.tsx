@@ -21,7 +21,7 @@ const mockBorrowers = [
   { id: '1', code: 'BOR001', fullName: 'Rajesh Kumar', phone: '9876543210', govtId: 'ABCDE1234F', foreClosureStatus: 'active' },
   { id: '2', code: 'BOR002', fullName: 'Priya Sharma', phone: '9876543211', govtId: 'FGHIJ5678K', foreClosureStatus: 'active' },
   { id: '3', code: 'BOR003', fullName: 'Amit Patel', phone: '9876543212', govtId: 'KLMNO9012L', foreClosureStatus: 'active' },
-  { id: '4', code: 'BOR004', fullName: 'Sunita Devi', phone: '9876543213', govtId: 'PQRST3456M', foreClosureStatus: 'death' }, // Foreclosed
+  { id: '4', code: 'BOR004', fullName: 'Sunita Devi', phone: '9876543213', govtId: 'PQRST3456M', foreClosureStatus: 'deceased' }, // Foreclosed
 ];
 
 const mockLoanTypes = [
@@ -237,7 +237,7 @@ describe('Searchable Borrower Dropdown', () => {
     // Search for foreclosed borrower
     await waitFor(() => {
       const searchInput = screen.getByPlaceholderText(/search by name, phone, or id/i);
-      userEvent.type(searchInput, 'Sunita Devi'); // This borrower has foreClosureStatus: 'death'
+      userEvent.type(searchInput, 'Sunita Devi'); // This borrower has foreClosureStatus: 'deceased'
     });
     
     // Should not find the foreclosed borrower

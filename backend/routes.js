@@ -264,6 +264,40 @@ router.put('/borrowers/:id', async (req, res) => {
     }
     
     const row = result.rows[0];
+    
+    // CASCADE: When borrower status changes to non-active, update ALL loans for this borrower
+    // Borrower status is the source of truth - this is a contract
+    const newForeClosureStatus = row.foreclosure_status;
+    const oldForeClosureStatus = oldRow.foreclosure_status;
+    
+    if (newForeClosureStatus && newForeClosureStatus !== 'active' && newForeClosureStatus !== oldForeClosureStatus) {
+      // Update all active loans for this borrower to unrecoverable
+      const cascadeResult = await pool.query(
+        `UPDATE loans 
+         SET foreclosure_status = $1, 
+             foreclosure_type = $2,
+             foreclosure_remarks = CONCAT('Borrower marked as ', $1, ' on ', CURRENT_DATE)
+         WHERE borrower_id = $3 
+         AND (foreclosure_status IS NULL OR foreclosure_status = '' OR foreclosure_status = 'active')
+         RETURNING id`,
+        [newForeClosureStatus, newForeClosureStatus, id]
+      );
+      
+      if (cascadeResult.rows.length > 0) {
+        console.log(`Cascade update: ${cascadeResult.rows.length} loans marked as ${newForeClosureStatus} for borrower ${id}`);
+        
+        // Audit the cascade update
+        await logAudit({
+          req,
+          action: AuditActions.UPDATE,
+          entityType: 'LOAN_CASCADE',
+          entityId: id,
+          entityName: `Borrower ${row.code} loans cascade`,
+          oldValues: { loanCount: cascadeResult.rows.length, status: 'active' },
+          newValues: { loanCount: cascadeResult.rows.length, status: newForeClosureStatus, reason: 'Borrower status change' }
+        });
+      }
+    }
     const borrower = {
       id: row.id.toString(),
       code: row.code,

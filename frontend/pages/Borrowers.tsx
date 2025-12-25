@@ -63,7 +63,7 @@ export default function Borrowers() {
     city: '',
     state: '',
     pinCode: '',
-    foreClosureStatus: 'active' as 'active' | 'death' | 'missing' | 'other' | 'absconded' | 'defaulted',
+    foreClosureStatus: 'active' as 'active' | 'deceased' | 'missing' | 'other' | 'absconded' | 'defaulted',
     foreClosureRemarks: '',
   });
 
@@ -159,7 +159,7 @@ export default function Borrowers() {
       const newStatus = formData.foreClosureStatus;
       
       // Statuses that mark loans as unrecoverable
-      const unrecoverableStatuses = ['death', 'missing', 'absconded', 'defaulted'];
+      const unrecoverableStatuses = ['deceased', 'missing', 'absconded', 'defaulted'];
       const isBeingMarkedUnrecoverable = unrecoverableStatuses.includes(newStatus) && !unrecoverableStatuses.includes(previousStatus);
       const isBeingReactivated = previousStatus !== 'active' && newStatus === 'active';
       
@@ -174,7 +174,7 @@ export default function Borrowers() {
         
         if (activeLoans.length > 0) {
           const statusTextMap: Record<string, string> = {
-            'death': 'Deceased',
+            'deceased': 'Deceased',
             'missing': 'Missing',
             'absconded': 'Absconded',
             'defaulted': 'Defaulted'
@@ -185,7 +185,7 @@ export default function Borrowers() {
           // Update each active loan with foreclosure information and close it
           for (const loan of activeLoans) {
             await updateLoan(loan.id, {
-              foreclosureType: newStatus as 'death' | 'missing',
+              foreclosureType: newStatus as 'deceased' | 'missing',
               foreclosureRemarks: remarksText,
               foreclosureDate: new Date(),
               status: 'unrecoverable',
@@ -284,12 +284,8 @@ export default function Borrowers() {
               <span className={item.foreClosureStatus && item.foreClosureStatus !== 'active' ? 'text-destructive font-semibold' : ''}>
                 {item.fullName}
                 {item.foreClosureStatus && item.foreClosureStatus !== 'active' && (
-                  <Badge variant="destructive" className="ml-2 text-xs">
-                    {item.foreClosureStatus === 'death' && 'Deceased'}
-                    {item.foreClosureStatus === 'missing' && 'Missing'}
-                    {item.foreClosureStatus === 'absconded' && 'Absconded'}
-                    {item.foreClosureStatus === 'defaulted' && 'Defaulted'}
-                    {item.foreClosureStatus === 'other' && 'Inactive'}
+                  <Badge variant="destructive" className="ml-2 text-xs capitalize">
+                    {item.foreClosureStatus}
                   </Badge>
                 )}
               </span>
@@ -413,7 +409,7 @@ export default function Borrowers() {
                         <Label htmlFor="foreClosureStatus">Borrower Status *</Label>
                         <Select
                           value={formData.foreClosureStatus}
-                          onValueChange={(value: 'active' | 'absconded' | 'defaulted') =>
+                          onValueChange={(value: 'active' | 'deceased' | 'missing' | 'absconded' | 'defaulted' | 'other') =>
                             setFormData({ ...formData, foreClosureStatus: value })
                           }
                         >
@@ -422,15 +418,18 @@ export default function Borrowers() {
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="active">Active</SelectItem>
+                            <SelectItem value="deceased">Deceased</SelectItem>
+                            <SelectItem value="missing">Missing</SelectItem>
                             <SelectItem value="absconded">Absconded</SelectItem>
                             <SelectItem value="defaulted">Defaulted</SelectItem>
+                            <SelectItem value="other">Other</SelectItem>
                           </SelectContent>
                         </Select>
                         {formData.foreClosureStatus && formData.foreClosureStatus !== 'active' && (
                           <Alert variant="destructive" className="mt-2">
                             <AlertTriangle className="h-4 w-4" />
                             <AlertDescription className="text-xs">
-                              This will mark all active loans as unrecoverable loan
+                              This will mark all active loans for this borrower as unrecoverable
                             </AlertDescription>
                           </Alert>
                         )}
@@ -658,7 +657,7 @@ export default function Borrowers() {
                     <Label htmlFor="foreClosureStatus">Borrower Status *</Label>
                     <Select
                       value={formData.foreClosureStatus}
-                      onValueChange={(value: 'active' | 'death' | 'missing' | 'other') =>
+                      onValueChange={(value: 'active' | 'deceased' | 'missing' | 'other') =>
                         setFormData({ ...formData, foreClosureStatus: value })
                       }
                     >
@@ -667,8 +666,10 @@ export default function Borrowers() {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="active">Active</SelectItem>
-                        <SelectItem value="death">Deceased</SelectItem>
-                        <SelectItem value="missing">Missing or Absconded</SelectItem>
+                        <SelectItem value="deceased">Deceased</SelectItem>
+                        <SelectItem value="missing">Missing</SelectItem>
+                        <SelectItem value="absconded">Absconded</SelectItem>
+                        <SelectItem value="defaulted">Defaulted</SelectItem>
                         <SelectItem value="other">Other</SelectItem>
                       </SelectContent>
                 </Select>
@@ -879,13 +880,8 @@ export default function Borrowers() {
                 </div>
                 <div className="col-span-2">
                   <p className="text-muted-foreground">Status</p>
-                  <span className="font-medium text-foreground">
-                    {viewingBorrower.foreClosureStatus === 'active' || !viewingBorrower.foreClosureStatus ? 'Active' : ''}
-                    {viewingBorrower.foreClosureStatus === 'death' && 'Deceased'}
-                    {viewingBorrower.foreClosureStatus === 'missing' && 'Missing or Absconded'}
-                    {viewingBorrower.foreClosureStatus === 'absconded' && 'Absconded'}
-                    {viewingBorrower.foreClosureStatus === 'defaulted' && 'Defaulted'}
-                    {viewingBorrower.foreClosureStatus === 'other' && 'Other'}
+                  <span className="font-medium text-foreground capitalize">
+                    {viewingBorrower.foreClosureStatus === 'active' || !viewingBorrower.foreClosureStatus ? 'Active' : viewingBorrower.foreClosureStatus}
                   </span>
                 </div>
                 {viewingBorrower.foreClosureStatus && viewingBorrower.foreClosureStatus !== 'active' && (
@@ -996,13 +992,13 @@ export default function Borrowers() {
                             <p className="font-medium">₹{loan.emiAmount.toLocaleString()}</p>
                           </div>
                         </div>
-                        {loan.foreClosureType && (
+                        {loan.foreclosureType && (
                           <div className="mt-2 p-2 bg-destructive/10 rounded">
-                            <p className="text-sm font-medium text-destructive">
-                              Foreclosed: {loan.foreClosureType === 'death' ? 'Death' : loan.foreClosureType === 'missing' ? 'Missing' : loan.foreClosureType === 'full_payment' ? 'Full Payment' : 'Other'}
+                            <p className="text-sm font-medium text-destructive capitalize">
+                              Foreclosed: {loan.foreclosureType === 'deceased' ? 'Deceased' : loan.foreclosureType === 'missing' ? 'Missing' : loan.foreclosureType === 'full_payment' ? 'Full Payment' : loan.foreclosureType}
                             </p>
-                            {loan.foreClosureRemarks && (
-                              <p className="text-xs text-muted-foreground mt-1">{loan.foreClosureRemarks}</p>
+                            {loan.foreclosureRemarks && (
+                              <p className="text-xs text-muted-foreground mt-1">{loan.foreclosureRemarks}</p>
                             )}
                           </div>
                         )}

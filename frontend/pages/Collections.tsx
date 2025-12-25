@@ -16,7 +16,7 @@ import { Collection } from '@/types';
 import { formatIndianCurrency } from '@/lib/utils';
 
 export default function Collections() {
-  const { collections, repaymentMethods, updateCollection } = useData();
+  const { collections, repaymentMethods, updateCollection, borrowers } = useData();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [historyCollection, setHistoryCollection] = useState<Collection | null>(null);
@@ -103,7 +103,31 @@ export default function Collections() {
         columns={[
           { key: 'collectionNumber', header: 'Collection #' },
           { key: 'loanNumber', header: 'Loan #' },
-          { key: 'borrowerName', header: 'Borrower' },
+          { 
+            key: 'borrowerName', 
+            header: 'Borrower',
+            render: (item) => {
+              const borrower = borrowers.find(b => b.id === item.borrowerId);
+              const status = borrower?.foreClosureStatus;
+              const showStatus = status && status !== 'active';
+              return (
+                <div className="flex items-center gap-2">
+                  <span>{item.borrowerName}</span>
+                  {showStatus && (
+                    <Badge variant="outline" className={`text-xs px-1.5 py-0 capitalize ${
+                      status === 'deceased' ? 'border-red-300 text-red-700 bg-red-50' :
+                      status === 'missing' ? 'border-orange-300 text-orange-700 bg-orange-50' :
+                      status === 'absconded' ? 'border-purple-300 text-purple-700 bg-purple-50' :
+                      status === 'defaulted' ? 'border-red-300 text-red-700 bg-red-50' :
+                      'border-gray-300 text-gray-700 bg-gray-50'
+                    }`}>
+                      {status}
+                    </Badge>
+                  )}
+                </div>
+              );
+            }
+          },
           { key: 'borrowerPhone', header: 'Phone' },
           { key: 'collectionDate', header: 'Collection Date', render: (item) => format(new Date(item.collectionDate), 'dd/MM/yyyy') },
           { key: 'expectedAmount', header: 'Expected', render: (item) => formatIndianCurrency(item.expectedAmount) },

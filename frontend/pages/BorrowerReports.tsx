@@ -82,6 +82,7 @@ const BorrowerReports = () => {
       return {
         visibleBorrowerId: borrower?.code || 'N/A',
         borrowerName: loan.borrowerName,
+        borrowerStatus: borrower?.foreClosureStatus || 'active',
         internalBorrowerId: loan.borrowerId,
         loanId: loan.loanNumber,
         status: getDisplayStatus(loan.status),
@@ -326,13 +327,26 @@ const BorrowerReports = () => {
                       className="border-b border-border hover:bg-muted/30 transition-colors"
                     >
                       <td className="px-4 py-3 text-sm border-r border-border font-medium">
-                        <Link
-                          to="/repayment-schedule"
-                          state={{ borrowerId: row.internalBorrowerId }}
-                          className="text-primary hover:underline"
-                        >
-                          {row.borrowerName}
-                        </Link>
+                        <div className="flex items-center gap-2">
+                          <Link
+                            to="/repayment-schedule"
+                            state={{ borrowerId: row.internalBorrowerId }}
+                            className="text-primary hover:underline"
+                          >
+                            {row.borrowerName}
+                          </Link>
+                          {row.borrowerStatus && row.borrowerStatus !== 'active' && (
+                            <Badge variant="outline" className={`text-xs px-1.5 py-0 capitalize ${
+                              row.borrowerStatus === 'deceased' ? 'border-red-300 text-red-700 bg-red-50' :
+                              row.borrowerStatus === 'missing' ? 'border-orange-300 text-orange-700 bg-orange-50' :
+                              row.borrowerStatus === 'absconded' ? 'border-purple-300 text-purple-700 bg-purple-50' :
+                              row.borrowerStatus === 'defaulted' ? 'border-red-300 text-red-700 bg-red-50' :
+                              'border-gray-300 text-gray-700 bg-gray-50'
+                            }`}>
+                              {row.borrowerStatus}
+                            </Badge>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-sm border-r border-border text-muted-foreground">
                         <Link

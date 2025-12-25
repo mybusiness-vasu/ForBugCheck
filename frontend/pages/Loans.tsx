@@ -14,7 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Plus, Search, Eye, IndianRupee, Calendar, TrendingUp, History, AlertTriangle, Skull, UserX, HelpCircle } from 'lucide-react';
+import { Plus, Search, Eye, IndianRupee, Calendar, TrendingUp, History, AlertTriangle } from 'lucide-react';
 import { format } from 'date-fns';
 import { Loan } from '@/types';
 import { AuditHistoryDialog } from '@/components/common/AuditHistoryDialog';
@@ -146,41 +146,29 @@ export default function Loans() {
             key: 'borrowerName', 
             header: 'Borrower',
             render: (item) => {
-              const getForeclosureIcon = (status?: string) => {
-                switch (status) {
-                  case 'death':
-                    return <Skull className="h-4 w-4 text-red-600" title="Deceased" />;
-                  case 'missing':
-                    return <UserX className="h-4 w-4 text-orange-600" title="Missing" />;
-                  case 'absconded':
-                    return <UserX className="h-4 w-4 text-purple-600" title="Absconded" />;
-                  case 'defaulted':
-                    return <AlertTriangle className="h-4 w-4 text-red-600" title="Defaulted" />;
-                  case 'other':
-                    return <HelpCircle className="h-4 w-4 text-gray-600" title="Other Issue" />;
-                  default:
-                    return null;
+              const status = item.borrowerForeclosureStatus;
+              const showStatus = status && status !== 'active';
+              
+              const getStatusStyle = (s?: string) => {
+                switch (s) {
+                  case 'deceased': return 'border-red-300 text-red-700 bg-red-50';
+                  case 'missing': return 'border-orange-300 text-orange-700 bg-orange-50';
+                  case 'absconded': return 'border-purple-300 text-purple-700 bg-purple-50';
+                  case 'defaulted': return 'border-red-300 text-red-700 bg-red-50';
+                  case 'other': return 'border-gray-300 text-gray-700 bg-gray-50';
+                  default: return '';
                 }
               };
-              
-              const foreclosureIcon = getForeclosureIcon(item.borrowerForeclosureStatus);
               
               return (
                 <div className="flex items-center gap-2">
                   <span>{item.borrowerName}</span>
-                  {foreclosureIcon && item.borrowerForeclosureStatus !== 'active' && (
+                  {showStatus && (
                     <Badge 
                       variant="outline" 
-                      className={`text-xs px-1.5 py-0 flex items-center gap-1 ${
-                        item.borrowerForeclosureStatus === 'death' ? 'border-red-300 text-red-700 bg-red-50' :
-                        item.borrowerForeclosureStatus === 'missing' ? 'border-orange-300 text-orange-700 bg-orange-50' :
-                        item.borrowerForeclosureStatus === 'absconded' ? 'border-purple-300 text-purple-700 bg-purple-50' :
-                        item.borrowerForeclosureStatus === 'defaulted' ? 'border-red-300 text-red-700 bg-red-50' :
-                        'border-gray-300 text-gray-700 bg-gray-50'
-                      }`}
+                      className={`text-xs px-1.5 py-0 capitalize ${getStatusStyle(status)}`}
                     >
-                      {foreclosureIcon}
-                      <span className="capitalize">{item.borrowerForeclosureStatus}</span>
+                      {status}
                     </Badge>
                   )}
                 </div>

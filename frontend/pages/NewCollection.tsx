@@ -13,7 +13,7 @@ import { Save, ArrowLeft, Info } from 'lucide-react';
 import { formatIndianCurrency } from '@/lib/utils';
 
 export default function NewCollection() {
-  const { loans, staff, addCollection, repaymentMethods } = useData();
+  const { loans, staff, addCollection, repaymentMethods, borrowers } = useData();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const preselectedLoanId = searchParams.get('loanId');
@@ -27,13 +27,18 @@ export default function NewCollection() {
 
   // Prepare loan options for searchable select
   const loanOptions = useMemo(() => 
-    activeLoans.map((l) => ({
-      value: l.id,
-      label: `${l.loanNumber} - ${l.borrowerName}`,
-      searchTerms: `${l.loanNumber} ${l.borrowerName} ${l.borrowerId}`,
-      description: `${formatIndianCurrency(l.principalAmount)} • Balance: ${formatIndianCurrency(l.remainingBalance)}`,
-    })),
-    [activeLoans]
+    activeLoans.map((l) => {
+      const borrower = borrowers.find(b => b.id === l.borrowerId);
+      const status = borrower?.foreClosureStatus;
+      const showStatus = status && status !== 'active';
+      return {
+        value: l.id,
+        label: showStatus ? `${l.loanNumber} - ${l.borrowerName} [${status?.toUpperCase()}]` : `${l.loanNumber} - ${l.borrowerName}`,
+        searchTerms: `${l.loanNumber} ${l.borrowerName} ${l.borrowerId}`,
+        description: `${formatIndianCurrency(l.principalAmount)} • Balance: ${formatIndianCurrency(l.remainingBalance)}`,
+      };
+    }),
+    [activeLoans, borrowers]
   );
 
   const [formData, setFormData] = useState({
@@ -223,8 +228,8 @@ export default function NewCollection() {
                 <div className="flex items-start gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-800">
                   <Info className="h-4 w-4 mt-0.5 flex-shrink-0" />
                   <p>
-                    <strong>Note:</strong> Only EMI amount can be collected here. To foreclose the entire loan (due to death, missing, full early payment, etc.), 
-                    go to <strong>All Loans → Select Loan → Edit</strong> and use the Foreclosure option.
+                    <strong>Note:</strong> Only EMI amount can be collected here. To foreclose the entire loan (due to borrower being deceased, missing, full early payment, etc.), 
+                    go to <strong>All Loans - Select Loan - Edit</strong> and use the Foreclosure option.
                   </p>
                 </div>
               </>

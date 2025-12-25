@@ -14,7 +14,7 @@ import { formatIndianCurrency } from '@/lib/utils';
 
 export default function ViewRepaymentMethod() {
     const { id } = useParams<{ id: string }>();
-    const { repaymentMethods, collections } = useData();
+    const { repaymentMethods, collections, loans, borrowers } = useData();
     const navigate = useNavigate();
 
     const method = repaymentMethods.find(m => m.id === id);
@@ -244,7 +244,27 @@ export default function ViewRepaymentMethod() {
                             columns={[
                                 { key: 'collectionNumber', header: 'Collection #' },
                                 { key: 'collectionDate', header: 'Date', render: (item) => format(new Date(item.collectionDate), 'dd/MM/yyyy') },
-                                { key: 'borrowerName', header: 'Borrower' },
+                                { key: 'borrowerName', header: 'Borrower', render: (item) => {
+                                    const loan = loans.find(l => l.id === item.loanId);
+                                    const borrower = borrowers.find(b => b.id === loan?.borrowerId);
+                                    const status = borrower?.foreClosureStatus;
+                                    return (
+                                        <div className="flex items-center gap-2">
+                                            <span>{item.borrowerName}</span>
+                                            {status && status !== 'active' && (
+                                                <Badge variant="outline" className={`text-xs ${
+                                                    status === 'deceased' ? 'border-red-300 text-red-700 bg-red-50' :
+                                                    status === 'missing' ? 'border-orange-300 text-orange-700 bg-orange-50' :
+                                                    status === 'absconded' ? 'border-purple-300 text-purple-700 bg-purple-50' :
+                                                    status === 'defaulted' ? 'border-red-300 text-red-700 bg-red-50' :
+                                                    'border-gray-300 text-gray-700 bg-gray-50'
+                                                }`}>
+                                                    {status}
+                                                </Badge>
+                                            )}
+                                        </div>
+                                    );
+                                }},
                                 { key: 'loanNumber', header: 'Loan #' },
                                 {
                                     key: 'collectedAmount',
