@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useData } from '@/contexts/DataContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -24,6 +24,7 @@ export default function NewLoan() {
   const { borrowers, loanTypes, staff, addLoan, calculateEMI } = useData();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const [formData, setFormData] = useState({
     borrowerId: '',
@@ -32,6 +33,18 @@ export default function NewLoan() {
     tenure: '',
     disbursementDate: new Date().toISOString().split('T')[0],
   });
+
+  // Handle pre-selected borrower from URL params (e.g., from "Submit and Issue New Loan")
+  useEffect(() => {
+    const borrowerIdParam = searchParams.get('borrowerId');
+    if (borrowerIdParam && borrowers.length > 0) {
+      // Verify borrower exists and is active
+      const borrower = borrowers.find((b) => b.id === borrowerIdParam);
+      if (borrower && (!borrower.foreClosureStatus || borrower.foreClosureStatus === 'active')) {
+        setFormData((prev) => ({ ...prev, borrowerId: borrowerIdParam }));
+      }
+    }
+  }, [searchParams, borrowers]);
 
   const [calculations, setCalculations] = useState({
     interestRate: 0,
