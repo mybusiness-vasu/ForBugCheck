@@ -14,20 +14,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Plus, Search, Eye, IndianRupee, Calendar, TrendingUp, History, AlertTriangle } from 'lucide-react';
+import { Plus, Search, Eye, IndianRupee, Calendar, TrendingUp, History, AlertTriangle, Skull, UserX, HelpCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { Loan } from '@/types';
 import { AuditHistoryDialog } from '@/components/common/AuditHistoryDialog';
 import { formatIndianCurrency, calculateLoanInstallmentMetrics } from '@/lib/utils';
 
-// Extended loan type with overdue status
+// Extended loan type with overdue status and borrower foreclosure info
 type LoanWithOverdueStatus = Loan & {
   hasOverdueInstallments: boolean;
   overdueCount: number;
+  borrowerForeclosureStatus?: string;
 };
 
 export default function Loans() {
-  const { loans, collections } = useData();
+  const { loans, collections, borrowers } = useData();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -38,9 +39,13 @@ export default function Loans() {
   // Calculate which loans have overdue installments using shared utility
   const loansWithOverdueStatus = useMemo(() => {
     return loans.map((loan) => {
+      // Get borrower foreclosure status
+      const borrower = borrowers.find(b => b.id === loan.borrowerId);
+      const borrowerForeclosureStatus = borrower?.foreClosureStatus;
+
       // Only check active loans for overdue installments
       if (loan.status !== 'active') {
-        return { ...loan, hasOverdueInstallments: false, overdueCount: 0 };
+        return { ...loan, hasOverdueInstallments: false, overdueCount: 0, borrowerForeclosureStatus };
       }
 
       // Get collections for this loan and use shared utility
@@ -50,10 +55,11 @@ export default function Loans() {
       return { 
         ...loan, 
         hasOverdueInstallments: metrics.overdueUnpaid > 0, 
-        overdueCount: metrics.overdueUnpaid 
+        overdueCount: metrics.overdueUnpaid,
+        borrowerForeclosureStatus 
       };
     });
-  }, [loans, collections]);
+  }, [loans, collections, borrowers]);
 
   const filteredLoans = loansWithOverdueStatus.filter((loan) => {
     const matchesSearch =
@@ -136,7 +142,51 @@ export default function Loans() {
         }
         columns={[
           { key: 'loanNumber', header: 'Loan #' },
-          { key: 'borrowerName', header: 'Borrower' },
+          { 
+            key: 'borrowerName', 
+            header: 'Borrower',
+            render: (item) => {
+              const getForeclosureIcon = (status?: string) => {
+                switch (status) {
+                  case 'death':
+                    return <Skull className="h-4 w-4 text-red-600" title="Deceased" />;
+                  case 'missing':
+                    return <UserX className="h-4 w-4 text-orange-600" title="Missing" />;
+                  case 'absconded':
+                    return <UserX className="h-4 w-4 text-purple-600" title="Absconded" />;
+                  case 'defaulted':
+                    return <AlertTriangle className="h-4 w-4 text-red-600" title="Defaulted" />;
+                  case 'other':
+                    return <HelpCircle className="h-4 w-4 text-gray-600" title="Other Issue" />;
+                  default:
+                    return null;
+                }
+              };
+              
+              const foreclosureIcon = getForeclosureIcon(item.borrowerForeclosureStatus);
+              
+              return (
+                <div className="flex items-center gap-2">
+                  <span>{item.borrowerName}</span>
+                  {foreclosureIcon && item.borrowerForeclosureStatus !== 'active' && (
+                    <Badge 
+                      variant="outline" 
+                      className={`text-xs px-1.5 py-0 flex items-center gap-1 ${
+                        item.borrowerForeclosureStatus === 'death' ? 'border-red-300 text-red-700 bg-red-50' :
+                        item.borrowerForeclosureStatus === 'missing' ? 'border-orange-300 text-orange-700 bg-orange-50' :
+                        item.borrowerForeclosureStatus === 'absconded' ? 'border-purple-300 text-purple-700 bg-purple-50' :
+                        item.borrowerForeclosureStatus === 'defaulted' ? 'border-red-300 text-red-700 bg-red-50' :
+                        'border-gray-300 text-gray-700 bg-gray-50'
+                      }`}
+                    >
+                      {foreclosureIcon}
+                      <span className="capitalize">{item.borrowerForeclosureStatus}</span>
+                    </Badge>
+                  )}
+                </div>
+              );
+            }
+          },
           {
             key: 'loanTypeName',
             header: 'Loan Type',

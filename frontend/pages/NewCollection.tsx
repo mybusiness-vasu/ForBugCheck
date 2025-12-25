@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SearchableSelect } from '@/components/common/SearchableSelect';
 import { toast } from 'sonner';
-import { Save, ArrowLeft } from 'lucide-react';
+import { Save, ArrowLeft, Info } from 'lucide-react';
 import { formatIndianCurrency } from '@/lib/utils';
 
 export default function NewCollection() {
@@ -70,8 +70,13 @@ export default function NewCollection() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.loanId || !formData.collectedAmount) {
-      toast.error('Please fill required fields');
+    if (!formData.loanId) {
+      toast.error('Please select a loan');
+      return;
+    }
+
+    if (!selectedLoan) {
+      toast.error('Invalid loan selected');
       return;
     }
 
@@ -87,22 +92,21 @@ export default function NewCollection() {
       return;
     }
 
-    const loan = loans.find((l) => l.id === formData.loanId)!;
-    const collected = Number(formData.collectedAmount);
+    const collected = selectedLoan.emiAmount;
 
     try {
       await addCollection({
-        loanId: loan.id,
-        loanNumber: loan.loanNumber,
-        borrowerId: loan.borrowerId,
-        borrowerName: loan.borrowerName,
+        loanId: selectedLoan.id,
+        loanNumber: selectedLoan.loanNumber,
+        borrowerId: selectedLoan.borrowerId,
+        borrowerName: selectedLoan.borrowerName,
         borrowerPhone: '9876543214',
         collectionDate: new Date(formData.collectionDate),
         payDate: new Date(formData.collectionDate),
-        installmentNumber: Math.ceil((loan.totalPaid + collected) / loan.emiAmount),
-        expectedAmount: loan.emiAmount,
+        installmentNumber: Math.ceil((selectedLoan.totalPaid + collected) / selectedLoan.emiAmount),
+        expectedAmount: selectedLoan.emiAmount,
         collectedAmount: collected,
-        balanceAmount: loan.emiAmount - collected,
+        balanceAmount: selectedLoan.emiAmount - collected,
         paymentMode: selectedRepaymentMethod?.type || 'cash',
         transactionId: !isCashPayment ? formData.transactionId : undefined,
         realizationDate: !isCashPayment ? new Date(formData.realizationDate) : undefined,
@@ -144,7 +148,14 @@ export default function NewCollection() {
               </div>
               <div className="space-y-2">
                 <Label>Amount Collected (₹) *</Label>
-                <Input type="number" value={formData.collectedAmount} onChange={(e) => setFormData({ ...formData, collectedAmount: e.target.value })} placeholder={selectedLoan ? `EMI: ₹${selectedLoan.emiAmount}` : 'Enter amount'} />
+                <Input 
+                  type="number" 
+                  value={selectedLoan ? selectedLoan.emiAmount : ''} 
+                  readOnly 
+                  disabled
+                  className="bg-muted cursor-not-allowed"
+                  placeholder="Select a loan first"
+                />
               </div>
               <div className="space-y-2">
                 <Label>Payment Mode *</Label>
@@ -199,15 +210,24 @@ export default function NewCollection() {
               )}
             </div>
             {selectedLoan && (
-              <div className="p-4 bg-muted rounded-lg text-sm">
-                <p>
-                  <strong>Loan:</strong> {selectedLoan.loanNumber} | 
-                  <strong> Amount Borrowed:</strong> {formatIndianCurrency(selectedLoan.principalAmount)} | 
-                  <strong> EMI:</strong> {formatIndianCurrency(selectedLoan.emiAmount)} | 
-                  <strong> Balance:</strong> {formatIndianCurrency(selectedLoan.remainingBalance)} | 
-                  <strong> Remaining Installments:</strong> {Math.ceil(selectedLoan.remainingBalance / selectedLoan.emiAmount)}
-                </p>
-              </div>
+              <>
+                <div className="p-4 bg-muted rounded-lg text-sm">
+                  <p>
+                    <strong>Loan:</strong> {selectedLoan.loanNumber} | 
+                    <strong> Amount Borrowed:</strong> {formatIndianCurrency(selectedLoan.principalAmount)} | 
+                    <strong> EMI:</strong> {formatIndianCurrency(selectedLoan.emiAmount)} | 
+                    <strong> Balance:</strong> {formatIndianCurrency(selectedLoan.remainingBalance)} | 
+                    <strong> Remaining Installments:</strong> {Math.ceil(selectedLoan.remainingBalance / selectedLoan.emiAmount)}
+                  </p>
+                </div>
+                <div className="flex items-start gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-800">
+                  <Info className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                  <p>
+                    <strong>Note:</strong> Only EMI amount can be collected here. To foreclose the entire loan (due to death, missing, full early payment, etc.), 
+                    go to <strong>All Loans → Select Loan → Edit</strong> and use the Foreclosure option.
+                  </p>
+                </div>
+              </>
             )}
             <div className="flex justify-end gap-3">
               <Button type="button" variant="outline" onClick={() => navigate('/collections')}>Cancel</Button>
