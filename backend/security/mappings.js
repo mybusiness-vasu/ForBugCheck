@@ -4,7 +4,7 @@
  * AUTO-GENERATED FROM config/iam.yaml
  * DO NOT EDIT DIRECTLY - Edit iam.yaml and run: npm run build:iam
  * 
- * Generated: 2025-12-25T14:14:26.613Z
+ * Generated: 2025-12-25T14:26:45.483Z
  * API Endpoints: 85
  * UI Components: 130
  */

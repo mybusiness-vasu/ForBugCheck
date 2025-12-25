@@ -4,7 +4,7 @@
  * AUTO-GENERATED FROM config/iam.yaml
  * DO NOT EDIT DIRECTLY - Edit iam.yaml and run: npm run build:iam
  * 
- * Generated: 2025-12-25T14:14:26.607Z
+ * Generated: 2025-12-25T14:26:45.478Z
  * Total Permissions: 55
  * Risk Levels: Critical(5), High(16), Medium(18), Low(16)
  */

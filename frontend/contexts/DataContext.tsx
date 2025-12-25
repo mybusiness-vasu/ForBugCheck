@@ -13,7 +13,7 @@ interface DataContextType {
   updateLoanType: (id: string, loanType: Partial<LoanType>) => Promise<void>;
   deleteLoanType: (id: string) => Promise<void>;
   loans: Loan[];
-  addLoan: (loan: Omit<Loan, 'id' | 'loanNumber' | 'createdAt' | 'emiAmount' | 'totalInterest' | 'totalAmount' | 'remainingBalance' | 'totalPaid'>) => Promise<Loan>;
+  addLoan: (loan: Omit<Loan, 'id' | 'loanNumber' | 'createdAt' | 'remainingBalance' | 'totalPaid'>) => Promise<Loan>;
   updateLoan: (id: string, loan: Partial<Loan>) => Promise<void>;
   closeLoan: (id: string) => Promise<void>;
   collections: Collection[];
@@ -190,9 +190,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   // Loans
-  const addLoan = async (loanData: Omit<Loan, 'id' | 'loanNumber' | 'createdAt' | 'emiAmount' | 'totalInterest' | 'totalAmount' | 'remainingBalance' | 'totalPaid'>): Promise<Loan> => {
+  const addLoan = async (loanData: Omit<Loan, 'id' | 'loanNumber' | 'createdAt' | 'remainingBalance' | 'totalPaid'>): Promise<Loan> => {
     try {
-      // Calculate EMI and totals on backend now
+      // Frontend calculates and sends EMI, totalInterest, totalAmount
       const response = await loansApi.create(loanData);
       const newLoan = response.data.data || response.data;
       setLoans([newLoan, ...loans]);
