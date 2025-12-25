@@ -563,30 +563,84 @@ export default function RepaymentSchedule() {
         </div>
     </div>
     
+    <!-- Payment Progress Summary -->
+    <div class="summary-box" style="margin-bottom: 15px;">
+        <div class="summary-title">PAYMENT PROGRESS (As of ${format(new Date(), 'dd MMM yyyy')})</div>
+        <div class="summary-grid">
+            <div class="summary-section">
+                <div class="summary-row">
+                    <div class="summary-label">Total Installments</div>
+                    <div class="summary-value">${stats.totalInstallments}</div>
+                </div>
+                <div class="summary-row">
+                    <div class="summary-label">Paid Installments</div>
+                    <div class="summary-value highlight" style="color: #28a745;">${stats.paidOnTime + stats.paidLate}</div>
+                </div>
+                <div class="summary-row">
+                    <div class="summary-label">Overdue Installments</div>
+                    <div class="summary-value" style="color: ${stats.overdue > 0 ? '#dc3545' : '#666'}; font-weight: ${stats.overdue > 0 ? 'bold' : 'normal'};">${stats.overdue}</div>
+                </div>
+            </div>
+            <div class="summary-section">
+                <div class="summary-row">
+                    <div class="summary-label">Total Paid Amount</div>
+                    <div class="summary-value highlight" style="color: #28a745;">${formatCurrencyForPrint(stats.totalPaid)}</div>
+                </div>
+                <div class="summary-row">
+                    <div class="summary-label">Remaining Balance</div>
+                    <div class="summary-value highlight" style="color: #d32f2f;">${formatCurrencyForPrint(selectedLoan.remainingBalance)}</div>
+                </div>
+                <div class="summary-row">
+                    <div class="summary-label">Upcoming Installments</div>
+                    <div class="summary-value">${stats.upcoming}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
     <div class="schedule-section">
         <div class="schedule-title">INSTALLMENT SCHEDULE</div>
         <table>
             <thead>
                 <tr>
                     <th style="width: 50px;">S.No.</th>
-                    <th style="width: 120px;">Due Date</th>
-                    <th style="width: 120px;">Expected Amount</th>
-                    <th style="width: 140px;">Balance After Payment</th>
-                    <th>Signature of Collection Agent/Staff</th>
+                    <th style="width: 100px;">Due Date</th>
+                    <th style="width: 100px;">EMI Amount</th>
+                    <th style="width: 90px;">Status</th>
+                    <th style="width: 90px;">Paid Amount</th>
+                    <th style="width: 100px;">Paid Date</th>
+                    <th style="width: 110px;">Balance After</th>
+                    <th>Signature</th>
                 </tr>
             </thead>
             <tbody>
-                ${schedule.map((item, index) => `
-                    <tr>
+                ${schedule.map((item, index) => {
+                    const statusColor = item.status === 'paid' ? '#28a745' : item.status === 'overdue' ? '#dc3545' : '#666';
+                    const statusBg = item.status === 'paid' ? '#e8f5e9' : item.status === 'overdue' ? '#ffebee' : '#fff';
+                    const isFirstInstallment = item.installmentNumber === 1;
+                    return `
+                    <tr style="background: ${item.status === 'paid' ? '#f8fff8' : (item.status === 'overdue' ? '#fff8f8' : (index % 2 === 0 ? '#fff' : '#fafafa'))}">
                         <td class="text-center">${item.installmentNumber}</td>
                         <td class="text-center">${format(item.dueDate, 'dd MMM yyyy')}</td>
                         <td class="text-right">${formatCurrencyForPrint(item.expectedAmount)}</td>
+                        <td class="text-center" style="background: ${statusBg}; color: ${statusColor}; font-weight: bold; text-transform: uppercase;">
+                            ${item.status}${isFirstInstallment && item.status === 'paid' ? '*' : ''}
+                        </td>
+                        <td class="text-right" style="color: ${item.paidAmount > 0 ? '#28a745' : '#999'}">
+                            ${item.paidAmount > 0 ? formatCurrencyForPrint(item.paidAmount) : '-'}
+                        </td>
+                        <td class="text-center">
+                            ${item.paidDate ? format(item.paidDate, 'dd MMM yyyy') : '-'}
+                        </td>
                         <td class="text-right">${formatCurrencyForPrint(item.balanceAfter)}</td>
-                        <td class="signature-cell"></td>
+                        <td class="signature-cell">${item.status === 'paid' ? '✓' : ''}</td>
                     </tr>
-                `).join('')}
+                `}).join('')}
             </tbody>
         </table>
+        <p style="font-size: 9pt; color: #666; margin-top: 8px; font-style: italic;">
+            * First installment is deducted at the time of loan disbursement
+        </p>
     </div>
     
     <div class="footer">
@@ -863,18 +917,22 @@ export default function RepaymentSchedule() {
                                     {
                                         key: 'paidDate',
                                         header: 'Paid On',
-                                        render: (item) => (
+                                        render: (item) => {
+                                            const isFirstInstallmentPaid = item.installmentNumber === 1 && item.status === 'paid';
+                                            return (
                                             item.paidDate ? (
                                                 <div>
                                                     <p className="font-medium">{format(item.paidDate, 'dd MMM yyyy')}</p>
-                                                    {isAfter(item.paidDate, item.dueDate) && (
+                                                    {isFirstInstallmentPaid ? (
+                                                        <p className="text-xs text-green-600">Deducted at issuance</p>
+                                                    ) : isAfter(item.paidDate, item.dueDate) && (
                                                         <p className="text-xs text-warning">Late by {Math.ceil((item.paidDate.getTime() - item.dueDate.getTime()) / (1000 * 60 * 60 * 24))} days</p>
                                                     )}
                                                 </div>
                                             ) : (
                                                 <span className="text-muted-foreground">-</span>
                                             )
-                                        ),
+                                        )},
                                     },
                                     {
                                         key: 'status',
@@ -886,10 +944,16 @@ export default function RepaymentSchedule() {
                                                 overdue: 'text-red-600',
                                                 upcoming: 'text-blue-600',
                                             };
+                                            const isFirstInstallmentPaid = item.installmentNumber === 1 && item.status === 'paid';
                                             return (
-                                                <span className={`font-medium capitalize ${colors[item.status] || ''}`}>
-                                                    {item.status}
-                                                </span>
+                                                <div>
+                                                    <span className={`font-medium capitalize ${colors[item.status] || ''}`}>
+                                                        {item.status}
+                                                    </span>
+                                                    {isFirstInstallmentPaid && (
+                                                        <p className="text-xs text-muted-foreground">At Disbursement</p>
+                                                    )}
+                                                </div>
                                             );
                                         },
                                     },
