@@ -63,7 +63,7 @@ export default function Borrowers() {
     city: '',
     state: '',
     pinCode: '',
-    foreClosureStatus: 'active' as 'active' | 'deceased' | 'missing' | 'other' | 'absconded' | 'defaulted',
+    foreClosureStatus: 'active' as 'active' | 'deceased' | 'missing' | 'defaulted',
     foreClosureRemarks: '',
   });
 
@@ -127,7 +127,10 @@ export default function Borrowers() {
       city: borrower.city,
       state: borrower.state,
       pinCode: borrower.pinCode,
-      foreClosureStatus: borrower.foreClosureStatus || 'active',
+      // Map legacy status values: absconded/other → missing
+      foreClosureStatus: (['absconded', 'other'].includes(borrower.foreClosureStatus || '') 
+        ? 'missing' 
+        : (borrower.foreClosureStatus || 'active')) as 'active' | 'deceased' | 'missing' | 'defaulted',
       foreClosureRemarks: borrower.foreClosureRemarks || '',
     });
     setIsDialogOpen(true);
@@ -409,7 +412,7 @@ export default function Borrowers() {
                         <Label htmlFor="foreClosureStatus">Borrower Status *</Label>
                         <Select
                           value={formData.foreClosureStatus}
-                          onValueChange={(value: 'active' | 'deceased' | 'missing' | 'absconded' | 'defaulted' | 'other') =>
+                          onValueChange={(value: 'active' | 'deceased' | 'missing' | 'defaulted') =>
                             setFormData({ ...formData, foreClosureStatus: value })
                           }
                         >
@@ -419,10 +422,10 @@ export default function Borrowers() {
                           <SelectContent>
                             <SelectItem value="active">Active</SelectItem>
                             <SelectItem value="deceased">Deceased</SelectItem>
-                            <SelectItem value="missing">Missing</SelectItem>
-                            <SelectItem value="absconded">Absconded</SelectItem>
-                            <SelectItem value="defaulted">Defaulted</SelectItem>
-                            <SelectItem value="other">Other</SelectItem>
+                            <SelectItem value="missing">Missing / Absconded</SelectItem>
+                            {formData.borrowerType === 'company' && (
+                              <SelectItem value="defaulted">Defaulted (Business)</SelectItem>
+                            )}
                           </SelectContent>
                         </Select>
                         {formData.foreClosureStatus && formData.foreClosureStatus !== 'active' && (
@@ -657,7 +660,7 @@ export default function Borrowers() {
                     <Label htmlFor="foreClosureStatus">Borrower Status *</Label>
                     <Select
                       value={formData.foreClosureStatus}
-                      onValueChange={(value: 'active' | 'deceased' | 'missing' | 'other') =>
+                      onValueChange={(value: 'active' | 'deceased' | 'missing' | 'defaulted') =>
                         setFormData({ ...formData, foreClosureStatus: value })
                       }
                     >
@@ -667,10 +670,8 @@ export default function Borrowers() {
                       <SelectContent>
                         <SelectItem value="active">Active</SelectItem>
                         <SelectItem value="deceased">Deceased</SelectItem>
-                        <SelectItem value="missing">Missing</SelectItem>
-                        <SelectItem value="absconded">Absconded</SelectItem>
-                        <SelectItem value="defaulted">Defaulted</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
+                        <SelectItem value="missing">Missing / Absconded</SelectItem>
+                        {/* Defaulted only for company borrowers - shown in company form */}
                       </SelectContent>
                 </Select>
                 {formData.foreClosureStatus && formData.foreClosureStatus !== 'active' && (

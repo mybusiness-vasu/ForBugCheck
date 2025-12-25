@@ -221,7 +221,7 @@ CREATE TABLE loans (
     remaining_balance DECIMAL(15,2) NOT NULL CHECK (remaining_balance >= 0),
     
     -- Foreclosure Information (Optional)
-    foreclosure_type VARCHAR(30) CHECK (foreclosure_type IN ('full_payment', 'borrower_deceased', 'borrower_missing', 'settlement', 'writeoff')),
+    foreclosure_type VARCHAR(30) CHECK (foreclosure_type IN ('full_payment', 'unrecoverable')),
     foreclosure_date DATE,
     foreclosure_remarks TEXT CHECK (foreclosure_remarks IS NULL OR LENGTH(foreclosure_remarks) <= 1000),
     

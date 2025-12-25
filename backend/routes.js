@@ -265,28 +265,30 @@ router.put('/borrowers/:id', async (req, res) => {
     
     const row = result.rows[0];
     
-    // CASCADE: When borrower status changes to non-active, update ALL loans for this borrower
-    // Borrower status is the source of truth - this is a contract
+    // CASCADE LOGIC: Borrower status controls loan status
+    // - Borrower → non-active: All active loans → unrecoverable
+    // - Borrower → active: All unrecoverable loans (except full_payment) → active
     const newForeClosureStatus = row.foreclosure_status;
     const oldForeClosureStatus = oldRow.foreclosure_status;
     
+    // Case 1: Borrower marked as non-active (deceased, missing, defaulted)
     if (newForeClosureStatus && newForeClosureStatus !== 'active' && newForeClosureStatus !== oldForeClosureStatus) {
       // Update all active loans for this borrower to unrecoverable
-      // Note: loans table uses 'status' column (not foreclosure_status) and foreclosure_type for type
       const cascadeResult = await pool.query(
         `UPDATE loans 
          SET status = 'unrecoverable', 
-             foreclosure_type = $1,
+             foreclosure_type = 'unrecoverable',
              foreclosure_date = CURRENT_DATE,
-             foreclosure_remarks = CONCAT('Borrower marked as ', $1, ' on ', CURRENT_DATE)
+             foreclosure_remarks = 'Borrower marked as ' || $1::text || ' on ' || TO_CHAR(CURRENT_DATE, 'DD/MM/YYYY')
          WHERE borrower_id = $2 
          AND status = 'active'
-         RETURNING id`,
+         RETURNING id, loan_number`,
         [newForeClosureStatus, id]
       );
       
       if (cascadeResult.rows.length > 0) {
-        console.log(`Cascade update: ${cascadeResult.rows.length} loans marked as ${newForeClosureStatus} for borrower ${id}`);
+        const loanNumbers = cascadeResult.rows.map(r => r.loan_number).join(', ');
+        console.log(`CASCADE: ${cascadeResult.rows.length} loan(s) [${loanNumbers}] marked as unrecoverable for borrower ${row.code} (${newForeClosureStatus})`);
         
         // Audit the cascade update
         await logAudit({
@@ -294,12 +296,57 @@ router.put('/borrowers/:id', async (req, res) => {
           action: AuditActions.UPDATE,
           entityType: 'LOAN_CASCADE',
           entityId: id,
-          entityName: `Borrower ${row.code} loans cascade`,
+          entityName: `Borrower ${row.code} loans`,
           oldValues: { loanCount: cascadeResult.rows.length, status: 'active' },
-          newValues: { loanCount: cascadeResult.rows.length, status: newForeClosureStatus, reason: 'Borrower status change' }
+          newValues: { 
+            loanCount: cascadeResult.rows.length, 
+            status: 'unrecoverable', 
+            foreclosureType: 'unrecoverable',
+            reason: `Borrower marked as ${newForeClosureStatus}`,
+            loans: loanNumbers
+          }
         });
       }
     }
+    
+    // Case 2: Borrower status changed back to active - reactivate unrecoverable loans
+    if (newForeClosureStatus === 'active' && oldForeClosureStatus && oldForeClosureStatus !== 'active') {
+      // Reactivate loans that were marked unrecoverable (NOT full_payment)
+      const reactivateResult = await pool.query(
+        `UPDATE loans 
+         SET status = 'active', 
+             foreclosure_type = NULL,
+             foreclosure_date = NULL,
+             foreclosure_remarks = COALESCE(foreclosure_remarks, '') || ' | Reactivated on ' || TO_CHAR(CURRENT_DATE, 'DD/MM/YYYY') || ' - borrower status restored'
+         WHERE borrower_id = $1 
+         AND status = 'unrecoverable'
+         AND (foreclosure_type IS NULL OR foreclosure_type = 'unrecoverable')
+         RETURNING id, loan_number`,
+        [id]
+      );
+      
+      if (reactivateResult.rows.length > 0) {
+        const loanNumbers = reactivateResult.rows.map(r => r.loan_number).join(', ');
+        console.log(`CASCADE REACTIVATE: ${reactivateResult.rows.length} loan(s) [${loanNumbers}] reactivated for borrower ${row.code}`);
+        
+        // Audit the reactivation
+        await logAudit({
+          req,
+          action: AuditActions.UPDATE,
+          entityType: 'LOAN_CASCADE_REACTIVATE',
+          entityId: id,
+          entityName: `Borrower ${row.code} loans`,
+          oldValues: { loanCount: reactivateResult.rows.length, status: 'unrecoverable' },
+          newValues: { 
+            loanCount: reactivateResult.rows.length, 
+            status: 'active', 
+            reason: 'Borrower status restored to active',
+            loans: loanNumbers
+          }
+        });
+      }
+    }
+    
     const borrower = {
       id: row.id.toString(),
       code: row.code,
