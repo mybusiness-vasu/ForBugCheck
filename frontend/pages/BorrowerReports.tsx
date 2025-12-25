@@ -1,10 +1,10 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useData } from '@/contexts/DataContext';
-import { Search, Download, X, Pencil } from 'lucide-react';
+import { Search, Download, X, Pencil, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { format, isAfter, isBefore, isEqual } from 'date-fns';
 import { calculateLoanInstallmentMetrics } from '@/lib/utils';
@@ -15,6 +15,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 
 // Filter operators for different field types
 type StringOperator = 'equals' | 'contains';
@@ -32,12 +41,33 @@ interface Filter {
   isEditable?: boolean;
 }
 
+// Column definitions for print selection
+const ALL_COLUMNS = [
+  { key: 'borrowerName', label: 'Borrower Name', summaryType: 'count' as const },
+  { key: 'visibleBorrowerId', label: 'Borrower ID', summaryType: 'count' as const },
+  { key: 'loanId', label: 'Loan ID', summaryType: 'count' as const },
+  { key: 'status', label: 'Status', summaryType: 'count' as const },
+  { key: 'dateOfBorrow', label: 'Date of Borrow', summaryType: 'none' as const },
+  { key: 'amountBorrowed', label: 'Amount Borrowed', summaryType: 'sum' as const },
+  { key: 'totalInstallments', label: 'Total Installments', summaryType: 'sum' as const },
+  { key: 'onTimePayments', label: 'On Time', summaryType: 'sum' as const },
+  { key: 'delayedPayments', label: 'Delayed', summaryType: 'sum' as const },
+  { key: 'overduePayments', label: 'Overdue', summaryType: 'sum' as const },
+  { key: 'futureInstallments', label: 'Future', summaryType: 'sum' as const },
+  { key: 'expectedClosureDate', label: 'Expected Closure', summaryType: 'none' as const },
+  { key: 'primaryContact', label: 'Primary Contact', summaryType: 'none' as const },
+  { key: 'secondaryContact', label: 'Secondary Contact', summaryType: 'none' as const },
+];
+
 const BorrowerReports = () => {
   const { loans, borrowers, collections } = useData();
   const [searchTerm, setSearchTerm] = useState('');
   const [filters, setFilters] = useState<Filter[]>([]);
   const [editingFilterIndex, setEditingFilterIndex] = useState<number | null>(null);
   const [editingFilterValue, setEditingFilterValue] = useState('');
+  const [showPrintDialog, setShowPrintDialog] = useState(false);
+  const [selectedColumns, setSelectedColumns] = useState<string[]>(ALL_COLUMNS.map(c => c.key));
+  const printRef = useRef<HTMLDivElement>(null);
 
   // Add filter with support for different field types
   const addFilter = (
@@ -143,7 +173,7 @@ const BorrowerReports = () => {
 
       return {
         visibleBorrowerId: borrower?.code || 'N/A',
-        borrowerName: loan.borrowerName,
+        borrowerName: borrower?.fullName || loan.borrowerName,
         borrowerStatus: borrower?.foreClosureStatus || 'active',
         internalBorrowerId: loan.borrowerId,
         loanId: loan.loanNumber,
@@ -157,9 +187,9 @@ const BorrowerReports = () => {
         overduePayments: metrics.overdueUnpaid,   // Not paid yet but past due
         futureInstallments: metrics.future,
         expectedClosureDate: loan.endDate,
-        // Primary Borrower is the main borrower, Secondary Borrower shows NA if not present
-        primaryBorrower: loan.borrowerName,
-        secondaryBorrower: 'NA', // No secondary borrower field exists yet
+        // Primary Contact and Secondary Contact from borrower (relevant for business borrowers)
+        primaryContact: borrower?.primaryContactName || 'NA',
+        secondaryContact: borrower?.primaryContactGovtId || 'NA', // primaryContactGovtId is used as Secondary Contact Name
       };
     });
   }, [loans, borrowers, collections]);
@@ -262,8 +292,8 @@ const BorrowerReports = () => {
       'Overdue (Unpaid)',
       'Future',
       'Expected Closure Date',
-      'Primary Borrower',
-      'Secondary Borrower',
+      'Primary Contact',
+      'Secondary Contact',
     ];
 
     const csvData = [
@@ -282,8 +312,8 @@ const BorrowerReports = () => {
           row.overduePayments,
           row.futureInstallments,
           format(new Date(row.expectedClosureDate), 'dd/MM/yyyy'),
-          `"${row.primaryBorrower}"`,
-          row.secondaryBorrower,
+          `"${row.primaryContact}"`,
+          `"${row.secondaryContact}"`,
         ].join(',')
       ),
     ].join('\n');
@@ -298,6 +328,284 @@ const BorrowerReports = () => {
     a.click();
     document.body.removeChild(a);
     window.URL.revokeObjectURL(url);
+  };
+
+  // Toggle column selection for print
+  const toggleColumn = (columnKey: string) => {
+    setSelectedColumns(prev => 
+      prev.includes(columnKey) 
+        ? prev.filter(k => k !== columnKey)
+        : [...prev, columnKey]
+    );
+  };
+
+  // Select all columns
+  const selectAllColumns = () => {
+    setSelectedColumns(ALL_COLUMNS.map(c => c.key));
+  };
+
+  // Deselect all columns
+  const deselectAllColumns = () => {
+    setSelectedColumns([]);
+  };
+
+  // Calculate summary for selected columns
+  const calculateSummary = () => {
+    const summary: Record<string, string | number> = {};
+    
+    selectedColumns.forEach(colKey => {
+      const column = ALL_COLUMNS.find(c => c.key === colKey);
+      if (!column) return;
+      
+      if (column.summaryType === 'sum') {
+        const sum = filteredData.reduce((acc, row) => {
+          const value = row[colKey as keyof typeof row];
+          return acc + (typeof value === 'number' ? value : 0);
+        }, 0);
+        summary[colKey] = sum;
+      } else if (column.summaryType === 'count') {
+        summary[colKey] = filteredData.length;
+      }
+    });
+    
+    return summary;
+  };
+
+  // Get cell value formatted for print
+  const getCellValue = (row: typeof filteredData[0], colKey: string) => {
+    const value = row[colKey as keyof typeof row];
+    if (colKey === 'dateOfBorrow' || colKey === 'expectedClosureDate') {
+      return format(new Date(value as string), 'dd/MM/yyyy');
+    }
+    if (colKey === 'amountBorrowed') {
+      return `₹${(value as number).toLocaleString('en-IN')}`;
+    }
+    return value;
+  };
+
+  // Handle print
+  const handlePrint = () => {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+
+    const summary = calculateSummary();
+    const selectedColumnDefs = ALL_COLUMNS.filter(c => selectedColumns.includes(c.key));
+
+    const printContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>Borrower Report - ${format(new Date(), 'dd/MM/yyyy')}</title>
+        <style>
+          * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+          }
+          body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 11px;
+            color: #333;
+            padding: 20px;
+          }
+          .header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #0066cc;
+          }
+          .header h1 {
+            font-size: 18px;
+            color: #0066cc;
+            margin-bottom: 5px;
+          }
+          .header .subtitle {
+            font-size: 12px;
+            color: #666;
+          }
+          .meta-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            font-size: 10px;
+            color: #666;
+          }
+          table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+          }
+          th {
+            background-color: #0066cc;
+            color: white;
+            padding: 8px 6px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 10px;
+            border: 1px solid #0055aa;
+          }
+          td {
+            padding: 6px;
+            border: 1px solid #ddd;
+            font-size: 10px;
+          }
+          tr:nth-child(even) {
+            background-color: #f8f9fa;
+          }
+          tr:hover {
+            background-color: #e8f4ff;
+          }
+          .text-right {
+            text-align: right;
+          }
+          .text-center {
+            text-align: center;
+          }
+          .summary-section {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f0f7ff;
+            border: 1px solid #0066cc;
+            border-radius: 4px;
+          }
+          .summary-section h3 {
+            font-size: 14px;
+            color: #0066cc;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #cce0ff;
+            padding-bottom: 5px;
+          }
+          .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+          }
+          .summary-item {
+            padding: 8px;
+            background: white;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+          }
+          .summary-item .label {
+            font-size: 9px;
+            color: #666;
+            text-transform: uppercase;
+          }
+          .summary-item .value {
+            font-size: 14px;
+            font-weight: 600;
+            color: #0066cc;
+          }
+          .footer {
+            margin-top: 20px;
+            padding-top: 10px;
+            border-top: 1px solid #ddd;
+            font-size: 9px;
+            color: #999;
+            text-align: center;
+          }
+          @media print {
+            body {
+              padding: 10px;
+            }
+            .summary-section {
+              break-inside: avoid;
+            }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <h1>Borrower Report</h1>
+          <div class="subtitle">Detailed Loan Information</div>
+        </div>
+        
+        <div class="meta-info">
+          <div>Generated: ${format(new Date(), 'dd/MM/yyyy HH:mm')}</div>
+          <div>Total Records: ${filteredData.length}</div>
+          ${filters.length > 0 ? `<div>Active Filters: ${filters.map(f => f.column + ': ' + f.displayValue).join(', ')}</div>` : ''}
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              ${selectedColumnDefs.map(col => `<th>${col.label}</th>`).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${filteredData.map(row => `
+              <tr>
+                ${selectedColumnDefs.map(col => {
+                  const value = getCellValue(row, col.key);
+                  const alignClass = ['amountBorrowed'].includes(col.key) ? 'text-right' : 
+                                    ['totalInstallments', 'onTimePayments', 'delayedPayments', 'overduePayments', 'futureInstallments', 'status'].includes(col.key) ? 'text-center' : '';
+                  return `<td class="${alignClass}">${value}</td>`;
+                }).join('')}
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+
+        <div class="summary-section">
+          <h3>Summary</h3>
+          <div class="summary-grid">
+            <div class="summary-item">
+              <div class="label">Total Records</div>
+              <div class="value">${filteredData.length}</div>
+            </div>
+            ${selectedColumns.includes('amountBorrowed') ? `
+              <div class="summary-item">
+                <div class="label">Total Amount Borrowed</div>
+                <div class="value">₹${(summary['amountBorrowed'] as number || 0).toLocaleString('en-IN')}</div>
+              </div>
+            ` : ''}
+            ${selectedColumns.includes('totalInstallments') ? `
+              <div class="summary-item">
+                <div class="label">Total Installments</div>
+                <div class="value">${summary['totalInstallments'] || 0}</div>
+              </div>
+            ` : ''}
+            ${selectedColumns.includes('onTimePayments') ? `
+              <div class="summary-item">
+                <div class="label">Total On Time</div>
+                <div class="value">${summary['onTimePayments'] || 0}</div>
+              </div>
+            ` : ''}
+            ${selectedColumns.includes('delayedPayments') ? `
+              <div class="summary-item">
+                <div class="label">Total Delayed</div>
+                <div class="value">${summary['delayedPayments'] || 0}</div>
+              </div>
+            ` : ''}
+            ${selectedColumns.includes('overduePayments') ? `
+              <div class="summary-item">
+                <div class="label">Total Overdue</div>
+                <div class="value">${summary['overduePayments'] || 0}</div>
+              </div>
+            ` : ''}
+            ${selectedColumns.includes('futureInstallments') ? `
+              <div class="summary-item">
+                <div class="label">Total Future</div>
+                <div class="value">${summary['futureInstallments'] || 0}</div>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+
+        <div class="footer">
+          Microfinance Management System • Report generated on ${format(new Date(), 'EEEE, MMMM dd, yyyy')}
+        </div>
+      </body>
+      </html>
+    `;
+
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+    printWindow.onload = () => {
+      printWindow.print();
+    };
+    
+    setShowPrintDialog(false);
   };
 
   return (
@@ -321,7 +629,71 @@ const BorrowerReports = () => {
           <Download className="h-4 w-4 mr-2" />
           Export to Excel
         </Button>
+        <Button onClick={() => setShowPrintDialog(true)} variant="outline">
+          <Printer className="h-4 w-4 mr-2" />
+          Print this view
+        </Button>
       </div>
+
+      {/* Print Column Selection Dialog */}
+      <Dialog open={showPrintDialog} onOpenChange={setShowPrintDialog}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Select Columns to Print</DialogTitle>
+          </DialogHeader>
+          
+          <div className="py-4">
+            <div className="flex justify-between mb-4">
+              <div className="text-sm text-muted-foreground">
+                {selectedColumns.length} of {ALL_COLUMNS.length} columns selected
+              </div>
+              <div className="flex gap-2">
+                <Button variant="ghost" size="sm" onClick={selectAllColumns}>
+                  Select All
+                </Button>
+                <Button variant="ghost" size="sm" onClick={deselectAllColumns}>
+                  Deselect All
+                </Button>
+              </div>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-3">
+              {ALL_COLUMNS.map((column) => (
+                <div 
+                  key={column.key}
+                  className="flex items-center space-x-2 p-2 rounded-md border hover:bg-muted/50 cursor-pointer"
+                  onClick={() => toggleColumn(column.key)}
+                >
+                  <Checkbox 
+                    id={column.key}
+                    checked={selectedColumns.includes(column.key)}
+                    onCheckedChange={() => toggleColumn(column.key)}
+                  />
+                  <Label 
+                    htmlFor={column.key} 
+                    className="flex-1 cursor-pointer text-sm font-medium"
+                  >
+                    {column.label}
+                  </Label>
+                </div>
+              ))}
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowPrintDialog(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={handlePrint}
+              disabled={selectedColumns.length === 0}
+            >
+              <Printer className="h-4 w-4 mr-2" />
+              Print
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Active Filters */}
       {filters.length > 0 && (
@@ -485,10 +857,10 @@ const BorrowerReports = () => {
                     Expected Closure
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-semibold text-foreground border-r border-border whitespace-nowrap">
-                    Primary Borrower
+                    Primary Contact
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-semibold text-foreground whitespace-nowrap">
-                    Secondary Borrower
+                    Secondary Contact
                   </th>
                 </tr>
               </thead>
@@ -569,7 +941,7 @@ const BorrowerReports = () => {
                       </td>
                       <td
                         className="px-4 py-3 text-sm border-r border-border text-right font-semibold cursor-pointer hover:bg-muted/50"
-                        onClick={() => addFilter('amountBorrowed', row.amountBorrowed, `₹${row.amountBorrowed.toLocaleString('en-IN')}`, { isNumeric: true })}
+                        onClick={() => addFilter('amountBorrowed', row.amountBorrowed, String(row.amountBorrowed), { isNumeric: true, isEditable: true })}
                       >
                         ₹{row.amountBorrowed.toLocaleString('en-IN')}
                       </td>
@@ -620,10 +992,10 @@ const BorrowerReports = () => {
                         {format(new Date(row.expectedClosureDate), 'dd/MM/yyyy')}
                       </td>
                       <td className="px-4 py-3 text-sm border-r border-border text-muted-foreground">
-                        {row.primaryBorrower}
+                        {row.primaryContact}
                       </td>
                       <td className="px-4 py-3 text-sm text-muted-foreground">
-                        {row.secondaryBorrower}
+                        {row.secondaryContact}
                       </td>
                     </tr>
                   ))

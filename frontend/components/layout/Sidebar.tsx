@@ -241,7 +241,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
           collapsed={collapsed}
           items={[
             { to: '/reports', label: 'Standard Reports' },
-            { to: '/custom-reports', label: 'Custom Reports' },
+            { to: '/custom-reports/borrower-reports', label: 'Custom Reports' },
           ]}
         />
 
@@ -254,13 +254,13 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
           'px-4 py-3 border-t border-amber-500/10 cursor-default',
           collapsed && 'px-2 text-center'
         )}
-        title="Build Date: December 25, 2025"
+        title="Build Date: December 26, 2025"
       >
         <p className={cn(
           'text-xs text-amber-400/60 font-medium',
           collapsed && 'text-[10px]'
         )}>
-          {collapsed ? 'v11.15' : 'Version 11.15'}
+          {collapsed ? 'v11.16' : 'Version 11.16'}
         </p>
       </div>
     </aside>
