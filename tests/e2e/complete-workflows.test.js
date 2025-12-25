@@ -568,7 +568,8 @@ async function testStaffManagement() {
     phone: '6' + Math.floor(100000000 + Math.random() * 900000000),
     email: `admin-${Date.now()}@test.com`,
     joiningDate: new Date().toISOString().split('T')[0],
-    status: 'active'
+    status: 'active',
+    password: 'admin123'  // Password is required for staff creation
   });
   assert(res.status === 201, 'Admin created');
   const admin = res.data?.data;
@@ -583,7 +584,8 @@ async function testStaffManagement() {
     phone: '5' + Math.floor(100000000 + Math.random() * 900000000),
     email: `staff-${Date.now()}@test.com`,
     joiningDate: new Date().toISOString().split('T')[0],
-    status: 'active'
+    status: 'active',
+    password: 'staff123'  // Password is required for staff creation
   });
   assert(res.status === 201, 'Staff created');
   const staff = res.data?.data;

@@ -293,7 +293,8 @@ async function testStaffAPI() {
     address: '123 Staff Street',
     city: 'Chennai',
     joiningDate: new Date().toISOString().split('T')[0],
-    status: 'active'
+    status: 'active',
+    password: 'staff123'  // Password is required for staff creation
   };
 
   let res = await apiRequest('POST', '/staff', staffMember);
@@ -301,7 +302,7 @@ async function testStaffAPI() {
   if (res.data?.data?.id) createdStaffId = res.data.data.id;
 
   // STF-002: Create Admin - Happy Path
-  const adminMember = { ...staffMember, fullName: 'Test Admin ' + staffTs, role: 'admin', phone: '99' + staffTs + '76' };
+  const adminMember = { ...staffMember, fullName: 'Test Admin ' + staffTs, role: 'admin', phone: '99' + staffTs + '76', password: 'admin123' };
   res = await apiRequest('POST', '/staff', adminMember);
   assert(res.status === 201 && res.data?.data?.role === 'admin', 'STF-002: Create Admin');
   const adminId = res.data?.data?.id;

@@ -78,7 +78,8 @@ async function setupTestUser() {
     role: 'staff',
     phone: `98765${Date.now().toString().slice(-5)}`,
     joiningDate: new Date().toISOString().split('T')[0],
-    status: 'active'
+    status: 'active',
+    password: testPassword  // Password is required for staff creation
   };
 
   const result = await apiRequest('POST', '/staff', staffData);
@@ -174,7 +175,8 @@ async function testChangePasswordEndpoint() {
     role: 'staff',
     phone: `91234${Date.now().toString().slice(-5)}`,
     joiningDate: new Date().toISOString().split('T')[0],
-    status: 'active'
+    status: 'active',
+    password: 'staff123'  // Password is required for staff creation
   };
 
   const createResult = await apiRequest('POST', '/staff', staffData);
@@ -333,7 +335,8 @@ async function testPasswordChangeAuditLog() {
     role: 'staff',
     phone: `95555${Date.now().toString().slice(-5)}`,
     joiningDate: new Date().toISOString().split('T')[0],
-    status: 'active'
+    status: 'active',
+    password: 'staff123'  // Password is required for staff creation
   };
 
   const createResult = await apiRequest('POST', '/staff', staffData);
@@ -397,7 +400,8 @@ async function testInactiveUserLogin() {
     role: 'staff',
     phone: `96666${Date.now().toString().slice(-5)}`,
     joiningDate: new Date().toISOString().split('T')[0],
-    status: 'inactive'
+    status: 'inactive',
+    password: 'staff123'  // Password is required for staff creation
   };
 
   const createResult = await apiRequest('POST', '/staff', staffData);
