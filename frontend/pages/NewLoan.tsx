@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useData } from '@/contexts/DataContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -14,9 +14,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { SearchableSelect } from '@/components/common/SearchableSelect';
 import { toast } from 'sonner';
-import { Calculator, Save, ArrowLeft, AlertCircle } from 'lucide-react';
+import { Calculator, Save, ArrowLeft, AlertCircle, Printer } from 'lucide-react';
 import { formatIndianCurrency } from '@/lib/utils';
+import { format, addDays, addWeeks, addMonths } from 'date-fns';
 
 export default function NewLoan() {
   const { borrowers, loanTypes, staff, addLoan, calculateEMI } = useData();
@@ -33,7 +35,7 @@ export default function NewLoan() {
 
   const [calculations, setCalculations] = useState({
     interestRate: 0,
-    repaymentFrequency: 'monthly' as 'daily' | 'weekly' | 'monthly',
+    repaymentFrequency: '' as '' | 'daily' | 'weekly' | 'monthly',
     processingFee: 0,
     emiAmount: 0,
     totalInterest: 0,
@@ -41,11 +43,45 @@ export default function NewLoan() {
     netDisbursed: 0,
   });
 
+  // Track created loan for print button - store full loan details
+  const [createdLoan, setCreatedLoan] = useState<{
+    id: string;
+    loanNumber: string;
+    borrowerId: string;
+    borrowerName: string;
+    borrowerCode: string;
+    borrowerPhone: string;
+    borrowerAddress: string;
+    loanTypeName: string;
+    principalAmount: number;
+    interestRate: number;
+    tenure: number;
+    repaymentFrequency: 'daily' | 'weekly' | 'monthly';
+    emiAmount: number;
+    totalInterest: number;
+    totalAmount: number;
+    processingFee: number;
+    netDisbursed: number;
+    disbursementDate: Date;
+    startDate: Date;
+  } | null>(null);
+
   const selectedBorrower = borrowers.find((b) => b.id === formData.borrowerId);
   const selectedLoanType = loanTypes.find((lt) => lt.id === formData.loanTypeId);
   
   // Filter out borrowers who are marked as deceased, missing, or other (not active)
   const activeBorrowers = borrowers.filter((b) => !b.foreClosureStatus || b.foreClosureStatus === 'active');
+
+  // Prepare borrower options for searchable select
+  const borrowerOptions = useMemo(() => 
+    activeBorrowers.map((b) => ({
+      value: b.id,
+      label: `${b.fullName} (ID: ${b.code})`,
+      searchTerms: `${b.fullName} ${b.code} ${b.phone || ''}`,
+      description: b.phone || undefined,
+    })),
+    [activeBorrowers]
+  );
 
   // Check if both borrower and loan type are selected to enable other fields
   const isFormEnabled = formData.borrowerId && formData.loanTypeId;
@@ -117,7 +153,7 @@ export default function NewLoan() {
       // Reset everything if no loan type selected
       setCalculations({
         interestRate: 0,
-        repaymentFrequency: 'monthly',
+        repaymentFrequency: '',
         processingFee: 0,
         emiAmount: 0,
         totalInterest: 0,
@@ -166,7 +202,7 @@ export default function NewLoan() {
     }
 
     try {
-      await addLoan({
+      const newLoan = await addLoan({
         borrowerId: formData.borrowerId,
         borrowerName: selectedBorrower!.fullName,
         loanTypeId: formData.loanTypeId,
@@ -174,7 +210,7 @@ export default function NewLoan() {
         principalAmount: Number(formData.principalAmount),
         interestRate: calculations.interestRate,
         tenure: Number(formData.tenure),
-        repaymentFrequency: calculations.repaymentFrequency,
+        repaymentFrequency: calculations.repaymentFrequency as 'daily' | 'weekly' | 'monthly',
         emiAmount: calculations.emiAmount,
         totalInterest: calculations.totalInterest,
         totalAmount: calculations.totalAmount,
@@ -186,11 +222,383 @@ export default function NewLoan() {
         status: 'active',
         createdBy: user?.id || '1',
       });
-      // Toast handled by DataContext
-      navigate('/loans');
+      
+      // Store full loan details for print button
+      setCreatedLoan({
+        id: newLoan.id,
+        loanNumber: newLoan.loanNumber,
+        borrowerId: formData.borrowerId,
+        borrowerName: selectedBorrower!.fullName,
+        borrowerCode: selectedBorrower!.code,
+        borrowerPhone: selectedBorrower!.phone || '',
+        borrowerAddress: `${selectedBorrower!.address || ''}, ${selectedBorrower!.city || ''}`,
+        loanTypeName: selectedLoanType!.name,
+        principalAmount: Number(formData.principalAmount),
+        interestRate: calculations.interestRate,
+        tenure: Number(formData.tenure),
+        repaymentFrequency: calculations.repaymentFrequency as 'daily' | 'weekly' | 'monthly',
+        emiAmount: calculations.emiAmount,
+        totalInterest: calculations.totalInterest,
+        totalAmount: calculations.totalAmount,
+        processingFee: calculations.processingFee,
+        netDisbursed: calculations.netDisbursed,
+        disbursementDate,
+        startDate,
+      });
     } catch (error) {
       // Error toast already handled by DataContext
     }
+  };
+
+  // Print repayment schedule directly
+  const handlePrintSchedule = () => {
+    if (!createdLoan) {
+      toast.error('No loan data available for printing');
+      return;
+    }
+
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      toast.error('Please allow popups to print the schedule');
+      return;
+    }
+
+    const formatCurrencyForPrint = (value: number) => {
+      return new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(value);
+    };
+
+    // Generate schedule items
+    const schedule: Array<{
+      installmentNumber: number;
+      dueDate: Date;
+      expectedAmount: number;
+      status: string;
+      balanceAfter: number;
+    }> = [];
+
+    let currentDate = new Date(createdLoan.startDate);
+    let remainingBalance = createdLoan.totalAmount;
+
+    for (let i = 1; i <= createdLoan.tenure; i++) {
+      const dueDate = new Date(currentDate);
+      const expectedAmount = createdLoan.emiAmount;
+      remainingBalance = Math.max(0, remainingBalance - expectedAmount);
+      
+      // First installment is "PAID (At Disbursement)"
+      const status = i === 1 ? 'PAID (At Disbursement)' : 'PENDING';
+      const statusColor = i === 1 ? '#28a745' : '#666';
+      const statusBg = i === 1 ? '#e8f5e9' : '#fff';
+
+      schedule.push({
+        installmentNumber: i,
+        dueDate,
+        expectedAmount,
+        status,
+        balanceAfter: remainingBalance,
+      });
+
+      // Move to next date based on frequency
+      if (createdLoan.repaymentFrequency === 'daily') {
+        currentDate = addDays(currentDate, 1);
+      } else if (createdLoan.repaymentFrequency === 'weekly') {
+        currentDate = addWeeks(currentDate, 1);
+      } else {
+        currentDate = addMonths(currentDate, 1);
+      }
+    }
+
+    const printContent = `
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Installment Schedule - ${createdLoan.loanNumber}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            padding: 20px;
+            background: #fff;
+            color: #000;
+            font-size: 11pt;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #000;
+        }
+        .header h1 {
+            font-size: 18pt;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .header h2 {
+            font-size: 14pt;
+            font-weight: normal;
+            color: #333;
+        }
+        .header .doc-info {
+            font-size: 9pt;
+            color: #666;
+            margin-top: 8px;
+        }
+        .summary-box {
+            border: 2px solid #000;
+            margin-bottom: 20px;
+            background: #fff;
+        }
+        .summary-title {
+            background: #f0f0f0;
+            padding: 10px 15px;
+            font-weight: bold;
+            font-size: 12pt;
+            border-bottom: 2px solid #000;
+        }
+        .summary-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+        .summary-section {
+            border-right: 1px solid #000;
+        }
+        .summary-section:last-child {
+            border-right: none;
+        }
+        .summary-row {
+            display: grid;
+            grid-template-columns: 160px 1fr;
+            border-bottom: 1px solid #ccc;
+        }
+        .summary-row:last-child {
+            border-bottom: none;
+        }
+        .summary-label {
+            padding: 8px 12px;
+            font-weight: 600;
+            background: #fafafa;
+            border-right: 1px solid #ccc;
+            font-size: 10pt;
+        }
+        .summary-value {
+            padding: 8px 12px;
+            font-size: 10pt;
+        }
+        .summary-value.highlight {
+            font-weight: bold;
+            background: #fff9e6;
+        }
+        .schedule-section {
+            margin-bottom: 20px;
+        }
+        .schedule-title {
+            background: #f0f0f0;
+            padding: 10px 15px;
+            font-weight: bold;
+            font-size: 12pt;
+            border: 2px solid #000;
+            border-bottom: none;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 2px solid #000;
+            font-size: 10pt;
+        }
+        th {
+            background: #e0e0e0;
+            padding: 10px 8px;
+            text-align: center;
+            border: 1px solid #000;
+            font-weight: bold;
+        }
+        td {
+            padding: 8px;
+            border: 1px solid #ccc;
+        }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .signature-cell {
+            min-width: 80px;
+            text-align: center;
+        }
+        .footer {
+            margin-top: 30px;
+        }
+        .signature-section {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 40px;
+        }
+        .signature-box {
+            text-align: center;
+            width: 200px;
+        }
+        .signature-line {
+            border-top: 1px solid #000;
+            padding-top: 5px;
+            font-size: 10pt;
+        }
+        .legal-note {
+            margin-top: 30px;
+            font-size: 9pt;
+            color: #444;
+            padding: 10px;
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+        }
+        @media print {
+            body { padding: 10px; }
+            @page { size: A4; margin: 10mm; }
+            table { page-break-inside: auto; }
+            tr { page-break-inside: avoid; page-break-after: auto; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>INSTALLMENT SCHEDULE</h1>
+        <h2>Loan Reference: ${createdLoan.loanNumber}</h2>
+        <div class="doc-info">
+            Generated on: ${format(new Date(), 'dd MMMM yyyy, hh:mm a')} | Document ID: SCH-${createdLoan.loanNumber}-${format(new Date(), 'yyyyMMdd')}
+        </div>
+    </div>
+    
+    <div class="summary-box">
+        <div class="summary-title">LOAN SUMMARY</div>
+        <div class="summary-grid">
+            <div class="summary-section">
+                <div class="summary-row">
+                    <div class="summary-label">Borrower Name</div>
+                    <div class="summary-value highlight">${createdLoan.borrowerName}</div>
+                </div>
+                <div class="summary-row">
+                    <div class="summary-label">Borrower ID</div>
+                    <div class="summary-value">${createdLoan.borrowerCode}</div>
+                </div>
+                <div class="summary-row">
+                    <div class="summary-label">Phone</div>
+                    <div class="summary-value">${createdLoan.borrowerPhone || '-'}</div>
+                </div>
+                <div class="summary-row">
+                    <div class="summary-label">Address</div>
+                    <div class="summary-value">${createdLoan.borrowerAddress}</div>
+                </div>
+                <div class="summary-row">
+                    <div class="summary-label">Loan Type</div>
+                    <div class="summary-value">${createdLoan.loanTypeName}</div>
+                </div>
+            </div>
+            <div class="summary-section">
+                <div class="summary-row">
+                    <div class="summary-label">Principal Amount</div>
+                    <div class="summary-value highlight">${formatCurrencyForPrint(createdLoan.principalAmount)}</div>
+                </div>
+                <div class="summary-row">
+                    <div class="summary-label">Interest Rate</div>
+                    <div class="summary-value">${createdLoan.interestRate}% p.a.</div>
+                </div>
+                <div class="summary-row">
+                    <div class="summary-label">Tenure</div>
+                    <div class="summary-value">${createdLoan.tenure} ${createdLoan.repaymentFrequency === 'daily' ? 'Days' : createdLoan.repaymentFrequency === 'weekly' ? 'Weeks' : 'Months'}</div>
+                </div>
+                <div class="summary-row">
+                    <div class="summary-label">EMI Amount</div>
+                    <div class="summary-value highlight">${formatCurrencyForPrint(createdLoan.emiAmount)}</div>
+                </div>
+                <div class="summary-row">
+                    <div class="summary-label">Total Interest</div>
+                    <div class="summary-value">${formatCurrencyForPrint(createdLoan.totalInterest)}</div>
+                </div>
+                <div class="summary-row">
+                    <div class="summary-label">Processing Fee</div>
+                    <div class="summary-value">${formatCurrencyForPrint(createdLoan.processingFee)}</div>
+                </div>
+                <div class="summary-row">
+                    <div class="summary-label">Net Disbursed</div>
+                    <div class="summary-value highlight">${formatCurrencyForPrint(createdLoan.netDisbursed)}</div>
+                </div>
+                <div class="summary-row">
+                    <div class="summary-label">Total Repayable</div>
+                    <div class="summary-value highlight" style="color: #d32f2f;">${formatCurrencyForPrint(createdLoan.totalAmount)}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="schedule-section">
+        <div class="schedule-title">INSTALLMENT SCHEDULE</div>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 50px;">S.No.</th>
+                    <th style="width: 100px;">Due Date</th>
+                    <th style="width: 100px;">EMI Amount</th>
+                    <th style="width: 120px;">Status</th>
+                    <th style="width: 110px;">Balance After</th>
+                    <th>Signature</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${schedule.map((item, index) => {
+                  const isFirst = item.installmentNumber === 1;
+                  const statusColor = isFirst ? '#28a745' : '#666';
+                  const statusBg = isFirst ? '#e8f5e9' : '#fff';
+                  return `
+                    <tr style="background: ${index % 2 === 0 ? '#fff' : '#fafafa'}">
+                        <td class="text-center">${item.installmentNumber}</td>
+                        <td class="text-center">${format(item.dueDate, 'dd MMM yyyy')}</td>
+                        <td class="text-right">${formatCurrencyForPrint(item.expectedAmount)}</td>
+                        <td class="text-center" style="background: ${statusBg}; color: ${statusColor}; font-weight: bold; font-size: ${isFirst ? '8pt' : '10pt'};">
+                            ${item.status}
+                        </td>
+                        <td class="text-right">${formatCurrencyForPrint(item.balanceAfter)}</td>
+                        <td class="signature-cell">${isFirst ? '✓' : ''}</td>
+                    </tr>
+                  `;
+                }).join('')}
+            </tbody>
+        </table>
+    </div>
+    
+    <div class="footer">
+        <div class="signature-section">
+            <div class="signature-box">
+                <div class="signature-line">Borrower's Signature</div>
+                <div style="font-size: 9pt; color: #666; margin-top: 5px;">${createdLoan.borrowerName}</div>
+            </div>
+            <div class="signature-box">
+                <div class="signature-line">Authorized Signatory</div>
+                <div style="font-size: 9pt; color: #666; margin-top: 5px;">Company Representative</div>
+            </div>
+        </div>
+        
+        <div class="legal-note">
+            <strong>IMPORTANT NOTICE:</strong> This is a computer-generated document and serves as an official record of the repayment schedule. 
+            The borrower acknowledges receipt of loan amount and agrees to repay as per the above schedule. 
+            Late payments may attract additional charges as per the loan terms. 
+            This document should be preserved for future reference and may be required for legal purposes.
+        </div>
+    </div>
+</body>
+</html>
+    `;
+
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+    
+    // Wait for content to load then print
+    printWindow.onload = () => {
+      printWindow.print();
+    };
   };
 
   return (
@@ -213,22 +621,15 @@ export default function NewLoan() {
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Borrower *</Label>
-                    <Select
+                    <Label>Borrower * (Search by Name or ID)</Label>
+                    <SearchableSelect
+                      options={borrowerOptions}
                       value={formData.borrowerId}
                       onValueChange={(value) => setFormData({ ...formData, borrowerId: value })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select borrower" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {activeBorrowers.map((b) => (
-                          <SelectItem key={b.id} value={b.id}>
-                            {b.fullName} (ID: {b.code})
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                      placeholder="Select borrower..."
+                      searchPlaceholder="Search by name, ID, or phone..."
+                      emptyMessage="No borrowers found."
+                    />
                   </div>
 
                   <div className="space-y-2">
@@ -339,10 +740,27 @@ export default function NewLoan() {
                   <Button type="button" variant="outline" onClick={() => navigate('/loans')}>
                     Cancel
                   </Button>
-                  <Button type="submit" disabled={!isFormEnabled || !!errors.amount || !!errors.tenure}>
-                    <Save className="h-4 w-4 mr-2" />
-                    Create Loan
-                  </Button>
+                  {createdLoan ? (
+                    <>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handlePrintSchedule}
+                        className="bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100"
+                      >
+                        <Printer className="h-4 w-4 mr-2" />
+                        Print Repayment Schedule
+                      </Button>
+                      <Button type="button" onClick={() => navigate('/loans')}>
+                        Done
+                      </Button>
+                    </>
+                  ) : (
+                    <Button type="submit" disabled={!isFormEnabled || !!errors.amount || !!errors.tenure}>
+                      <Save className="h-4 w-4 mr-2" />
+                      Create Loan
+                    </Button>
+                  )}
                 </div>
               </form>
             </CardContent>
@@ -369,7 +787,7 @@ export default function NewLoan() {
               </div>
               <div className="flex justify-between py-2 border-b">
                 <span className="text-muted-foreground">Repayment</span>
-                <span className="font-medium capitalize">{calculations.repaymentFrequency}</span>
+                <span className="font-medium capitalize">{calculations.repaymentFrequency || '-'}</span>
               </div>
               <div className="flex justify-between py-2 border-b">
                 <span className="text-muted-foreground">EMI Amount</span>

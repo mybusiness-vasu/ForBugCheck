@@ -13,7 +13,7 @@ interface DataContextType {
   updateLoanType: (id: string, loanType: Partial<LoanType>) => Promise<void>;
   deleteLoanType: (id: string) => Promise<void>;
   loans: Loan[];
-  addLoan: (loan: Omit<Loan, 'id' | 'loanNumber' | 'createdAt' | 'emiAmount' | 'totalInterest' | 'totalAmount' | 'remainingBalance' | 'totalPaid'>) => Promise<void>;
+  addLoan: (loan: Omit<Loan, 'id' | 'loanNumber' | 'createdAt' | 'emiAmount' | 'totalInterest' | 'totalAmount' | 'remainingBalance' | 'totalPaid'>) => Promise<Loan>;
   updateLoan: (id: string, loan: Partial<Loan>) => Promise<void>;
   closeLoan: (id: string) => Promise<void>;
   collections: Collection[];
@@ -188,13 +188,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   // Loans
-  const addLoan = async (loanData: Omit<Loan, 'id' | 'loanNumber' | 'createdAt' | 'emiAmount' | 'totalInterest' | 'totalAmount' | 'remainingBalance' | 'totalPaid'>) => {
+  const addLoan = async (loanData: Omit<Loan, 'id' | 'loanNumber' | 'createdAt' | 'emiAmount' | 'totalInterest' | 'totalAmount' | 'remainingBalance' | 'totalPaid'>): Promise<Loan> => {
     try {
       // Calculate EMI and totals on backend now
       const response = await loansApi.create(loanData);
       const newLoan = response.data.data || response.data;
       setLoans([newLoan, ...loans]);
       toast.success('Loan created successfully');
+      return newLoan;
     } catch (error: any) {
       const errorMsg = error.response?.data?.error?.message || 'Failed to create loan';
       toast.error(errorMsg);

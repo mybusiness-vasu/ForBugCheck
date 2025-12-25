@@ -249,15 +249,18 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
       </nav>
 
       {/* Version Number */}
-      <div className={cn(
-        'px-4 py-3 border-t border-amber-500/10',
-        collapsed && 'px-2 text-center'
-      )}>
+      <div 
+        className={cn(
+          'px-4 py-3 border-t border-amber-500/10 cursor-default',
+          collapsed && 'px-2 text-center'
+        )}
+        title="Build Date: December 25, 2025"
+      >
         <p className={cn(
           'text-xs text-amber-400/60 font-medium',
           collapsed && 'text-[10px]'
         )}>
-          {collapsed ? 'v11.3' : 'Version 11.3'}
+          {collapsed ? 'v11.6' : 'Version 11.6'}
         </p>
       </div>
     </aside>

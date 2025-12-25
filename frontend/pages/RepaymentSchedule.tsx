@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useData } from '@/contexts/DataContext';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -36,6 +36,7 @@ interface ScheduleItem {
 export default function RepaymentSchedule() {
     const { borrowers, loans, collections, staff, addCollection, repaymentMethods } = useData();
     const location = useLocation();
+    const [searchParams] = useSearchParams();
     const [selectedBorrowerId, setSelectedBorrowerId] = useState('');
     const [selectedLoanId, setSelectedLoanId] = useState('');
     const [schedule, setSchedule] = useState<ScheduleItem[]>([]);
@@ -52,8 +53,20 @@ export default function RepaymentSchedule() {
 
     const activeRepaymentMethods = repaymentMethods.filter((rm) => rm.isActive);
 
-    // Handle pre-filled data from navigation
+    // Handle pre-filled data from navigation (both state and URL params)
     useEffect(() => {
+        // Check URL query params first (for auto-print after loan creation)
+        const borrowerIdParam = searchParams.get('borrowerId');
+        const loanIdParam = searchParams.get('loanId');
+        
+        if (borrowerIdParam && loanIdParam) {
+            setSelectedBorrowerId(borrowerIdParam);
+            setSelectedLoanId(loanIdParam);
+            setIsScheduleOpen(true);
+            return;
+        }
+        
+        // Then check location state (for navigation from other pages)
         if (location.state?.loanId) {
             const loan = loans.find((l) => l.loanNumber === location.state.loanId);
             if (loan) {
@@ -65,7 +78,7 @@ export default function RepaymentSchedule() {
             setSelectedBorrowerId(location.state.borrowerId);
             setIsScheduleOpen(true);
         }
-    }, [location.state, loans]);
+    }, [location.state, loans, searchParams]);
 
     // Filter loans for selected borrower - memoize to prevent recalculation
     const borrowerLoans = React.useMemo(() => 
@@ -477,7 +490,7 @@ export default function RepaymentSchedule() {
 <body>
     <div class="header">
         <h1>INSTALLMENT SCHEDULE</h1>
-        <h2>Loan Agreement Reference: ${selectedLoan.loanNumber}</h2>
+        <h2>Loan Reference: ${selectedLoan.loanNumber}</h2>
         <div class="doc-info">
             Generated on: ${format(new Date(), 'dd MMMM yyyy, hh:mm a')} | Document ID: SCH-${selectedLoan.loanNumber}-${format(new Date(), 'yyyyMMdd')}
         </div>
@@ -618,13 +631,14 @@ export default function RepaymentSchedule() {
                     const statusColor = item.status === 'paid' ? '#28a745' : item.status === 'overdue' ? '#dc3545' : '#666';
                     const statusBg = item.status === 'paid' ? '#e8f5e9' : item.status === 'overdue' ? '#ffebee' : '#fff';
                     const isFirstInstallment = item.installmentNumber === 1;
+                    const displayStatus = isFirstInstallment && item.status === 'paid' ? 'PAID (At Disbursement)' : item.status.toUpperCase();
                     return `
                     <tr style="background: ${item.status === 'paid' ? '#f8fff8' : (item.status === 'overdue' ? '#fff8f8' : (index % 2 === 0 ? '#fff' : '#fafafa'))}">
                         <td class="text-center">${item.installmentNumber}</td>
                         <td class="text-center">${format(item.dueDate, 'dd MMM yyyy')}</td>
                         <td class="text-right">${formatCurrencyForPrint(item.expectedAmount)}</td>
-                        <td class="text-center" style="background: ${statusBg}; color: ${statusColor}; font-weight: bold; text-transform: uppercase;">
-                            ${item.status}${isFirstInstallment && item.status === 'paid' ? '*' : ''}
+                        <td class="text-center" style="background: ${statusBg}; color: ${statusColor}; font-weight: bold; font-size: ${isFirstInstallment && item.status === 'paid' ? '8pt' : '10pt'};">
+                            ${displayStatus}
                         </td>
                         <td class="text-right" style="color: ${item.paidAmount > 0 ? '#28a745' : '#999'}">
                             ${item.paidAmount > 0 ? formatCurrencyForPrint(item.paidAmount) : '-'}
@@ -638,9 +652,6 @@ export default function RepaymentSchedule() {
                 `}).join('')}
             </tbody>
         </table>
-        <p style="font-size: 9pt; color: #666; margin-top: 8px; font-style: italic;">
-            * First installment is deducted at the time of loan disbursement
-        </p>
     </div>
     
     <div class="footer">
@@ -658,7 +669,7 @@ export default function RepaymentSchedule() {
         <div class="legal-note">
             <strong>IMPORTANT NOTICE:</strong> This is a computer-generated document and serves as an official record of the repayment schedule. 
             The borrower acknowledges receipt of loan amount and agrees to repay as per the above schedule. 
-            Late payments may attract additional charges as per the loan agreement. 
+            Late payments may attract additional charges as per the loan terms. 
             This document should be preserved for future reference and may be required for legal purposes.
         </div>
     </div>
