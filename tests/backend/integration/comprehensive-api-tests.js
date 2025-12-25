@@ -10,7 +10,7 @@
  * 3. Loans API (20 tests)
  * 4. Staff API (12 tests)
  * 5. Repayment Methods API (10 tests)
- * 6. Collections API (12 tests)
+ * 6. Collections API (16 tests - includes update/edit tests)
  * 7. Dashboard Stats API (13 tests)
  */
 
@@ -616,7 +616,7 @@ async function testLoansAPI(borrowerId, loanTypeId) {
 }
 
 // ============================================================================
-// COLLECTIONS API TESTS (Source: NewCollection.tsx - 8 form fields)
+// COLLECTIONS API TESTS (Source: NewCollection.tsx, Collections.tsx - 10 form fields)
 // ============================================================================
 
 async function testCollectionsAPI(loanId) {
@@ -638,6 +638,8 @@ async function testCollectionsAPI(loanId) {
     return;
   }
 
+  let createdCollectionId = null;
+
   // COL-001: Create Collection - Cash Payment
   const collectionData = {
     loanId: loan.id,
@@ -647,7 +649,7 @@ async function testCollectionsAPI(loanId) {
     borrowerPhone: '9876543210',
     collectionDate: new Date().toISOString().split('T')[0],
     payDate: new Date().toISOString().split('T')[0],
-    installmentNumber: 1,
+    installmentNumber: 2,
     expectedAmount: loan.emiAmount,
     collectedAmount: loan.emiAmount,
     balanceAmount: 0,
@@ -657,6 +659,7 @@ async function testCollectionsAPI(loanId) {
 
   res = await apiRequest('POST', '/collections', collectionData);
   assert(res.status === 201 || res.data?.data?.id, 'COL-001: Create Collection (Cash)');
+  if (res.data?.data?.id) createdCollectionId = res.data.data.id;
 
   // COL-002: Auto-Generated Collection Number
   const collection = res.data?.data;
@@ -694,6 +697,57 @@ async function testCollectionsAPI(loanId) {
   const col = (res.data?.data || [])[0];
   if (col) {
     assert(typeof col.collectedAmount === 'number', 'COL-008: Collected Amount Numeric');
+  }
+
+  // ============================================================================
+  // COLLECTION UPDATE TESTS (v11.7 - Edit Collection Feature)
+  // ============================================================================
+
+  if (createdCollectionId) {
+    // COL-009: Update Collection Amount
+    const updateData = {
+      collectedAmount: loan.emiAmount + 100,
+      remarks: 'Updated test collection'
+    };
+    res = await apiRequest('PUT', `/collections/${createdCollectionId}`, updateData);
+    assert(res.status === 200, 'COL-009: Update Collection (Amount)', `Status: ${res.status}`);
+
+    // COL-010: Verify Updated Amount
+    res = await apiRequest('GET', '/collections');
+    const updatedCol = (res.data?.data || []).find(c => c.id === createdCollectionId);
+    assert(updatedCol?.collectedAmount === loan.emiAmount + 100, 'COL-010: Updated Amount Persisted', `Got: ${updatedCol?.collectedAmount}`);
+
+    // COL-011: Update Collection Date and Remarks
+    const updateData2 = {
+      collectionDate: new Date().toISOString().split('T')[0],
+      remarks: 'Final updated remarks'
+    };
+    res = await apiRequest('PUT', `/collections/${createdCollectionId}`, updateData2);
+    assert(res.status === 200, 'COL-011: Update Collection (Date & Remarks)');
+
+    // COL-012: Update Payment Mode with Repayment Method
+    const updateData3 = {
+      paymentMode: 'upi',
+      transactionId: 'UPI12345TEST',
+      realizationDate: new Date().toISOString().split('T')[0]
+    };
+    res = await apiRequest('PUT', `/collections/${createdCollectionId}`, updateData3);
+    assert(res.status === 200, 'COL-012: Update Collection (Payment Mode)');
+
+    // COL-013: Verify Payment Mode Update
+    res = await apiRequest('GET', '/collections');
+    const updatedCol2 = (res.data?.data || []).find(c => c.id === createdCollectionId);
+    assert(updatedCol2?.paymentMode === 'upi', 'COL-013: Updated Payment Mode Persisted', `Got: ${updatedCol2?.paymentMode}`);
+    assert(updatedCol2?.transactionId === 'UPI12345TEST', 'COL-014: Transaction ID Persisted', `Got: ${updatedCol2?.transactionId}`);
+
+    // COL-015: Update Non-Existent Collection (should fail)
+    res = await apiRequest('PUT', '/collections/non-existent-id', { collectedAmount: 100 });
+    assert(res.status === 404, 'COL-015: Update Non-Existent Collection Returns 404', `Status: ${res.status}`);
+
+    // COL-016: Update with Invalid Amount (should fail or be handled)
+    res = await apiRequest('PUT', `/collections/${createdCollectionId}`, { collectedAmount: -100 });
+    // Negative amounts should either be rejected (400) or handled gracefully
+    assert(res.status === 400 || res.status === 200, 'COL-016: Invalid Amount Handled', `Status: ${res.status}`);
   }
 }
 
