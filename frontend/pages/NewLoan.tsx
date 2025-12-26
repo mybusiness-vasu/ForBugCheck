@@ -65,6 +65,10 @@ export default function NewLoan() {
     borrowerCode: string;
     borrowerPhone: string;
     borrowerAddress: string;
+    borrowerType: 'individual' | 'company';
+    primaryContactName?: string;
+    primaryContactGovtId?: string;
+    primaryContactPan?: string;
     loanTypeName: string;
     principalAmount: number;
     interestRate: number;
@@ -85,23 +89,43 @@ export default function NewLoan() {
   // Check if selected borrower is inactive (deceased, missing, etc.)
   const isBorrowerInactive = selectedBorrower?.foreClosureStatus && selectedBorrower.foreClosureStatus !== 'active';
 
-  // Prepare borrower options for searchable select - show ALL borrowers with status
-  const borrowerOptions = useMemo(() => 
-    borrowers.map((b) => {
-      const status = b.foreClosureStatus;
-      const isInactive = status && status !== 'active';
-      return {
-        value: b.id,
-        label: isInactive 
-          ? `${b.fullName} (ID: ${b.code}) [${status?.toUpperCase()}]` 
-          : `${b.fullName} (ID: ${b.code})`,
-        searchTerms: `${b.fullName} ${b.code} ${b.phone || ''}`,
-        description: isInactive ? `Status: ${status} - Cannot issue new loans` : (b.phone || undefined),
-        disabled: isInactive,
-      };
-    }),
-    [borrowers]
-  );
+  // Filter borrowers based on selected loan type's borrower type
+  // individual loan type -> show only individual borrowers
+  // business loan type -> show only company borrowers
+  const borrowerOptions = useMemo(() => {
+    // If no loan type selected, show empty list (loan type must be selected first)
+    if (!selectedLoanType) {
+      return [];
+    }
+    
+    const loanBorrowerType = selectedLoanType.borrowerType;
+    
+    return borrowers
+      .filter((b) => {
+        // Match borrower type with loan type's eligible borrower type
+        // Loan type 'individual' -> borrower type 'individual'
+        // Loan type 'business' -> borrower type 'company'
+        if (loanBorrowerType === 'individual') {
+          return b.borrowerType === 'individual';
+        } else if (loanBorrowerType === 'business') {
+          return b.borrowerType === 'company';
+        }
+        return true; // fallback show all
+      })
+      .map((b) => {
+        const status = b.foreClosureStatus;
+        const isInactive = status && status !== 'active';
+        return {
+          value: b.id,
+          label: isInactive 
+            ? `${b.fullName} (ID: ${b.code}) [${status?.toUpperCase()}]` 
+            : `${b.fullName} (ID: ${b.code})`,
+          searchTerms: `${b.fullName} ${b.code} ${b.phone || ''}`,
+          description: isInactive ? `Status: ${status} - Cannot issue new loans` : (b.phone || undefined),
+          disabled: isInactive,
+        };
+      });
+  }, [borrowers, selectedLoanType]);
 
   // Check if both borrower and loan type are selected to enable other fields
   const isFormEnabled = formData.borrowerId && formData.loanTypeId;
@@ -253,6 +277,10 @@ export default function NewLoan() {
         borrowerCode: selectedBorrower!.code,
         borrowerPhone: selectedBorrower!.phone || '',
         borrowerAddress: `${selectedBorrower!.address || ''}, ${selectedBorrower!.city || ''}`,
+        borrowerType: selectedBorrower!.borrowerType,
+        primaryContactName: selectedBorrower!.primaryContactName,
+        primaryContactGovtId: selectedBorrower!.primaryContactGovtId,
+        primaryContactPan: selectedBorrower!.primaryContactPan,
         loanTypeName: selectedLoanType!.name,
         principalAmount: Number(formData.principalAmount),
         interestRate: calculations.interestRate,
@@ -494,11 +522,11 @@ export default function NewLoan() {
     </div>
     
     <div class="summary-box">
-        <div class="summary-title">LOAN SUMMARY</div>
+        <div class="summary-title">LOAN SUMMARY${createdLoan.borrowerType === 'company' ? ' - BUSINESS LOAN' : ''}</div>
         <div class="summary-grid">
             <div class="summary-section">
                 <div class="summary-row">
-                    <div class="summary-label">Borrower Name</div>
+                    <div class="summary-label">${createdLoan.borrowerType === 'company' ? 'Company Name' : 'Borrower Name'}</div>
                     <div class="summary-value highlight">${createdLoan.borrowerName}</div>
                 </div>
                 <div class="summary-row">
@@ -513,6 +541,22 @@ export default function NewLoan() {
                     <div class="summary-label">Address</div>
                     <div class="summary-value">${createdLoan.borrowerAddress}</div>
                 </div>
+                ${createdLoan.borrowerType === 'company' && createdLoan.primaryContactName ? `
+                <div class="summary-row" style="background: #fff3e0;">
+                    <div class="summary-label" style="font-weight: bold; color: #e65100;">Primary Contact</div>
+                    <div class="summary-value highlight">${createdLoan.primaryContactName}</div>
+                </div>
+                ${createdLoan.primaryContactGovtId ? `
+                <div class="summary-row" style="background: #fff3e0;">
+                    <div class="summary-label" style="color: #e65100;">Contact Govt ID</div>
+                    <div class="summary-value">${createdLoan.primaryContactGovtId}</div>
+                </div>` : ''}
+                ${createdLoan.primaryContactPan ? `
+                <div class="summary-row" style="background: #fff3e0;">
+                    <div class="summary-label" style="color: #e65100;">Contact PAN</div>
+                    <div class="summary-value">${createdLoan.primaryContactPan}</div>
+                </div>` : ''}
+                ` : ''}
                 <div class="summary-row">
                     <div class="summary-label">Loan Type</div>
                     <div class="summary-value">${createdLoan.loanTypeName}</div>
@@ -597,8 +641,9 @@ export default function NewLoan() {
     <div class="footer">
         <div class="signature-section">
             <div class="signature-box">
-                <div class="signature-line">Borrower's Signature</div>
-                <div style="font-size: 9pt; color: #666; margin-top: 5px;">${createdLoan.borrowerName}</div>
+                <div class="signature-line">${createdLoan.borrowerType === 'company' ? 'Authorized Signatory (Company)' : "Borrower's Signature"}</div>
+                <div style="font-size: 9pt; color: #666; margin-top: 5px;">${createdLoan.borrowerType === 'company' && createdLoan.primaryContactName ? createdLoan.primaryContactName : createdLoan.borrowerName}</div>
+                ${createdLoan.borrowerType === 'company' ? `<div style="font-size: 8pt; color: #888; margin-top: 2px;">For: ${createdLoan.borrowerName}</div>` : ''}
             </div>
             <div class="signature-box">
                 <div class="signature-line">Authorized Signatory</div>
@@ -608,7 +653,7 @@ export default function NewLoan() {
         
         <div class="legal-note">
             <strong>IMPORTANT NOTICE:</strong> This is a computer-generated document and serves as an official record of the repayment schedule. 
-            The borrower acknowledges receipt of loan amount and agrees to repay as per the above schedule. 
+            The ${createdLoan.borrowerType === 'company' ? 'company' : 'borrower'} acknowledges receipt of loan amount and agrees to repay as per the above schedule. 
             Late payments may attract additional charges as per the loan terms. 
             This document should be preserved for future reference and may be required for legal purposes.
         </div>
@@ -646,34 +691,50 @@ export default function NewLoan() {
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Borrower * (Search by Name or ID)</Label>
-                    <SearchableSelect
-                      options={borrowerOptions}
-                      value={formData.borrowerId}
-                      onValueChange={(value) => setFormData({ ...formData, borrowerId: value })}
-                      placeholder="Select borrower..."
-                      searchPlaceholder="Search by name, ID, or phone..."
-                      emptyMessage="No borrowers found."
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Loan Type *</Label>
+                    <Label>Loan Type * (Select First)</Label>
                     <Select
                       value={formData.loanTypeId}
-                      onValueChange={(value) => setFormData({ ...formData, loanTypeId: value })}
+                      onValueChange={(value) => {
+                        // Clear borrower selection when loan type changes
+                        setFormData({ ...formData, loanTypeId: value, borrowerId: '' });
+                      }}
                     >
                       <SelectTrigger>
-                        <SelectValue placeholder="Select loan type" />
+                        <SelectValue placeholder="Select loan type first" />
                       </SelectTrigger>
                       <SelectContent>
                         {loanTypes.filter(lt => lt.isActive !== false).map((lt) => (
                           <SelectItem key={lt.id} value={lt.id}>
-                            {lt.name} ({lt.code})
+                            {lt.name} ({lt.code}) - {lt.borrowerType === 'business' ? 'Business' : 'Individual'}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
+                    {selectedLoanType && (
+                      <p className="text-xs text-muted-foreground">
+                        Eligible: {selectedLoanType.borrowerType === 'business' ? 'Business/Company' : 'Individual'} borrowers only
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className={!formData.loanTypeId ? 'text-muted-foreground' : ''}>
+                      Borrower * (Search by Name or ID)
+                    </Label>
+                    <SearchableSelect
+                      options={borrowerOptions}
+                      value={formData.borrowerId}
+                      onValueChange={(value) => setFormData({ ...formData, borrowerId: value })}
+                      placeholder={formData.loanTypeId ? "Select borrower..." : "Select loan type first..."}
+                      searchPlaceholder="Search by name, ID, or phone..."
+                      emptyMessage={formData.loanTypeId ? "No matching borrowers found." : "Please select a loan type first."}
+                      disabled={!formData.loanTypeId}
+                    />
+                    {formData.loanTypeId && borrowerOptions.length === 0 && (
+                      <p className="text-xs text-amber-600">
+                        No {selectedLoanType?.borrowerType === 'business' ? 'business/company' : 'individual'} borrowers found
+                      </p>
+                    )}
                   </div>
                 </div>
 

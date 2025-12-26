@@ -574,11 +574,11 @@ export default function RepaymentSchedule() {
     </div>
     
     <div class="summary-box">
-        <div class="summary-title">LOAN SUMMARY</div>
+        <div class="summary-title">LOAN SUMMARY${selectedBorrower.borrowerType === 'company' ? ' - BUSINESS LOAN' : ''}</div>
         <div class="summary-grid">
             <div class="summary-section">
                 <div class="summary-row">
-                    <div class="summary-label">Borrower Name</div>
+                    <div class="summary-label">${selectedBorrower.borrowerType === 'company' ? 'Company Name' : 'Borrower Name'}</div>
                     <div class="summary-value highlight">${selectedBorrower.fullName}</div>
                 </div>
                 <div class="summary-row">
@@ -593,6 +593,22 @@ export default function RepaymentSchedule() {
                     <div class="summary-label">Mobile Number</div>
                     <div class="summary-value">${selectedBorrower.phone || 'Not Provided'}</div>
                 </div>
+                ${selectedBorrower.borrowerType === 'company' && selectedBorrower.primaryContactName ? `
+                <div class="summary-row" style="background: #fff3e0;">
+                    <div class="summary-label" style="font-weight: bold; color: #e65100;">Primary Contact</div>
+                    <div class="summary-value highlight">${selectedBorrower.primaryContactName}</div>
+                </div>
+                ${selectedBorrower.primaryContactGovtId ? `
+                <div class="summary-row" style="background: #fff3e0;">
+                    <div class="summary-label" style="color: #e65100;">Contact Govt ID</div>
+                    <div class="summary-value">${selectedBorrower.primaryContactGovtId}</div>
+                </div>` : ''}
+                ${selectedBorrower.primaryContactPan ? `
+                <div class="summary-row" style="background: #fff3e0;">
+                    <div class="summary-label" style="color: #e65100;">Contact PAN</div>
+                    <div class="summary-value">${selectedBorrower.primaryContactPan}</div>
+                </div>` : ''}
+                ` : ''}
                 <div class="summary-row">
                     <div class="summary-label">Loan Number</div>
                     <div class="summary-value highlight">${selectedLoan.loanNumber}</div>
@@ -734,8 +750,9 @@ export default function RepaymentSchedule() {
     <div class="footer">
         <div class="signature-section">
             <div class="signature-box">
-                <div class="signature-line">Borrower's Signature</div>
-                <div style="font-size: 9pt; color: #666; margin-top: 5px;">${selectedBorrower.fullName}</div>
+                <div class="signature-line">${selectedBorrower.borrowerType === 'company' ? 'Authorized Signatory (Company)' : "Borrower's Signature"}</div>
+                <div style="font-size: 9pt; color: #666; margin-top: 5px;">${selectedBorrower.borrowerType === 'company' && selectedBorrower.primaryContactName ? selectedBorrower.primaryContactName : selectedBorrower.fullName}</div>
+                ${selectedBorrower.borrowerType === 'company' ? `<div style="font-size: 8pt; color: #888; margin-top: 2px;">For: ${selectedBorrower.fullName}</div>` : ''}
             </div>
             <div class="signature-box">
                 <div class="signature-line">Authorized Signatory</div>
@@ -745,7 +762,7 @@ export default function RepaymentSchedule() {
         
         <div class="legal-note">
             <strong>IMPORTANT NOTICE:</strong> This is a computer-generated document and serves as an official record of the repayment schedule. 
-            The borrower acknowledges receipt of loan amount and agrees to repay as per the above schedule. 
+            The ${selectedBorrower.borrowerType === 'company' ? 'company' : 'borrower'} acknowledges receipt of loan amount and agrees to repay as per the above schedule. 
             Late payments may attract additional charges as per the loan terms. 
             This document should be preserved for future reference and may be required for legal purposes.
         </div>
