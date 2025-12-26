@@ -103,6 +103,7 @@ export default function LoanTypes() {
     const data = {
       name: formData.name,
       description: formData.description,
+      borrowerType: formData.borrowerType,
       interestRate: Number(formData.interestRate),
       minAmount: Number(formData.minAmount),
       maxAmount: Number(formData.maxAmount),

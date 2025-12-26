@@ -4,7 +4,7 @@
  * AUTO-GENERATED FROM config/iam.yaml
  * DO NOT EDIT DIRECTLY - Edit iam.yaml and run: npm run build:iam
  * 
- * Generated: 2025-12-26T14:04:31.352Z
+ * Generated: 2025-12-26T14:20:22.192Z
  */
 
 import { createContext, useContext, ReactNode } from 'react';
