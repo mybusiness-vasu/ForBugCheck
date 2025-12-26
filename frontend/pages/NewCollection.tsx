@@ -92,8 +92,20 @@ export default function NewCollection() {
       return;
     }
 
+    // Validation: Collection date is mandatory
+    if (!formData.collectionDate) {
+      toast.error('Collection date is required');
+      return;
+    }
+
+    // Validation: Realization date is mandatory for non-cash payments
+    if (!isCashPayment && !formData.realizationDate) {
+      toast.error('Realization date is required');
+      return;
+    }
+
     // Validate transaction ID for non-cash payments
-    if (!isCashPayment && !formData.transactionId) {
+    if (!isCashPayment && !formData.transactionId?.trim()) {
       toast.error('Transaction ID is required for non-cash payments');
       return;
     }
@@ -149,8 +161,8 @@ export default function NewCollection() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Collection Date</Label>
-                <Input type="date" value={formData.collectionDate} onChange={(e) => setFormData({ ...formData, collectionDate: e.target.value })} />
+                <Label>Collection Date *</Label>
+                <Input type="date" value={formData.collectionDate} onChange={(e) => setFormData({ ...formData, collectionDate: e.target.value })} required />
               </div>
               <div className="space-y-2">
                 <Label>Amount Collected (₹) *</Label>
@@ -203,14 +215,20 @@ export default function NewCollection() {
 
                   {/* Expected Realization Date - Only for non-cash payments */}
                   <div className="space-y-2">
-                    <Label>Expected Realization Date</Label>
+                    <Label>Expected Realization Date *</Label>
                     <Input
                       type="date"
                       value={formData.realizationDate}
                       onChange={(e) => setFormData({ ...formData, realizationDate: e.target.value })}
                       disabled={selectedRepaymentMethod?.type === 'upi'}
                       className={selectedRepaymentMethod?.type === 'upi' ? 'bg-muted cursor-not-allowed' : ''}
+                      required
                     />
+                    {selectedRepaymentMethod && (
+                      <p className="text-xs text-muted-foreground">
+                        Auto-filled: {selectedRepaymentMethod.expectedRealizationDays} day(s) from collection date
+                      </p>
+                    )}
                   </div>
                 </>
               )}

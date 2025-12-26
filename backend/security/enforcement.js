@@ -4,7 +4,7 @@
  * AUTO-GENERATED FROM config/iam.yaml
  * DO NOT EDIT DIRECTLY - Edit iam.yaml and run: npm run build:iam
  * 
- * Generated: 2025-12-26T14:20:22.187Z
+ * Generated: 2025-12-26T14:45:26.103Z
  */
 
 import { roleHasPermission, ROLE_PERMISSIONS } from './roles.js';

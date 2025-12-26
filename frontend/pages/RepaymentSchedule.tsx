@@ -66,11 +66,46 @@ export default function RepaymentSchedule() {
 
     const activeRepaymentMethods = repaymentMethods.filter((rm) => rm.isActive);
 
+    // Get selected payment method for new payment form
+    const selectedPaymentMethod = repaymentMethods.find(rm => rm.id === paymentForm.repaymentMethodId);
+    const isPaymentCash = selectedPaymentMethod?.type === 'cash';
+    
+    // Get selected payment method for edit payment form
+    const selectedEditPaymentMethod = repaymentMethods.find(rm => rm.id === editPaymentForm.repaymentMethodId);
+    const isEditPaymentCash = selectedEditPaymentMethod?.type === 'cash';
+
+    // Auto-fill realization date when payment method changes in new payment form
+    useEffect(() => {
+        if (paymentForm.repaymentMethodId && paymentForm.paymentDate && selectedPaymentMethod) {
+            const paymentDate = new Date(paymentForm.paymentDate);
+            const realizationDate = new Date(paymentDate);
+            realizationDate.setDate(realizationDate.getDate() + (selectedPaymentMethod.expectedRealizationDays || 0));
+            setPaymentForm(prev => ({
+                ...prev,
+                realizationDate: realizationDate.toISOString().split('T')[0]
+            }));
+        }
+    }, [paymentForm.repaymentMethodId, paymentForm.paymentDate, selectedPaymentMethod]);
+
+    // Auto-fill realization date when payment method changes in edit payment form
+    useEffect(() => {
+        if (editPaymentForm.repaymentMethodId && editPaymentForm.paymentDate && selectedEditPaymentMethod) {
+            const paymentDate = new Date(editPaymentForm.paymentDate);
+            const realizationDate = new Date(paymentDate);
+            realizationDate.setDate(realizationDate.getDate() + (selectedEditPaymentMethod.expectedRealizationDays || 0));
+            setEditPaymentForm(prev => ({
+                ...prev,
+                realizationDate: realizationDate.toISOString().split('T')[0]
+            }));
+        }
+    }, [editPaymentForm.repaymentMethodId, editPaymentForm.paymentDate, selectedEditPaymentMethod]);
+
     // Handle pre-filled data from navigation (both state and URL params)
     useEffect(() => {
         // Check URL query params first (for auto-print after loan creation)
         const borrowerIdParam = searchParams.get('borrowerId');
         const loanIdParam = searchParams.get('loanId');
+        const autoPrint = searchParams.get('print') === 'true';
         
         if (borrowerIdParam && loanIdParam) {
             setSelectedBorrowerId(borrowerIdParam);
@@ -92,6 +127,18 @@ export default function RepaymentSchedule() {
             setIsScheduleOpen(true);
         }
     }, [location.state, loans, searchParams]);
+
+    // Auto-print when redirected from NewLoan with print=true param
+    useEffect(() => {
+        const autoPrint = searchParams.get('print') === 'true';
+        if (autoPrint && selectedLoan && schedule.length > 0) {
+            // Small delay to ensure schedule is loaded
+            const timer = setTimeout(() => {
+                handlePrintSchedule();
+            }, 500);
+            return () => clearTimeout(timer);
+        }
+    }, [searchParams, selectedLoan, schedule]);
 
     // Filter loans for selected borrower - memoize to prevent recalculation
     const borrowerLoans = React.useMemo(() => 
@@ -305,8 +352,26 @@ export default function RepaymentSchedule() {
             return;
         }
         
+        // Validation: Payment date is mandatory
+        if (!editPaymentForm.paymentDate) {
+            toast.error('Payment date is required');
+            return;
+        }
+        
         const selectedMethod = repaymentMethods.find(rm => rm.id === editPaymentForm.repaymentMethodId);
         const isCashPayment = selectedMethod?.type === 'cash';
+        
+        // Validation: Realization date is mandatory for non-cash
+        if (!isCashPayment && !editPaymentForm.realizationDate) {
+            toast.error('Realization date is required');
+            return;
+        }
+        
+        // Validation: Transaction ID is mandatory for non-cash payments
+        if (!isCashPayment && !editPaymentForm.transactionId?.trim()) {
+            toast.error('Transaction ID is required for non-cash payments');
+            return;
+        }
         
         try {
             await updateCollection(editingPayment.collectionId, {
@@ -333,10 +398,28 @@ export default function RepaymentSchedule() {
             toast.error('Please enter payment amount');
             return;
         }
+        
+        // Validation: Payment date is mandatory
+        if (!paymentForm.paymentDate) {
+            toast.error('Payment date is required');
+            return;
+        }
 
         const collected = Number(paymentForm.amount);
         const selectedMethod = repaymentMethods.find(rm => rm.id === paymentForm.repaymentMethodId);
         const isCashPayment = selectedMethod?.type === 'cash';
+        
+        // Validation: Realization date is mandatory for non-cash
+        if (!isCashPayment && !paymentForm.realizationDate) {
+            toast.error('Realization date is required');
+            return;
+        }
+        
+        // Validation: Transaction ID is mandatory for non-cash payments
+        if (!isCashPayment && !paymentForm.transactionId?.trim()) {
+            toast.error('Transaction ID is required for non-cash payments');
+            return;
+        }
 
         addCollection({
             loanId: selectedLoan.id,
@@ -1155,11 +1238,12 @@ export default function RepaymentSchedule() {
                             )}
                         </div>
                         <div className="space-y-2">
-                            <Label>Payment Date</Label>
+                            <Label>Payment Date *</Label>
                             <Input
                                 type="date"
                                 value={paymentForm.paymentDate}
                                 onChange={(e) => setPaymentForm({ ...paymentForm, paymentDate: e.target.value })}
+                                required
                             />
                         </div>
                         <div className="space-y-2">
@@ -1184,29 +1268,33 @@ export default function RepaymentSchedule() {
                                 </SelectContent>
                             </Select>
                         </div>
-                        {(() => {
-                            const selectedMethod = repaymentMethods.find(rm => rm.id === paymentForm.repaymentMethodId);
-                            return selectedMethod && selectedMethod.type !== 'cash' ? (
-                                <>
-                                    <div className="space-y-2">
-                                        <Label>Transaction ID / Reference</Label>
-                                        <Input
-                                            value={paymentForm.transactionId}
-                                            onChange={(e) => setPaymentForm({ ...paymentForm, transactionId: e.target.value })}
-                                            placeholder="Enter transaction ID"
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label>Realization Date</Label>
-                                        <Input
-                                            type="date"
-                                            value={paymentForm.realizationDate}
-                                            onChange={(e) => setPaymentForm({ ...paymentForm, realizationDate: e.target.value })}
-                                        />
-                                    </div>
-                                </>
-                            ) : null;
-                        })()}
+                        {!isPaymentCash && selectedPaymentMethod && (
+                            <>
+                                <div className="space-y-2">
+                                    <Label>Transaction ID / Reference *</Label>
+                                    <Input
+                                        value={paymentForm.transactionId}
+                                        onChange={(e) => setPaymentForm({ ...paymentForm, transactionId: e.target.value })}
+                                        placeholder="Enter transaction ID"
+                                        required
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label>Realization Date *</Label>
+                                    <Input
+                                        type="date"
+                                        value={paymentForm.realizationDate}
+                                        onChange={(e) => setPaymentForm({ ...paymentForm, realizationDate: e.target.value })}
+                                        required
+                                    />
+                                    {selectedPaymentMethod && (
+                                        <p className="text-xs text-muted-foreground">
+                                            Auto-filled: {selectedPaymentMethod.expectedRealizationDays} day(s) from payment date
+                                        </p>
+                                    )}
+                                </div>
+                            </>
+                        )}
                         <div className="space-y-2">
                             <Label>Remarks</Label>
                             <Input
@@ -1245,11 +1333,12 @@ export default function RepaymentSchedule() {
                             />
                         </div>
                         <div className="space-y-2">
-                            <Label>Payment Date</Label>
+                            <Label>Payment Date *</Label>
                             <Input
                                 type="date"
                                 value={editPaymentForm.paymentDate}
                                 onChange={(e) => setEditPaymentForm({ ...editPaymentForm, paymentDate: e.target.value })}
+                                required
                             />
                         </div>
                         <div className="space-y-2">
@@ -1274,29 +1363,33 @@ export default function RepaymentSchedule() {
                                 </SelectContent>
                             </Select>
                         </div>
-                        {(() => {
-                            const selectedMethod = repaymentMethods.find(rm => rm.id === editPaymentForm.repaymentMethodId);
-                            return selectedMethod && selectedMethod.type !== 'cash' ? (
-                                <>
-                                    <div className="space-y-2">
-                                        <Label>Transaction ID / Reference</Label>
-                                        <Input
-                                            value={editPaymentForm.transactionId}
-                                            onChange={(e) => setEditPaymentForm({ ...editPaymentForm, transactionId: e.target.value })}
-                                            placeholder="Enter transaction ID"
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label>Realization Date</Label>
-                                        <Input
-                                            type="date"
-                                            value={editPaymentForm.realizationDate}
-                                            onChange={(e) => setEditPaymentForm({ ...editPaymentForm, realizationDate: e.target.value })}
-                                        />
-                                    </div>
-                                </>
-                            ) : null;
-                        })()}
+                        {!isEditPaymentCash && selectedEditPaymentMethod && (
+                            <>
+                                <div className="space-y-2">
+                                    <Label>Transaction ID / Reference *</Label>
+                                    <Input
+                                        value={editPaymentForm.transactionId}
+                                        onChange={(e) => setEditPaymentForm({ ...editPaymentForm, transactionId: e.target.value })}
+                                        placeholder="Enter transaction ID"
+                                        required
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label>Realization Date *</Label>
+                                    <Input
+                                        type="date"
+                                        value={editPaymentForm.realizationDate}
+                                        onChange={(e) => setEditPaymentForm({ ...editPaymentForm, realizationDate: e.target.value })}
+                                        required
+                                    />
+                                    {selectedEditPaymentMethod && (
+                                        <p className="text-xs text-muted-foreground">
+                                            Auto-filled: {selectedEditPaymentMethod.expectedRealizationDays} day(s) from payment date
+                                        </p>
+                                    )}
+                                </div>
+                            </>
+                        )}
                         <div className="space-y-2">
                             <Label>Remarks</Label>
                             <Input

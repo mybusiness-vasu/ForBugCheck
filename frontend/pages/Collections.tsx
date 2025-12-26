@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useData } from '@/contexts/DataContext';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { DataTable } from '@/components/common/DataTable';
@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Search, History, Edit } from 'lucide-react';
+import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { AuditHistoryDialog } from '@/components/common/AuditHistoryDialog';
@@ -60,6 +61,24 @@ export default function Collections() {
     const selectedMethod = repaymentMethods.find(rm => rm.id === editForm.repaymentMethodId);
     const isCashPayment = selectedMethod?.type === 'cash';
 
+    // Validation: Payment date is mandatory
+    if (!editForm.collectionDate) {
+      toast.error('Payment date is required');
+      return;
+    }
+
+    // Validation: Realization date is mandatory
+    if (!editForm.realizationDate) {
+      toast.error('Realization date is required');
+      return;
+    }
+
+    // Validation: Transaction ID is mandatory for non-cash payments
+    if (!isCashPayment && !editForm.transactionId?.trim()) {
+      toast.error('Transaction ID is required for non-cash payments');
+      return;
+    }
+
     try {
       await updateCollection(editingCollection.id, {
         collectedAmount: Number(editForm.collectedAmount),
@@ -80,6 +99,19 @@ export default function Collections() {
   // Get selected repayment method for edit form
   const selectedEditMethod = repaymentMethods.find(rm => rm.id === editForm.repaymentMethodId);
   const isEditCashPayment = selectedEditMethod?.type === 'cash';
+
+  // Auto-fill realization date when payment method changes in edit form
+  useEffect(() => {
+    if (editForm.repaymentMethodId && editForm.collectionDate && selectedEditMethod) {
+      const collectionDate = new Date(editForm.collectionDate);
+      const realizationDate = new Date(collectionDate);
+      realizationDate.setDate(realizationDate.getDate() + (selectedEditMethod.expectedRealizationDays || 0));
+      setEditForm(prev => ({
+        ...prev,
+        realizationDate: realizationDate.toISOString().split('T')[0]
+      }));
+    }
+  }, [editForm.repaymentMethodId, editForm.collectionDate, selectedEditMethod]);
 
   return (
     <div className="p-6">
@@ -214,11 +246,12 @@ export default function Collections() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Collection Date</Label>
+              <Label>Payment Date *</Label>
               <Input
                 type="date"
                 value={editForm.collectionDate}
                 onChange={(e) => setEditForm({ ...editForm, collectionDate: e.target.value })}
+                required
               />
             </div>
             <div className="space-y-2">
@@ -243,21 +276,28 @@ export default function Collections() {
             </div>
             {!isEditCashPayment && (
               <div className="space-y-2">
-                <Label>Transaction ID / Reference</Label>
+                <Label>Transaction ID / Reference *</Label>
                 <Input
                   value={editForm.transactionId}
                   onChange={(e) => setEditForm({ ...editForm, transactionId: e.target.value })}
                   placeholder="Enter transaction ID"
+                  required
                 />
               </div>
             )}
             <div className="space-y-2">
-              <Label>Realization Date</Label>
+              <Label>Realization Date *</Label>
               <Input
                 type="date"
                 value={editForm.realizationDate}
                 onChange={(e) => setEditForm({ ...editForm, realizationDate: e.target.value })}
+                required
               />
+              {selectedEditMethod && (
+                <p className="text-xs text-muted-foreground">
+                  Auto-filled: {selectedEditMethod.expectedRealizationDays} day(s) from payment date
+                </p>
+              )}
             </div>
             <div className="space-y-2">
               <Label>Remarks</Label>
