@@ -193,11 +193,11 @@ INSERT INTO loans (loan_number, borrower_id, borrower_name, loan_type_id, loan_t
 ('LN00001', 1, 'Prakash Sharma', 2, 'LT0002', 'Daily Collection Loan', 70000.00, 24.00, 100, 'daily', 840.00, 14000.00, 84000.00, 1050.00, 68950.00, '2025-12-16', '2025-12-17', '2026-03-26', 'active', 1680.00, 82320.00, '1', '2025-12-16'),
 ('LN00002', 2, 'Hanisha Enterprises', 1, 'LT0001', 'Business Loan', 200000.00, 18.00, 12, 'monthly', 18334.00, 20008.00, 220008.00, 4000.00, 196000.00, '2025-11-01', '2025-12-01', '2026-11-01', 'active', 36668.00, 183340.00, '1', '2025-11-01');
 
--- Collections
+-- Collections (CL prefix with 8-digit padding, supports up to 10,000,000 unique collections)
 INSERT INTO collections (collection_number, loan_id, loan_number, borrower_id, borrower_name, borrower_phone, collection_date, pay_date, installment_number, expected_amount, collected_amount, balance_amount, payment_mode, transaction_id, realization_date, created_at) VALUES
-('COL00001', 1, 'LN00001', 1, 'Prakash Sharma', '9876543214', '2025-12-17', '2025-12-17', 1, 840.00, 840.00, 0.00, 'cash', NULL, NULL, '2025-12-17'),
-('COL00002', 2, 'LN00002', 2, 'Hanisha Enterprises', '9876543215', '2025-12-19', '2025-12-19', 2, 18334.00, 18334.00, 0.00, 'cheque', 'CHQ123456', '2025-12-21', '2025-12-19'),
-('COL00003', 1, 'LN00001', 1, 'Prakash Sharma', '9876543214', '2025-12-18', '2025-12-18', 2, 840.00, 840.00, 0.00, 'bank_transfer', 'TXN987654321', '2025-12-22', '2025-12-18');
+('CL00000001', 1, 'LN00001', 1, 'Prakash Sharma', '9876543214', '2025-12-17', '2025-12-17', 1, 840.00, 840.00, 0.00, 'cash', NULL, NULL, '2025-12-17'),
+('CL00000002', 2, 'LN00002', 2, 'Hanisha Enterprises', '9876543215', '2025-12-19', '2025-12-19', 2, 18334.00, 18334.00, 0.00, 'cheque', 'CHQ123456', '2025-12-21', '2025-12-19'),
+('CL00000003', 1, 'LN00001', 1, 'Prakash Sharma', '9876543214', '2025-12-18', '2025-12-18', 2, 840.00, 840.00, 0.00, 'bank_transfer', 'TXN987654321', '2025-12-22', '2025-12-18');
 
 -- Create auto-increment functions for loan_number and collection_number
 
@@ -217,12 +217,31 @@ CREATE TRIGGER trg_loan_number
 BEFORE INSERT ON loans
 FOR EACH ROW EXECUTE FUNCTION generate_loan_number();
 
--- Generate collection number function
+-- Generate collection number function (CL prefix, 8 digits, supports 10,000,000 unique collections)
 CREATE OR REPLACE FUNCTION generate_collection_number()
 RETURNS TRIGGER AS $$
+DECLARE
+    next_num INTEGER;
 BEGIN
     IF NEW.collection_number IS NULL OR NEW.collection_number = '' THEN
-        NEW.collection_number := 'COL' || LPAD((SELECT COALESCE(MAX(CAST(SUBSTRING(collection_number FROM 4) AS INTEGER)), 0) + 1 FROM collections)::TEXT, 5, '0');
+        -- Get the max collection number, handling both old COL and new CL formats
+        SELECT COALESCE(
+            MAX(
+                CASE 
+                    WHEN collection_number LIKE 'CL%' THEN CAST(SUBSTRING(collection_number FROM 3) AS INTEGER)
+                    WHEN collection_number LIKE 'COL%' THEN CAST(SUBSTRING(collection_number FROM 4) AS INTEGER)
+                    ELSE 0
+                END
+            ), 0
+        ) + 1 INTO next_num FROM collections;
+        
+        -- Check limit of 10,000,000 collections
+        IF next_num > 10000000 THEN
+            RAISE EXCEPTION 'Maximum collection limit (10000000) reached';
+        END IF;
+        
+        -- Generate new collection number with CL prefix and 8 digit padding
+        NEW.collection_number := 'CL' || LPAD(next_num::TEXT, 8, '0');
     END IF;
     RETURN NEW;
 END;

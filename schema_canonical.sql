@@ -366,12 +366,31 @@ CREATE TRIGGER trg_loan_number
 BEFORE INSERT ON loans
 FOR EACH ROW EXECUTE FUNCTION generate_loan_number();
 
--- Trigger: Auto-generate collection number
+-- Trigger: Auto-generate collection number (CL prefix, 8 digits, supports 10,000,000 unique collections)
 CREATE OR REPLACE FUNCTION generate_collection_number()
 RETURNS TRIGGER AS $$
+DECLARE
+    next_num INTEGER;
 BEGIN
     IF NEW.collection_number IS NULL OR NEW.collection_number = '' THEN
-        NEW.collection_number := 'COL' || LPAD((SELECT COALESCE(MAX(CAST(SUBSTRING(collection_number FROM 4) AS INTEGER)), 0) + 1 FROM collections)::TEXT, 5, '0');
+        -- Get the max collection number, handling both old COL and new CL formats
+        SELECT COALESCE(
+            MAX(
+                CASE 
+                    WHEN collection_number LIKE 'CL%' THEN CAST(SUBSTRING(collection_number FROM 3) AS INTEGER)
+                    WHEN collection_number LIKE 'COL%' THEN CAST(SUBSTRING(collection_number FROM 4) AS INTEGER)
+                    ELSE 0
+                END
+            ), 0
+        ) + 1 INTO next_num FROM collections;
+        
+        -- Check limit of 10,000,000 collections
+        IF next_num > 10000000 THEN
+            RAISE EXCEPTION 'Maximum collection limit (10000000) reached';
+        END IF;
+        
+        -- Generate new collection number with CL prefix and 8 digit padding
+        NEW.collection_number := 'CL' || LPAD(next_num::TEXT, 8, '0');
     END IF;
     RETURN NEW;
 END;

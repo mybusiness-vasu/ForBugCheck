@@ -260,7 +260,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
           'text-xs text-amber-400/60 font-medium',
           collapsed && 'text-[10px]'
         )}>
-          {collapsed ? 'v11.16' : 'Version 11.16'}
+          {collapsed ? 'v11.17' : 'Version 11.17'}
         </p>
       </div>
     </aside>

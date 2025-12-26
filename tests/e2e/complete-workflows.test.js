@@ -384,7 +384,7 @@ async function testCompleteLoanCycle() {
   res = await api('POST', '/collections', collection1);
   if (!assert(res.status === 201, 'First collection recorded')) return;
   const col1 = res.data.data;
-  assert(col1.collectionNumber?.startsWith('COL'), 'Collection number auto-generated');
+  assert(col1.collectionNumber?.startsWith('CL'), 'Collection number auto-generated with CL prefix');
   console.log(`  📌 Collection: ${col1.collectionNumber} - ₹${col1.collectedAmount}`);
 
   // Verify loan balance updated (soft check - may have caching issues)
