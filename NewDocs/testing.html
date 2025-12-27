@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Testing Guide - Smart Small Finance</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <div class="page-wrapper">
+        <nav class="nav-container">
+            <div class="nav-content">
+                <a href="index.html" class="logo">
+                    <span>🏦 Smart Small Finance</span>
+                </a>
+                <div class="nav-links">
+                    <a href="index.html">Overview</a>
+                    <a href="architecture.html">Architecture</a>
+                    <a href="api-reference.html">API</a>
+                    <a href="database-schema.html">Database</a>
+                    <a href="iam-permissions.html">IAM</a>
+                    <a href="frontend-guide.html">Frontend</a>
+                </div>
+            </div>
+        </nav>
+
+        <main class="container">
+            <header class="page-header">
+                <h1>Testing Guide</h1>
+                <p class="subtitle">Comprehensive guide to the automated test suite, including execution, categories,
+                    and report analysis.</p>
+            </header>
+
+            <section class="section">
+                <h2 class="section-title">🧪 Test Framework Overview</h2>
+                <div class="stats-grid">
+                    <div class="stat-card" style="padding: 15px;">
+                        <div class="number" style="font-size: 1.8rem; color:#3b82f6;">PowerShell</div>
+                        <div class="label">Runner</div>
+                    </div>
+                    <div class="stat-card" style="padding: 15px;">
+                        <div class="number" style="font-size: 1.8rem; color:#22c55e;">40+</div>
+                        <div class="label">Total Tests</div>
+                    </div>
+                    <div class="stat-card" style="padding: 15px;">
+                        <div class="number" style="font-size: 1.8rem; color:#8b5cf6;">HTML</div>
+                        <div class="label">Report Format</div>
+                    </div>
+                </div>
+
+                <p>The test suite is located in the `NewTests` directory and is driven by the `run-tests.ps1` PowerShell
+                    script. It performs end-to-end integration tests against a running backend instance.</p>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">🏃 Running Tests</h2>
+                <div class="diagram-box">
+                    <pre>
+# Navigate to the test directory
+cd NewTests
+
+# Execute the test runner (Basic)
+.\run-tests.ps1
+
+# Execute with specific API URL (Optional)
+.\run-tests.ps1 -ApiBaseUrl "http://localhost:3000/api"
+                    </pre>
+                </div>
+
+                <p>The script will:</p>
+                <ol>
+                    <li>Check if the backend API is reachable.</li>
+                    <li>Execute tests sequentially across all categories.</li>
+                    <li>Display real-time pass/fail status in the console.</li>
+                    <li>Generate a detailed HTML report in `NewTests/results/`.</li>
+                </ol>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">📑 Test Categories</h2>
+
+                <div class="card-grid">
+                    <div class="card">
+                        <h3>1. Database Tests</h3>
+                        <p>Verifies connectivity and table existence.</p>
+                        <span class="badge get">Smoke Test</span>
+                    </div>
+                    <div class="card">
+                        <h3>2. API Health</h3>
+                        <p>Checks basic endpoint reachability and standard responses.</p>
+                        <span class="badge get">Integration</span>
+                    </div>
+                    <div class="card">
+                        <h3>3. Business Rules</h3>
+                        <p>Validates core logic (BR-XXX).</p>
+                        <ul>
+                            <li>Phone uniqueness</li>
+                            <li>Loan limits validation</li>
+                            <li>Status transitions</li>
+                            <li>EMI calculations</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <h3>4. IAM & Security</h3>
+                        <p>Verifies access control (IAM-XXX).</p>
+                        <ul>
+                            <li>Unauthenticated access block</li>
+                            <li>Role-based permissions</li>
+                            <li>Admin-only endpoints</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">📊 Analyzing Reports</h2>
+                <p>The generated HTML report provides:</p>
+                <ul>
+                    <li><strong>Summary Stats:</strong> Total tests, passed, failed, pass rate.</li>
+                    <li><strong>Detailed Rows:</strong> Row-by-row execution details with timing.</li>
+                    <li><strong>Findings Section:</strong> Aggregated insights and critical issues detected (e.g.,
+                        config enforcement gaps).</li>
+                </ul>
+
+                <div class="callout warning">
+                    <strong>Important:</strong> Always check the "Critical Findings" section at the bottom of the report
+                    for structural issues that pure pass/fail counts might miss.
+                </div>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">🐛 Troubleshooting Failures</h2>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Issue</th>
+                                <th>Possible Cause</th>
+                                <th>Resolution</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Connection Refused</td>
+                                <td>Backend not running</td>
+                                <td>Start server with `npm run dev` or docker</td>
+                            </tr>
+                            <tr>
+                                <td>401 Unauthorized</td>
+                                <td>Invalid/Expired Token</td>
+                                <td>Check login credentials in test script</td>
+                            </tr>
+                            <tr>
+                                <td>500 Internal Error</td>
+                                <td>Server logic/DB error</td>
+                                <td>Check backend console logs for stack trace</td>
+                            </tr>
+                            <tr>
+                                <td>Measurement Mismatch</td>
+                                <td>Data state changed</td>
+                                <td>Reset database with `docker-compose down -v`</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>Smart Small Finance - Testing Documentation</p>
+        </footer>
+    </div>
+</body>
+
+</html>

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Reference - Smart Small Finance</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <div class="page-wrapper">
+        <nav class="nav-container">
+            <div class="nav-content">
+                <a href="index.html" class="logo">
+                    <span>🏦 Smart Small Finance</span>
+                </a>
+                <div class="nav-links">
+                    <a href="index.html">Overview</a>
+                    <a href="architecture.html">Architecture</a>
+                    <a href="api-reference.html" class="active">API</a>
+                    <a href="database-schema.html">Database</a>
+                    <a href="iam-permissions.html">IAM</a>
+                    <a href="frontend-guide.html">Frontend</a>
+                </div>
+            </div>
+        </nav>
+
+        <main class="container">
+            <header class="page-header">
+                <h1>API Reference</h1>
+                <p class="subtitle">Complete documentation of REST API endpoints, request formats, and response schemas.
+                </p>
+                <div style="margin-top: 15px;">
+                    <span class="badge get">Base URL</span> <code
+                        style="margin-left: 10px;">http://localhost:3000/api</code>
+                </div>
+            </header>
+
+            <section class="section">
+                <h2 class="section-title">📡 Overview</h2>
+                <p>The API follows RESTful principles and returns JSON responses. All requests must include the
+                    <code>Content-Type: application/json</code> header.</p>
+
+                <h3 style="margin-top: 20px;">Authentication</h3>
+                <p>Protected endpoints require a Bearer Token in the Authorization header.</p>
+                <pre>Authorization: Bearer <your_jwt_token></pre>
+
+                <h3 style="margin-top: 20px;">Standard Response Format</h3>
+                <div class="card-grid">
+                    <div class="card">
+                        <h4>Success (2xx)</h4>
+                        <pre>{
+  "success": true,
+  "message": "Operation completed",
+  "data": { ... }
+}</pre>
+                    </div>
+                    <div class="card">
+                        <h4>Error (4xx, 5xx)</h4>
+                        <pre>{
+  "success": false,
+  "message": "Error description",
+  "error": { "code": "ERR_CODE" }
+}</pre>
+                    </div>
+                </div>
+            </section>
+
+            <!-- AUTHENTICATION -->
+            <section class="section">
+                <h2 class="section-title">🔐 Authentication</h2>
+
+                <div class="api-endpoint">
+                    <h3>User Login</h3>
+                    <div style="margin-bottom:10px;"><span class="badge post">POST</span> <code>/auth/login</code></div>
+                    <p>Authenticate a user and retrieve an access token.</p>
+
+                    <h4>Request Body</h4>
+                    <pre>{
+  "username": "admin",
+  "password": "password123"
+}</pre>
+
+                    <h4>Response (200 OK)</h4>
+                    <pre>{
+  "success": true,
+  "data": {
+    "token": "eyJhbGciOiJIUzI1Ni...",
+    "user": {
+      "id": 1,
+      "username": "admin",
+      "role": "admin"
+    }
+  }
+}</pre>
+                </div>
+            </section>
+
+            <!-- BORROWERS -->
+            <section class="section">
+                <h2 class="section-title">👥 Borrowers</h2>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Method</th>
+                                <th>Endpoint</th>
+                                <th>Description</th>
+                                <th>Permission</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="badge get">GET</span></td>
+                                <td>/borrowers</td>
+                                <td>List all borrowers</td>
+                                <td><code>borrower.profile.read</code></td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge post">POST</span></td>
+                                <td>/borrowers</td>
+                                <td>Create new borrower</td>
+                                <td><code>borrower.profile.create</code></td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge get">GET</span></td>
+                                <td>/borrowers/:id</td>
+                                <td>Get borrower details</td>
+                                <td><code>borrower.profile.read</code></td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge put">PUT</span></td>
+                                <td>/borrowers/:id</td>
+                                <td>Update borrower</td>
+                                <td><code>borrower.profile.update</code></td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge delete">DELETE</span></td>
+                                <td>/borrowers/:id</td>
+                                <td>Delete borrower</td>
+                                <td><code>borrower.profile.delete</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>Create Borrower Example</h3>
+                <pre>// POST /api/borrowers
+{
+  "fullName": "Rajesh Kumar",
+  "phone": "9876543210",
+  "borrowerType": "individual",
+  "pan": "ABCDE1234F",
+  "address": "123 Main St, Chennai"
+}</pre>
+            </section>
+
+            <!-- LOANS -->
+            <section class="section">
+                <h2 class="section-title">💰 Loans</h2>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Method</th>
+                                <th>Endpoint</th>
+                                <th>Description</th>
+                                <th>Permission</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="badge get">GET</span></td>
+                                <td>/loans</td>
+                                <td>List all loans</td>
+                                <td><code>loan.application.read</code></td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge post">POST</span></td>
+                                <td>/loans</td>
+                                <td>Create/Apply for loan</td>
+                                <td><code>loan.application.create</code></td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge get">GET</span></td>
+                                <td>/loans/:id</td>
+                                <td>Get loan details</td>
+                                <td><code>loan.application.read</code></td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge post">POST</span></td>
+                                <td>/loans/:id/approve</td>
+                                <td>Approve loan</td>
+                                <td><code>loan.application.approve</code></td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge post">POST</span></td>
+                                <td>/loans/:id/disburse</td>
+                                <td>Disburse loan</td>
+                                <td><code>loan.disbursement.process</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>Create Loan Example</h3>
+                <pre>// POST /api/loans
+{
+  "borrowerId": 123,
+  "loanTypeId": 1,
+  "principalAmount": 50000,
+  "tenure": 12, // months
+  "interestRate": 12.5,
+  "repaymentFrequency": "monthly"
+}</pre>
+            </section>
+
+            <!-- COLLECTIONS -->
+            <section class="section">
+                <h2 class="section-title">💵 Collections</h2>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Method</th>
+                                <th>Endpoint</th>
+                                <th>Description</th>
+                                <th>Permission</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="badge get">GET</span></td>
+                                <td>/collections</td>
+                                <td>List collections</td>
+                                <td><code>collection.payment.read</code></td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge post">POST</span></td>
+                                <td>/collections</td>
+                                <td>Record payment</td>
+                                <td><code>collection.payment.create</code></td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge post">POST</span></td>
+                                <td>/collections/:id/void</td>
+                                <td>Void payment</td>
+                                <td><code>collection.payment.void</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>Record Collection Example</h3>
+                <pre>// POST /api/collections
+{
+  "loanId": 456,
+  "collectionDate": "2025-01-15",
+  "collectedAmount": 5000,
+  "paymentMode": "upi", // cash, upi, bank_transfer
+  "transactionId": "UPI77382910" // Required for non-cash
+}</pre>
+            </section>
+
+            <!-- CONFIGURATION -->
+            <section class="section">
+                <h2 class="section-title">⚙️ Configuration</h2>
+
+                <h3>Loan Types</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Method</th>
+                                <th>Endpoint</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="badge get">GET</span></td>
+                                <td>/loan-types</td>
+                                <td>List loan products</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge post">POST</span></td>
+                                <td>/loan-types</td>
+                                <td>Create loan product</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>Repayment Methods</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Method</th>
+                                <th>Endpoint</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="badge get">GET</span></td>
+                                <td>/repayment-methods</td>
+                                <td>List payment methods</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge post">POST</span></td>
+                                <td>/repayment-methods</td>
+                                <td>Add payment method</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- AUDIT & ADMIN -->
+            <section class="section">
+                <h2 class="section-title">🛡️ Audit & Admin</h2>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Method</th>
+                                <th>Endpoint</th>
+                                <th>Description</th>
+                                <th>Role</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="badge get">GET</span></td>
+                                <td>/audit-logs</td>
+                                <td>View system logs</td>
+                                <td><span class="badge admin">ADMIN</span></td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge get">GET</span></td>
+                                <td>/staff</td>
+                                <td>Manage staff users</td>
+                                <td><span class="badge admin">ADMIN</span></td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge get">GET</span></td>
+                                <td>/stats</td>
+                                <td>Dashboard statistics</td>
+                                <td>Auth</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>Smart Small Finance - API Documentation</p>
+        </footer>
+    </div>
+</body>
+
+</html>

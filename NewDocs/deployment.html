@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deployment Guide - Smart Small Finance</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <div class="page-wrapper">
+        <nav class="nav-container">
+            <div class="nav-content">
+                <a href="index.html" class="logo">
+                    <span>🏦 Smart Small Finance</span>
+                </a>
+                <div class="nav-links">
+                    <a href="index.html">Overview</a>
+                    <a href="architecture.html">Architecture</a>
+                    <a href="api-reference.html">API</a>
+                    <a href="database-schema.html">Database</a>
+                    <a href="iam-permissions.html">IAM</a>
+                    <a href="frontend-guide.html">Frontend</a>
+                </div>
+            </div>
+        </nav>
+
+        <main class="container">
+            <header class="page-header">
+                <h1>Deployment Guide</h1>
+                <p class="subtitle">Instructions for setting up, running, and deploying the application using Docker.
+                </p>
+            </header>
+
+            <section class="section">
+                <h2 class="section-title">🚀 Prerequisites</h2>
+                <ul>
+                    <li><strong>Docker Desktop</strong> (Windows/Mac/Linux)</li>
+                    <li><strong>Node.js</strong> (optional, for local dev without Docker)</li>
+                    <li><strong>Git</strong></li>
+                </ul>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">📦 Quick Start (Docker)</h2>
+                <p>The easiest way to run the application is using Docker Compose. This brings up the Frontend, Backend,
+                    and Database in a unified network.</p>
+
+                <div class="diagram-box">
+                    <pre>
+# 1. Clone the repository
+git clone https://github.com/your-org/smart-finance.git
+cd smart-finance
+
+# 2. Start the services
+docker-compose up --build -d
+
+# 3. Access the application
+# Frontend: http://localhost:5173
+# Backend:  http://localhost:3000
+# Database: localhost:5432
+                    </pre>
+                </div>
+
+                <div class="callout success">
+                    <strong>Note:</strong> The database is automatically initialized with the schema and seed data from
+                    `init.sql` on the first run.
+                </div>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">🔧 Environment Variables</h2>
+                <p>Configure the application by creating a <code>.env</code> file in the root directory.</p>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Variable</th>
+                                <th>Default</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>PORT</code></td>
+                                <td>3000</td>
+                                <td>Backend server port</td>
+                            </tr>
+                            <tr>
+                                <td><code>DB_HOST</code></td>
+                                <td>db</td>
+                                <td>Database hostname (service name in docker-compose)</td>
+                            </tr>
+                            <tr>
+                                <td><code>DB_PORT</code></td>
+                                <td>5432</td>
+                                <td>Database port</td>
+                            </tr>
+                            <tr>
+                                <td><code>DB_USER</code></td>
+                                <td>postgres</td>
+                                <td>Database username</td>
+                            </tr>
+                            <tr>
+                                <td><code>DB_PASSWORD</code></td>
+                                <td>postgres</td>
+                                <td>Database password</td>
+                            </tr>
+                            <tr>
+                                <td><code>DB_NAME</code></td>
+                                <td>loans_db</td>
+                                <td>Database name</td>
+                            </tr>
+                            <tr>
+                                <td><code>JWT_SECRET</code></td>
+                                <td>change_me_in_prod</td>
+                                <td>Secret for signing JWT tokens</td>
+                            </tr>
+                            <tr>
+                                <td><code>NODE_ENV</code></td>
+                                <td>development</td>
+                                <td>Environment (development/production)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">📁 Docker Structure</h2>
+                <pre>
+services:
+  # PostgreSQL Database
+  db:
+    image: postgres:13-alpine
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  # Express Backend
+  backend:
+    build: .
+    command: npm start
+    ports:
+      - "3000:3000"
+    depends_on:
+      - db
+
+  # React Frontend (Optional for Prod)
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:5173"
+                </pre>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">🏭 Production Checklist</h2>
+                <div class="card-grid">
+                    <div class="card">
+                        <h3>1. Security</h3>
+                        <p>Change <code>JWT_SECRET</code> and <code>DB_PASSWORD</code> to strong, unique values.</p>
+                    </div>
+                    <div class="card">
+                        <h3>2. Nginx Proxy</h3>
+                        <p>Set up Nginx to serve static frontend files and reverse-proxy API requests to the backend.
+                        </p>
+                    </div>
+                    <div class="card">
+                        <h3>3. HTTPS</h3>
+                        <p>Configure SSL/TLS certificates (e.g., using Let's Encrypt) for secure communication.</p>
+                    </div>
+                    <div class="card">
+                        <h3>4. Backups</h3>
+                        <p>Set up automated backups for the PostgreSQL volume.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">🛠️ Common Commands</h2>
+                <ul>
+                    <li><code>docker-compose logs -f</code> - View live logs</li>
+                    <li><code>docker-compose down</code> - Stop all containers</li>
+                    <li><code>docker-compose down -v</code> - Stop and <strong>delete database volume</strong></li>
+                    <li><code>docker exec -it smart-finance-db-1 psql -U postgres</code> - Access DB shell</li>
+                </ul>
+            </section>
+        </main>
+
+        <footer>
+            <p>Smart Small Finance - Deployment Documentation</p>
+        </footer>
+    </div>
+</body>
+
+</html>

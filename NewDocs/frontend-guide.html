@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frontend Guide - Smart Small Finance</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <div class="page-wrapper">
+        <nav class="nav-container">
+            <div class="nav-content">
+                <a href="index.html" class="logo">
+                    <span>🏦 Smart Small Finance</span>
+                </a>
+                <div class="nav-links">
+                    <a href="index.html">Overview</a>
+                    <a href="architecture.html">Architecture</a>
+                    <a href="api-reference.html">API</a>
+                    <a href="database-schema.html">Database</a>
+                    <a href="iam-permissions.html">IAM</a>
+                    <a href="frontend-guide.html" class="active">Frontend</a>
+                </div>
+            </div>
+        </nav>
+
+        <main class="container">
+            <header class="page-header">
+                <h1>Frontend Development Guide</h1>
+                <p class="subtitle">Architecture and patterns for the React + TypeScript client application.</p>
+            </header>
+
+            <section class="section">
+                <h2 class="section-title">🎨 Tech Stack & Design System</h2>
+                <div class="card-grid">
+                    <div class="card">
+                        <h3>Core Framework</h3>
+                        <p><strong>React 18</strong> with Hooks and Functional Components.</p>
+                    </div>
+                    <div class="card">
+                        <h3>Language</h3>
+                        <p><strong>TypeScript</strong> for strict type enforcement (Interfaces, Generics).</p>
+                    </div>
+                    <div class="card">
+                        <h3>Styling</h3>
+                        <p><strong>Tailwind CSS</strong> for utility-first styling. <strong>Shadcn UI</strong> for
+                            accessible components.</p>
+                    </div>
+                    <div class="card">
+                        <h3>State Management</h3>
+                        <p>React <strong>Context API</strong> (`AuthContext`, `DataContext`) for global state.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">📂 Directory Structure</h2>
+                <pre>
+src/
+├── components/          # Reusable UI components
+│   ├── ui/              # Shadcn primitives (Button, Input, etc.)
+│   ├── layout/          # Sidebar, Header, ProtectedRoute
+│   └── ...
+├── contexts/            # Context Providers
+│   ├── AuthContext.tsx  # User session & login/logout
+│   └── DataContext.tsx  # Cached data (optional)
+├── lib/                 # Utilities
+│   ├── api.ts           # Axios instance & interceptors
+│   └── utils.ts         # Formatting helpers (Currency, Date)
+├── pages/               # Page components (Mapped to Routes)
+│   ├── Dashboard.tsx
+│   ├── Borrowers.tsx
+│   └── ...
+├── types/               # TypeScript Definitions
+│   └── index.ts         # User, Borrower, Loan interfaces
+└── App.tsx              # Main Router setup
+                </pre>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">🔌 API Integration Pattern</h2>
+                <p>We use a centralized Axios instance in <code>src/lib/api.ts</code>.</p>
+                <div class="diagram-box">
+                    <pre>
+// lib/api.ts
+import axios from 'axios';
+
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3000/api',
+  headers: { 'Content-Type': 'application/json' }
+});
+
+// Request Interceptor: Auto-attach Token
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+export default api;
+                    </pre>
+                </div>
+                <p><strong>Usage in Components:</strong></p>
+                <pre>
+useEffect(() => {
+  const loadData = async () => {
+    try {
+      const res = await api.get('/borrowers');
+      setBorrowers(res.data.data);
+    } catch (err) {
+      toast.error('Failed to load borrowers');
+    }
+  };
+  loadData();
+}, []);
+                </pre>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">🔐 Authentication Flow</h2>
+                <ol>
+                    <li>User enters credentials on <code>Login.tsx</code>.</li>
+                    <li><code>login()</code> from <code>AuthContext</code> calls <code>POST /auth/login</code>.</li>
+                    <li>On success, user object is saved to <code>localStorage</code> (key: `microfinance_user`).</li>
+                    <li><code>AuthContext</code> updates user state.</li>
+                    <li><code>ProtectedRoute</code> component detects user state and renders the requested page.</li>
+                </ol>
+
+                <div class="callout info">
+                    <strong>Dev Mode Fallback:</strong> If the backend API is unreachable, `AuthContext` includes a
+                    hardcoded demo user list (admin/staff1) to allow UI development to continue.
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>Smart Small Finance - Frontend Documentation</p>
+        </footer>
+    </div>
+</body>
+
+</html>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Business Logic - Smart Small Finance</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body>
+    <div class="page-wrapper">
+        <nav class="nav-container">
+            <div class="nav-content">
+                <a href="index.html" class="logo">
+                    <span>🏦 Smart Small Finance</span>
+                </a>
+                <div class="nav-links">
+                    <a href="index.html">Overview</a>
+                    <a href="architecture.html">Architecture</a>
+                    <a href="api-reference.html">API</a>
+                    <a href="database-schema.html">Database</a>
+                    <a href="iam-permissions.html">IAM</a>
+                    <a href="frontend-guide.html">Frontend</a>
+                </div>
+            </div>
+        </nav>
+
+        <main class="container">
+            <header class="page-header">
+                <h1>Business Logic</h1>
+                <p class="subtitle">Core financial calculations, workflows, and state transitions.</p>
+            </header>
+
+            <section class="section">
+                <h2 class="section-title">🧮 EMI Calculation</h2>
+                <p>We use the standard Equated Monthly Installment (EMI) formula (reducing balance method logic, but
+                    often implemented as flat for microfinance, check specific Loan Type config).</p>
+
+                <div class="card" style="font-size: 1.2rem; padding: 30px; text-align: center; background: #f8fafc;">
+                    $$E = P \times r \times \frac{(1 + r)^n}{(1 + r)^n - 1}$$
+                </div>
+
+                <ul style="margin-top: 20px;">
+                    <li><strong>E</strong> is EMI</li>
+                    <li><strong>P</strong> is Principal Loan Amount</li>
+                    <li><strong>r</strong> is monthly interest rate (Annual Rate / 12 / 100)</li>
+                    <li><strong>n</strong> is loan tenure in months</li>
+                </ul>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">🔄 Loan Lifecycle</h2>
+                <p>A loan moves through several states from creation to closure.</p>
+
+                <div class="diagram-box">
+                    <pre>
+       [Draft/Applied]
+             │
+             ▼
+        [Approved]
+             │
+             ▼
+        [Active] ◄──────────────┐
+       /    │    \              │
+      /     │     \             │
+[Closed] [Overdue] [Defaulted]  │
+   ▲        │         │         │
+   └────────┴─────────┴─────────┘
+      (Full Payment / Settlement)
+                    </pre>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Status</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>active</code></td>
+                                <td>Loan is disbursed and repayment is in progress.</td>
+                            </tr>
+                            <tr>
+                                <td><code>closed</code></td>
+                                <td>Loan is fully repaid (Balance = 0).</td>
+                            </tr>
+                            <tr>
+                                <td><code>overdue</code></td>
+                                <td>Missed one or more scheduled payments.</td>
+                            </tr>
+                            <tr>
+                                <td><code>defaulted</code></td>
+                                <td>Missed payments > 90 days (NPA).</td>
+                            </tr>
+                            <tr>
+                                <td><code>unrecoverable</code></td>
+                                <td>Written off as bad debt.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">💸 Collection Logic</h2>
+                <p>When a payment is received:</p>
+                <ol>
+                    <li><strong>Validation:</strong> Ensure payment date is valid and amount > 0.</li>
+                    <li><strong>Recording:</strong> Create a record in `collections` table.</li>
+                    <li><strong>Balance Update:</strong> Deduct the `collected_amount` from the loan's
+                        `remaining_balance`.</li>
+                    <li><strong>Status Check:</strong> If `remaining_balance` <= 0, automatically update loan status to
+                            `closed`.</li>
+                </ol>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">⚠️ Foreclosure</h2>
+                <p>Borrowers can close loans early.</p>
+                <ul>
+                    <li>No penalty is currently enforced in the MVP logic, but the schema supports
+                        `foreclosure_charges`.</li>
+                    <li>Foreclosure marks the loan as <code>closed</code> and records the closure reason (e.g.,
+                        'voluntary', 'deceased').</li>
+                </ul>
+            </section>
+        </main>
+
+        <footer>
+            <p>Smart Small Finance - Business Logic Documentation</p>
+        </footer>
+    </div>
+</body>
+
+</html>

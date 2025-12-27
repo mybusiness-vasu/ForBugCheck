@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Troubleshooting - Smart Small Finance</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <div class="page-wrapper">
+        <nav class="nav-container">
+            <div class="nav-content">
+                <a href="index.html" class="logo">
+                    <span>🏦 Smart Small Finance</span>
+                </a>
+                <div class="nav-links">
+                    <a href="index.html">Overview</a>
+                    <a href="architecture.html">Architecture</a>
+                    <a href="api-reference.html">API</a>
+                    <a href="database-schema.html">Database</a>
+                    <a href="iam-permissions.html">IAM</a>
+                    <a href="frontend-guide.html">Frontend</a>
+                </div>
+            </div>
+        </nav>
+
+        <main class="container">
+            <header class="page-header">
+                <h1>Troubleshooting Guide</h1>
+                <p class="subtitle">Solutions for common issues encountered during development and deployment.</p>
+            </header>
+
+            <section class="section">
+                <h2 class="section-title">🛑 Common Errors</h2>
+
+                <div class="card-grid">
+                    <div class="card">
+                        <h3>Database Connection Refused</h3>
+                        <p class="error-msg"><code>ECONNREFUSED 127.0.0.1:5432</code></p>
+                        <p><strong>Cause:</strong> Database container is not running or port is not blocked.</p>
+                        <p><strong>Fix:</strong> Run <code>docker-compose up -d db</code> and check logs.</p>
+                    </div>
+                    <div class="card">
+                        <h3>CORS Error</h3>
+                        <p class="error-msg"><code>Access to XMLHttpRequest ... has been blocked by CORS policy</code>
+                        </p>
+                        <p><strong>Cause:</strong> Frontend origin not whitelisted in backend.</p>
+                        <p><strong>Fix:</strong> Update `cors` middleware in `backend/index.js` to include the frontend
+                            URL.</p>
+                    </div>
+                    <div class="card">
+                        <h3>Relation Does Not Exist</h3>
+                        <p class="error-msg"><code>relation "borrowers" does not exist</code></p>
+                        <p><strong>Cause:</strong> Init script failed or DB volume is corrupt.</p>
+                        <p><strong>Fix:</strong> <code>docker-compose down -v</code> followed by
+                            <code>docker-compose up</code> to reset schema.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">🔍 Debugging Tools</h2>
+
+                <h3>1. API Testing</h3>
+                <p>Use the provided <code>run-rest-test.ps1</code> or Postman collection to verify endpoints
+                    independently of the frontend.</p>
+
+                <h3>2. Container Logs</h3>
+                <pre>
+# View backend logs (follow mode)
+docker-compose logs -f backend
+
+# View database logs
+docker-compose logs -f db
+                </pre>
+
+                <h3>3. Database Shell</h3>
+                <pre>
+# Connect to DB inside container
+docker exec -it smart-finance-db-1 psql -U postgres -d loans_db
+
+# Useful commands:
+\dt          -- List tables
+\d borrowers -- Describe table
+select * from staff;
+                </pre>
+            </section>
+        </main>
+
+        <footer>
+            <p>Smart Small Finance - Troubleshooting Documentation</p>
+        </footer>
+    </div>
+</body>
+
+</html>

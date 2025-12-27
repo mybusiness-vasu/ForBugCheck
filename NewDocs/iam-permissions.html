@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IAM & Permissions - Smart Small Finance</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <div class="page-wrapper">
+        <nav class="nav-container">
+            <div class="nav-content">
+                <a href="index.html" class="logo">
+                    <span>🏦 Smart Small Finance</span>
+                </a>
+                <div class="nav-links">
+                    <a href="index.html">Overview</a>
+                    <a href="architecture.html">Architecture</a>
+                    <a href="api-reference.html">API</a>
+                    <a href="database-schema.html">Database</a>
+                    <a href="iam-permissions.html" class="active">IAM</a>
+                    <a href="frontend-guide.html">Frontend</a>
+                </div>
+            </div>
+        </nav>
+
+        <main class="container">
+            <header class="page-header">
+                <h1>IAM & Security</h1>
+                <p class="subtitle">Role-Based Access Control (RBAC) system definitions, roles, and granular
+                    permissions.</p>
+            </header>
+
+            <section class="section">
+                <h2 class="section-title">🛡️ Security Model</h2>
+                <p>The application uses a configuration-driven IAM system. The single source of truth is
+                    <code>config/iam.yaml</code>, from which the security module code is auto-generated.</p>
+                <div class="callout info">
+                    <strong>Note:</strong> Security is enforced at the API Middleware level. All requests are checked
+                    against the user's role and assigned permissions.
+                </div>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">👑 Roles</h2>
+
+                <div class="card-grid">
+                    <div class="card">
+                        <div
+                            style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                            <h3>Admin</h3>
+                            <span class="badge admin">System Owner</span>
+                        </div>
+                        <p>Full access to all system resources.</p>
+                        <ul>
+                            <li>Manage User Accounts</li>
+                            <li>Configure Loan Products</li>
+                            <li>View Audit Logs</li>
+                            <li>Export Data</li>
+                            <li><strong>Permission Count:</strong> 55+</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <div
+                            style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                            <h3>Staff</h3>
+                            <span class="badge" style="background:#e0f2fe; color:#0369a1;">Operator</span>
+                        </div>
+                        <p>Restricted access for daily operations.</p>
+                        <ul>
+                            <li>Manage Borrowers</li>
+                            <li>Process Loan Applications</li>
+                            <li>Record Collections</li>
+                            <li>View Operational Reports</li>
+                            <li><strong>Permission Count:</strong> ~20</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">🔑 Permission Matrix</h2>
+                <p>A subset of key permissions mapped to roles and backend endpoints.</p>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Domain</th>
+                                <th>Permission Code</th>
+                                <th>Description</th>
+                                <th>Admin</th>
+                                <th>Staff</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- User Management -->
+                            <tr>
+                                <td rowspan="3"><strong>User Mgmt</strong></td>
+                                <td><code>user.account.create</code></td>
+                                <td>Create new staff accounts</td>
+                                <td style="text-align:center;">✅</td>
+                                <td style="text-align:center;">❌</td>
+                            </tr>
+                            <tr>
+                                <td><code>user.password.reset</code></td>
+                                <td>Reset staff password</td>
+                                <td style="text-align:center;">✅</td>
+                                <td style="text-align:center;">❌</td>
+                            </tr>
+                            <tr>
+                                <td><code>user.account.read</code></td>
+                                <td>View staff list</td>
+                                <td style="text-align:center;">✅</td>
+                                <td style="text-align:center;">❌</td>
+                            </tr>
+
+                            <!-- Borrower -->
+                            <tr>
+                                <td rowspan="3"><strong>Borrower</strong></td>
+                                <td><code>borrower.profile.create</code></td>
+                                <td>Create new borrower</td>
+                                <td style="text-align:center;">✅</td>
+                                <td style="text-align:center;">✅</td>
+                            </tr>
+                            <tr>
+                                <td><code>borrower.profile.update</code></td>
+                                <td>Edit borrower details</td>
+                                <td style="text-align:center;">✅</td>
+                                <td style="text-align:center;">✅</td>
+                            </tr>
+                            <tr>
+                                <td><code>borrower.profile.delete</code></td>
+                                <td>Delete borrower</td>
+                                <td style="text-align:center;">✅</td>
+                                <td style="text-align:center;">❌</td>
+                            </tr>
+
+                            <!-- Loans -->
+                            <tr>
+                                <td rowspan="3"><strong>Loans</strong></td>
+                                <td><code>loan.application.create</code></td>
+                                <td>Create loan application</td>
+                                <td style="text-align:center;">✅</td>
+                                <td style="text-align:center;">✅</td>
+                            </tr>
+                            <tr>
+                                <td><code>loan.disbursement.process</code></td>
+                                <td>Disburse loan amount</td>
+                                <td style="text-align:center;">✅</td>
+                                <td style="text-align:center;">❌</td>
+                            </tr>
+                            <tr>
+                                <td><code>loan.foreclosure.initiate</code></td>
+                                <td>Close loan early</td>
+                                <td style="text-align:center;">✅</td>
+                                <td style="text-align:center;">❌</td>
+                            </tr>
+
+                            <!-- Collections -->
+                            <tr>
+                                <td rowspan="2"><strong>Collections</strong></td>
+                                <td><code>collection.payment.create</code></td>
+                                <td>Record payment</td>
+                                <td style="text-align:center;">✅</td>
+                                <td style="text-align:center;">✅</td>
+                            </tr>
+                            <tr>
+                                <td><code>collection.payment.void</code></td>
+                                <td>Void/Reverse payment</td>
+                                <td style="text-align:center;">✅</td>
+                                <td style="text-align:center;">❌</td>
+                            </tr>
+
+                            <!-- Config -->
+                            <tr>
+                                <td rowspan="2"><strong>Config</strong></td>
+                                <td><code>config.loantype.create</code></td>
+                                <td>Create loan product</td>
+                                <td style="text-align:center;">✅</td>
+                                <td style="text-align:center;">❌</td>
+                            </tr>
+                            <tr>
+                                <td><code>audit.log.view</code></td>
+                                <td>View system audit logs</td>
+                                <td style="text-align:center;">✅</td>
+                                <td style="text-align:center;">❌</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>How to Add New Permissions</h3>
+                <p>Permissions are not hardcoded. To add a new permission:</p>
+                <ol style="margin-left: 20px; line-height: 2;">
+                    <li>Edit <code>config/iam.yaml</code> to define the permission and assign it to roles.</li>
+                    <li>Run <code>npm run build:iam</code> to regenerate the security module.</li>
+                    <li>Apply the new permission check in your route handler using
+                        <code>requirePermission('permission.code')</code>.</li>
+                </ol>
+            </section>
+        </main>
+
+        <footer>
+            <p>Smart Small Finance - IAM Documentation</p>
+        </footer>
+    </div>
+</body>
+
+</html>

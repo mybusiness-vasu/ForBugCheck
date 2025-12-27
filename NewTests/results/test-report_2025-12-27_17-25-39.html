@@ -1,0 +1,46 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Report - 2025-12-27_17-25-39</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; margin: 40px; background: #f5f5f5; }
+        .container { max-width: 1000px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #1e293b; border-bottom: 3px solid #3b82f6; padding-bottom: 10px; }
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin: 20px 0; }
+        .stat { padding: 20px; border-radius: 8px; text-align: center; color: white; }
+        .stat-total { background: linear-gradient(135deg, #667eea, #764ba2); }
+        .stat-pass { background: linear-gradient(135deg, #22c55e, #16a34a); }
+        .stat-fail { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .stat-rate { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+        .stat-value { font-size: 28px; font-weight: bold; }
+        .stat-label { font-size: 12px; opacity: 0.9; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #e5e7eb; }
+        th { background: #f8fafc; }
+        .bar { height: 8px; background: #e5e7eb; border-radius: 4px; margin: 10px 0; }
+        .bar-fill { height: 100%; background: #ef4444; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Test Report</h1>
+        <p>Generated: 2025-12-27 17:25:41 | Duration: 2.43s</p>
+        
+        <div class="stats">
+            <div class="stat stat-total"><div class="stat-value">26</div><div class="stat-label">Total Tests</div></div>
+            <div class="stat stat-pass"><div class="stat-value">11</div><div class="stat-label">Passed</div></div>
+            <div class="stat stat-fail"><div class="stat-value">15</div><div class="stat-label">Failed</div></div>
+            <div class="stat stat-rate"><div class="stat-value">42.3%</div><div class="stat-label">Pass Rate</div></div>
+        </div>
+        
+        <div class="bar"><div class="bar-fill" style="width:42.3%"></div></div>
+        
+        <table>
+            <thead><tr><th>Category</th><th>Test Name</th><th>Status</th><th>Time</th></tr></thead>
+            <tbody><tr style='background:#1e293b;color:white;font-weight:bold'><td colspan='4'>Database</td></tr><tr><td>Database</td><td>Health Check</td><td style='color:#dc2626;font-weight:bold'>FAIL</td><td>17:25:41</td></tr><tr><td>Database</td><td>Borrowers Table</td><td style='color:#dc2626;font-weight:bold'>FAIL</td><td>17:25:41</td></tr><tr><td>Database</td><td>Loans Table</td><td style='color:#dc2626;font-weight:bold'>FAIL</td><td>17:25:41</td></tr><tr><td>Database</td><td>Collections Table</td><td style='color:#dc2626;font-weight:bold'>FAIL</td><td>17:25:41</td></tr><tr><td>Database</td><td>Staff Table</td><td style='color:#dc2626;font-weight:bold'>FAIL</td><td>17:25:41</td></tr><tr><td>Database</td><td>Loan Types Table</td><td style='color:#dc2626;font-weight:bold'>FAIL</td><td>17:25:41</td></tr><tr><td>Database</td><td>Repayment Methods Table</td><td style='color:#dc2626;font-weight:bold'>FAIL</td><td>17:25:41</td></tr><tr><td>Database</td><td>Audit Logs Table</td><td style='color:#dc2626;font-weight:bold'>FAIL</td><td>17:25:41</td></tr><tr style='background:#1e293b;color:white;font-weight:bold'><td colspan='4'>API</td></tr><tr><td>API</td><td>GET /borrowers</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:25:41</td></tr><tr><td>API</td><td>GET /loans</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:25:41</td></tr><tr><td>API</td><td>GET /collections</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:25:41</td></tr><tr><td>API</td><td>GET /staff</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:25:41</td></tr><tr><td>API</td><td>GET /loan-types</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:25:41</td></tr><tr><td>API</td><td>GET /repayment-methods</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:25:41</td></tr><tr><td>API</td><td>GET /stats</td><td style='color:#dc2626;font-weight:bold'>FAIL</td><td>17:25:41</td></tr><tr><td>API</td><td>GET /audit-logs</td><td style='color:#dc2626;font-weight:bold'>FAIL</td><td>17:25:41</td></tr><tr><td>API</td><td>GET /audit-logs/summary/stats</td><td style='color:#dc2626;font-weight:bold'>FAIL</td><td>17:25:41</td></tr><tr><td>API</td><td>GET /audit-logs/recent/activity</td><td style='color:#dc2626;font-weight:bold'>FAIL</td><td>17:25:41</td></tr><tr><td>API</td><td>GET /auth/me</td><td style='color:#dc2626;font-weight:bold'>FAIL</td><td>17:25:41</td></tr><tr><td>API</td><td>POST /borrowers (Create)</td><td style='color:#dc2626;font-weight:bold'>FAIL</td><td>17:25:41</td></tr><tr><td>API</td><td>POST /auth/login</td><td style='color:#dc2626;font-weight:bold'>FAIL</td><td>17:25:41</td></tr><tr style='background:#1e293b;color:white;font-weight:bold'><td colspan='4'>Frontend</td></tr><tr><td>Frontend</td><td>Build Output (dist/)</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:25:41</td></tr><tr><td>Frontend</td><td>index.html</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:25:41</td></tr><tr><td>Frontend</td><td>Assets Folder</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:25:41</td></tr><tr><td>Frontend</td><td>TypeScript Config</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:25:41</td></tr><tr><td>Frontend</td><td>Package.json</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:25:41</td></tr></tbody>
+        </table>
+        
+        <p style="text-align:center;margin-top:30px;color:#64748b">Smart Small Finance - Automated Test Suite</p>
+    </div>
+</body>
+</html>

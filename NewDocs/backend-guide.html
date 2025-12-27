@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Backend Guide - Smart Small Finance</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <div class="page-wrapper">
+        <nav class="nav-container">
+            <div class="nav-content">
+                <a href="index.html" class="logo">
+                    <span>🏦 Smart Small Finance</span>
+                </a>
+                <div class="nav-links">
+                    <a href="index.html">Overview</a>
+                    <a href="architecture.html">Architecture</a>
+                    <a href="api-reference.html">API</a>
+                    <a href="database-schema.html">Database</a>
+                    <a href="iam-permissions.html">IAM</a>
+                    <a href="frontend-guide.html">Frontend</a>
+                </div>
+            </div>
+        </nav>
+
+        <main class="container">
+            <header class="page-header">
+                <h1>Backend Development Guide</h1>
+                <p class="subtitle">Deep dive into the Node.js/Express server structure, middleware chains, and data
+                    access patterns.</p>
+            </header>
+
+            <section class="section">
+                <h2 class="section-title">🏗️ Server Architecture</h2>
+                <div class="diagram-box">
+                    <pre>
+backend/
+├── index.js            # Entry Point (App Setup)
+├── routes.js           # Main Router (Core Logic)
+├── db.js               # Database Connection Pool
+├── middleware.js       # Custom Middleware
+├── security/           # IAM & Security Module
+└── utils/              # Helper Functions
+    ├── validation.js
+    ├── responses.js
+    └── audit.js
+                    </pre>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">🚦 Request Pipeline</h2>
+                <p>Every request goes through a specific chain of middleware:</p>
+
+                <div class="timeline">
+                    <div style="border-left: 2px solid var(--gray-400); padding-left: 20px; margin-left: 10px;">
+                        <h4 style="color:var(--dark)">1. Global Middleware</h4>
+                        <p>CORS, Body Parser (JSON), Request Logging.</p>
+                    </div>
+                    <div
+                        style="border-left: 2px solid var(--primary); padding-left: 20px; margin-left: 10px; margin-top:20px;">
+                        <h4 style="color:var(--primary)">2. Authentication</h4>
+                        <p>Verifies JWT token. Attaches user object to <code>req.user</code>.</p>
+                    </div>
+                    <div
+                        style="border-left: 2px solid var(--warning); padding-left: 20px; margin-left: 10px; margin-top:20px;">
+                        <h4 style="color:var(--warning)">3. Authorization (RBAC)</h4>
+                        <p>Checks if <code>req.user.role</code> has the required permission for the endpoint.</p>
+                    </div>
+                    <div
+                        style="border-left: 2px solid var(--success); padding-left: 20px; margin-left: 10px; margin-top:20px;">
+                        <h4 style="color:var(--success)">4. Route Handler (Logic)</h4>
+                        <p>Validates input, executes SQL, processes data, sends response.</p>
+                    </div>
+                    <div
+                        style="border-left: 2px solid var(--danger); padding-left: 20px; margin-left: 10px; margin-top:20px;">
+                        <h4 style="color:var(--danger)">5. Error Handling</h4>
+                        <p>Catches sync/async errors, logs them, and sends standardized JSON error response.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">💾 Database Access</h2>
+                <p>We use the <code>pg</code> library with a connection pool for efficient database interaction.
+                    Transaction management is manual but critical for consistency.</p>
+
+                <h3>Transaction Pattern</h3>
+                <pre>
+const client = await pool.connect();
+try {
+  await client.query('BEGIN');
+  
+  // High-value operations
+  await client.query('INSERT INTO ...');
+  await client.query('UPDATE ...');
+  
+  await client.query('COMMIT');
+} catch (err) {
+  await client.query('ROLLBACK');
+  throw err;
+} finally {
+  client.release();
+}
+                </pre>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">📝 Audit Logging</h2>
+                <p>We utilize a centralized <code>logAudit</code> function to record important state changes. The system
+                    tracks 8 distinct entity types.</p>
+                <div class="card-grid">
+                    <div class="card">
+                        <h3>Entity Types</h3>
+                        <ul>
+                            <li><code>BORROWER</code></li>
+                            <li><code>LOAN</code> / <code>LOAN_TYPE</code></li>
+                            <li><code>COLLECTION</code></li>
+                            <li><code>STAFF</code></li>
+                            <li><code>SYSTEM</code></li>
+                        </ul>
+                    </div>
+                </div>
+                <pre>
+await logAudit({
+  req,
+  action: AuditActions.CREATE,
+  entityType: EntityTypes.BORROWER,
+  entityId: row.id,
+  newValues: borrower
+});
+                </pre>
+            </section>
+        </main>
+
+        <footer>
+            <p>Smart Small Finance - Backend Documentation</p>
+        </footer>
+    </div>
+</body>
+
+</html>

@@ -1,0 +1,58 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Report - 2025-12-27_17-33-07</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; margin: 40px; background: #f5f5f5; }
+        .container { max-width: 1100px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #1e293b; border-bottom: 3px solid #3b82f6; padding-bottom: 10px; }
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin: 20px 0; }
+        .stat { padding: 20px; border-radius: 8px; text-align: center; color: white; }
+        .stat-total { background: linear-gradient(135deg, #667eea, #764ba2); }
+        .stat-pass { background: linear-gradient(135deg, #22c55e, #16a34a); }
+        .stat-fail { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .stat-rate { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+        .stat-value { font-size: 28px; font-weight: bold; }
+        .stat-label { font-size: 12px; opacity: 0.9; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #e5e7eb; }
+        th { background: #f8fafc; }
+        .bar { height: 8px; background: #e5e7eb; border-radius: 4px; margin: 10px 0; }
+        .bar-fill { height: 100%; background: #22c55e; border-radius: 4px; }
+        .legend { margin: 20px 0; padding: 15px; background: #f8fafc; border-radius: 4px; }
+        .legend h3 { margin: 0 0 10px 0; font-size: 14px; }
+        .legend-item { display: inline-block; margin-right: 20px; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Comprehensive Test Report</h1>
+        <p>Generated: 2025-12-27 17:33:07 | Duration: 0.57s | API: http://localhost:8080/api</p>
+        
+        <div class="stats">
+            <div class="stat stat-total"><div class="stat-value">44</div><div class="stat-label">Total Tests</div></div>
+            <div class="stat stat-pass"><div class="stat-value">41</div><div class="stat-label">Passed</div></div>
+            <div class="stat stat-fail"><div class="stat-value">3</div><div class="stat-label">Failed</div></div>
+            <div class="stat stat-rate"><div class="stat-value">93.2%</div><div class="stat-label">Pass Rate</div></div>
+        </div>
+        
+        <div class="bar"><div class="bar-fill" style="width:93.2%"></div></div>
+        
+        <div class="legend">
+            <h3>Test Categories</h3>
+            <span class="legend-item">Database - DB connectivity & table access</span>
+            <span class="legend-item">API - Endpoint availability</span>
+            <span class="legend-item">Business Rules - Core business logic</span>
+            <span class="legend-item">IAM - Identity & Access Management</span>
+            <span class="legend-item">Frontend - Build verification</span>
+        </div>
+        
+        <table>
+            <thead><tr><th>Category</th><th>Test Name</th><th>Status</th><th>Time</th></tr></thead>
+            <tbody><tr style='background:#1e293b;color:white;font-weight:bold'><td colspan='4'>Database</td></tr><tr><td>Database</td><td>Health Check</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>Database</td><td>Borrowers Table</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>Database</td><td>Loans Table</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>Database</td><td>Collections Table</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>Database</td><td>Staff Table</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>Database</td><td>Loan Types Table</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>Database</td><td>Repayment Methods Table</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>Database</td><td>Audit Logs Table</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr style='background:#1e293b;color:white;font-weight:bold'><td colspan='4'>API</td></tr><tr><td>API</td><td>GET /borrowers</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>API</td><td>GET /loans</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>API</td><td>GET /collections</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>API</td><td>GET /staff</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>API</td><td>GET /loan-types</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>API</td><td>GET /repayment-methods</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>API</td><td>GET /stats</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>API</td><td>GET /audit-logs</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>API</td><td>GET /audit-logs/summary/stats</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>API</td><td>GET /auth/me</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>API</td><td>POST /auth/login (Valid)</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr style='background:#1e293b;color:white;font-weight:bold'><td colspan='4'>Business Rules</td></tr><tr><td>Business Rules</td><td>BR-001a: Create first borrower with phone</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>Business Rules</td><td>BR-001b: Reject duplicate phone number</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>Business Rules</td><td>BR-002: Loan type with invalid ranges</td><td style='color:#dc2626;font-weight:bold'>FAIL</td><td>17:33:07</td></tr><tr><td>Business Rules</td><td>BR-003a: Create borrower for cascade test</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>Business Rules</td><td>BR-003b: Update borrower to deceased status</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>Business Rules</td><td>BR-004: Fetch loans for balance test</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>Business Rules</td><td>BR-005: EMI formula validation (P=100000, R=12%, T=12m = Rs.8884.88)</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>Business Rules</td><td>BR-006a: Create loan type for soft delete</td><td style='color:#dc2626;font-weight:bold'>FAIL</td><td>17:33:07</td></tr><tr><td>Business Rules</td><td>BR-007: Fetch repayment methods</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>Business Rules</td><td>BR-007b: Repayment method delete blocked</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr style='background:#1e293b;color:white;font-weight:bold'><td colspan='4'>IAM</td></tr><tr><td>IAM</td><td>IAM-001: /users requires authentication</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>IAM</td><td>IAM-002: Invalid login rejected</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>IAM</td><td>IAM-003: Empty credentials rejected</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>IAM</td><td>IAM-004a: Staff can view borrowers</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>IAM</td><td>IAM-004b: Staff can create borrowers</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>IAM</td><td>IAM-005a: Admin can access /users</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>IAM</td><td>IAM-005b: Staff limited user visibility</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>IAM</td><td>IAM-006: Staff cannot reset others' passwords</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>IAM</td><td>IAM-007a: Admin can view audit logs</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>IAM</td><td>IAM-007b: Staff blocked from audit export</td><td style='color:#dc2626;font-weight:bold'>FAIL</td><td>17:33:07</td></tr><tr style='background:#1e293b;color:white;font-weight:bold'><td colspan='4'>Frontend</td></tr><tr><td>Frontend</td><td>Build Output (dist/)</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>Frontend</td><td>index.html</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>Frontend</td><td>Assets Folder</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>Frontend</td><td>TypeScript Config</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr><tr><td>Frontend</td><td>Package.json</td><td style='color:#16a34a;font-weight:bold'>PASS</td><td>17:33:07</td></tr></tbody>
+        </table>
+        
+        <p style="text-align:center;margin-top:30px;color:#64748b">Smart Small Finance - Comprehensive Test Suite v2.0</p>
+    </div>
+</body>
+</html>

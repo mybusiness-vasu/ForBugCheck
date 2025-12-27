@@ -1,0 +1,67 @@
+{
+    "borrowers": [
+        {
+            "fullName": "Test Borrower Individual",
+            "displayName": "TestInd",
+            "phone": "9000000001",
+            "address": "123 Test Street",
+            "city": "Chennai",
+            "state": "Tamil Nadu",
+            "pinCode": "600001",
+            "govtId": "AAAA-BBBB-1234",
+            "pan": "ABCDE1234F",
+            "gender": "male",
+            "borrowerType": "individual"
+        },
+        {
+            "fullName": "Test Company Ltd",
+            "displayName": "TestCo",
+            "phone": "9000000002",
+            "address": "456 Business Park",
+            "city": "Mumbai",
+            "state": "Maharashtra",
+            "pinCode": "400001",
+            "govtId": "CCCC-DDDD-5678",
+            "gstNumber": "27AABCU9603R1ZM",
+            "borrowerType": "company"
+        }
+    ],
+    "loanTypes": [
+        {
+            "name": "Test Personal Loan",
+            "description": "Test personal loan type",
+            "interestRate": 12.5,
+            "minAmount": 10000,
+            "maxAmount": 500000,
+            "minTenure": 3,
+            "maxTenure": 36,
+            "repaymentFrequency": "monthly",
+            "processingFee": 1.5
+        }
+    ],
+    "staff": [
+        {
+            "fullName": "Test Admin User",
+            "username": "testadmin",
+            "password": "testadmin123",
+            "role": "admin",
+            "phone": "9000000003",
+            "email": "testadmin@test.com"
+        },
+        {
+            "fullName": "Test Staff User",
+            "username": "teststaff",
+            "password": "teststaff123",
+            "role": "staff",
+            "phone": "9000000004",
+            "email": "teststaff@test.com"
+        }
+    ],
+    "invalidData": {
+        "invalidPhone": "123",
+        "invalidEmail": "not-an-email",
+        "invalidPinCode": "12345",
+        "sqlInjection": "'; DROP TABLE borrowers; --",
+        "xssPayload": "<script>alert('xss')</script>"
+    }
+}

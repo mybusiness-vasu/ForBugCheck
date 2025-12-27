@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Architecture - Smart Small Finance</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <div class="page-wrapper">
+        <nav class="nav-container">
+            <div class="nav-content">
+                <a href="index.html" class="logo">
+                    <span>🏦 Smart Small Finance</span>
+                </a>
+                <div class="nav-links">
+                    <a href="index.html">Overview</a>
+                    <a href="architecture.html" class="active">Architecture</a>
+                    <a href="api-reference.html">API</a>
+                    <a href="database-schema.html">Database</a>
+                    <a href="iam-permissions.html">IAM</a>
+                    <a href="frontend-guide.html">Frontend</a>
+                </div>
+            </div>
+        </nav>
+
+        <main class="container">
+            <header class="page-header">
+                <h1>System Architecture</h1>
+                <p class="subtitle">High-level overview of the application structure, data flow, and technology stack.
+                </p>
+            </header>
+
+            <section class="section">
+                <h2 class="section-title">🏛️ Architecture Overview</h2>
+                <p>The system follows a classic <strong>3-tier architecture</strong> (Client, Server, Data) deployed via
+                    Docker containers. The design emphasizes separation of concerns, type safety with TypeScript, and
+                    robust security through a centralized IAM module.</p>
+
+                <div class="diagram-box">
+                    <pre>
+┌─────────────────────────┐      ┌─────────────────────────┐      ┌─────────────────────────┐
+│      CLIENT LAYER       │      │      SERVER LAYER       │      │       DATA LAYER        │
+│    (React Frontend)     │      │   (Express Backend)     │      │      (PostgreSQL)       │
+├─────────────────────────┤      ├─────────────────────────┤      ├─────────────────────────┤
+│                         │      │                         │      │                         │
+│  ┌───────────────────┐  │ HTTP │  ┌───────────────────┐  │ SQL  │  ┌───────────────────┐  │
+│  │   Pages / Views   │◄─┼──────┼─►│   API Routes      │◄─┼──────┼─►│     Tables        │  │
+│  └───────────────────┘  │ JSON │  └─────────┬─────────┘  │      │  └───────────────────┘  │
+│           ▼             │      │            │            │      │                         │
+│  ┌───────────────────┐  │      │  ┌─────────▼─────────┐  │      │  ┌───────────────────┐  │
+│  │    Components     │  │      │  │    Business       │  │      │  │    Triggers       │  │
+│  └───────────────────┘  │      │  │      Logic        │  │      │  └───────────────────┘  │
+│           ▼             │      │  └─────────┬─────────┘  │      │                         │
+│  ┌───────────────────┐  │      │            │            │      │                         │
+│  │   Data Context    │  │      │  ┌─────────▼─────────┐  │      │                         │
+│  └───────────────────┘  │      │  │  Data Access      │  │      │                         │
+│                         │      │  └───────────────────┘  │      │                         │
+└─────────────────────────┘      └─────────────────────────┘      └─────────────────────────┘
+                    ▲                        ▲                                 ▲
+                    │                        │                                 │
+            ┌───────┴────────────────────────┴─────────────────────────────────┴───────┐
+            │                             DOCKER NETWORK                               │
+            └──────────────────────────────────────────────────────────────────────────┘
+                    </pre>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">🛠️ Technology Stack</h2>
+                <div class="card-grid">
+                    <div class="card">
+                        <h3>Frontend</h3>
+                        <p>Built with <strong>React 18</strong> and <strong>TypeScript</strong> for a robust, type-safe
+                            UI.</p>
+                        <ul>
+                            <li><strong>Vite 5.x</strong> - Build tool & dev server</li>
+                            <li><strong>React Router 6</strong> - Client-side routing</li>
+                            <li><strong>Tailwind CSS</strong> - Utility-first styling</li>
+                            <li><strong>shadcn/ui</strong> - Accessible components</li>
+                            <li><strong>Axios</strong> - HTTP client</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <h3>Backend</h3>
+                        <p>Powered by <strong>Node.js 20</strong> and <strong>Express.js</strong>.</p>
+                        <ul>
+                            <li><strong>Express 4.x</strong> - REST API framework</li>
+                            <li><strong>pg</strong> - PostgreSQL client with pooling</li>
+                            <li><strong>JWT</strong> - Stateless authentication</li>
+                            <li><strong>YAML</strong> - Config-driven IAM definitions</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <h3>Database</h3>
+                        <p><strong>PostgreSQL 13+</strong> for relational data storage.</p>
+                        <ul>
+                            <li><strong>ACID</strong> - Transactional integrity</li>
+                            <li><strong>JSONB</strong> - Audit logging flexible storage</li>
+                            <li><strong>Triggers</strong> - Auto-generation of codes</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <h3>Infrastructure</h3>
+                        <p>Containerized deployment using <strong>Docker</strong>.</p>
+                        <ul>
+                            <li><strong>Docker Compose</strong> - Orchestration</li>
+                            <li><strong>Nginx</strong> - Reverse proxy (production)</li>
+                            <li><strong>GitHub Actions</strong> - CI/CD pipeline</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">🔄 Data Flow: Collection Entry</h2>
+                <p>Example of how data flows through the system when a user records a loan collection.</p>
+
+                <div class="timeline">
+                    <div style="border-left: 2px solid var(--primary); padding-left: 20px; margin-left: 10px;">
+                        <h4 style="color:var(--primary)">1. Client Request</h4>
+                        <p>User submits form. <code>api.ts</code> sends <code>POST /api/collections</code> with JSON
+                            payload.</p>
+                    </div>
+                    <div
+                        style="border-left: 2px solid var(--gray-300); padding-left: 20px; margin-left: 10px; margin-top:20px;">
+                        <h4 style="color:var(--dark)">2. Middleware Chain</h4>
+                        <p>Express parses JSON -> Log request -> Validate JWT Token -> Check
+                            <code>collection.payment.create</code> permission.</p>
+                    </div>
+                    <div
+                        style="border-left: 2px solid var(--gray-300); padding-left: 20px; margin-left: 10px; margin-top:20px;">
+                        <h4 style="color:var(--dark)">3. Business Logic</h4>
+                        <p>Route handler validates input. Calculates balances. Starts Database Transaction.</p>
+                    </div>
+                    <div
+                        style="border-left: 2px solid var(--gray-300); padding-left: 20px; margin-left: 10px; margin-top:20px;">
+                        <h4 style="color:var(--dark)">4. Database Transaction</h4>
+                        <p>
+                            1. INSERT into <code>collections</code> table<br>
+                            2. UPDATE <code>loans</code> table (reduce balance)<br>
+                            3. INSERT into <code>audit_logs</code> table<br>
+                            4. COMMIT transaction
+                        </p>
+                    </div>
+                    <div
+                        style="border-left: 2px solid var(--success); padding-left: 20px; margin-left: 10px; margin-top:20px;">
+                        <h4 style="color:var(--success)">5. Response</h4>
+                        <p>Server sends 201 Created with the new collection object. Frontend updates UI context.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2 class="section-title">🔒 Security Architecture</h2>
+                <p>Security is implemented at multiple layers, driven by a centralized configuration.</p>
+
+                <div class="card-grid">
+                    <div class="card">
+                        <h3>1. IAM Configuration</h3>
+                        <p><code>config/iam.yaml</code> acts as the single source of truth for all 55+ permissions and
+                            roles. It defines what actions are possible and who can perform them.</p>
+                    </div>
+                    <div class="card">
+                        <h3>2. Security Module</h3>
+                        <p><code>backend/security/</code> module is auto-generated from the YAML config. It provides
+                            high-performance permission checking functions (O(1) lookups).</p>
+                    </div>
+                    <div class="card">
+                        <h3>3. Request Validation</h3>
+                        <p>All inputs are validated using a custom validation utility to prevent SQL Injection and XSS
+                            attacks.</p>
+                    </div>
+                </div>
+
+                <div class="callout warning">
+                    <strong>Note:</strong> While the IAM configuration is comprehensive, ensuring it is strictly
+                    enforced on all API routes is critical. See the Testing report for current enforcement status.
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>Smart Small Finance - Engineering Documentation</p>
+        </footer>
+    </div>
+</body>
+
+</html>

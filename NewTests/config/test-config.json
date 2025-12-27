@@ -1,0 +1,30 @@
+{
+    "testSuite": {
+        "name": "Smart Small Finance Test Suite",
+        "version": "1.0.0"
+    },
+    "environment": {
+        "development": {
+            "apiBaseUrl": "http://localhost:3000/api",
+            "frontendUrl": "http://localhost:5173"
+        },
+        "production": {
+            "apiBaseUrl": "http://localhost:3000/api",
+            "frontendUrl": "http://localhost:80"
+        }
+    },
+    "thresholds": {
+        "passRateMinimum": 90,
+        "maxFailedTests": 5
+    },
+    "authentication": {
+        "testAdmin": {
+            "username": "admin",
+            "password": "admin123"
+        },
+        "testStaff": {
+            "username": "staff1",
+            "password": "staff123"
+        }
+    }
+}
